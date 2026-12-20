@@ -17,3 +17,13 @@ to this in your browser, and you can call your Go code from devtools.
 ## Building
 
 To build a redistributable, production mode package, use `wails build`.
+
+## Supabase client configuration
+
+The renderer reads `VITE_SUPABASE_PUBLISHABLE_KEY` during the Vite build. Copy
+`frontend/.env.example` to `frontend/.env.local`, set the project's current
+`sb_publishable_...` key, then build from `ui-wails/frontend` before running or
+packaging Wails. Vite embeds this public key in the renderer bundle, so it must
+never contain a `service_role` or secret key. Auth sessions are persisted by
+the Wails Go binding in a separate Windows DPAPI protected file under the app's
+data directory; they are not written to `config.json`.

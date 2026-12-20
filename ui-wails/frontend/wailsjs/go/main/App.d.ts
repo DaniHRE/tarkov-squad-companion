@@ -19,6 +19,8 @@ export function CheckForUpdates():Promise<updater.UpdateInfo>;
 
 export function ClearLogs():Promise<void>;
 
+export function ClearSupabaseSession():Promise<void>;
+
 export function ClearManualMapOverride():Promise<void>;
 
 export function ConnectToPartyServer(arg1:string):Promise<void>;
@@ -52,6 +54,8 @@ export function GetCentralPartyStatus():Promise<Record<string, any>>;
 export function GetConfig():Promise<config.Config>;
 
 export function GetDataDir():Promise<string>;
+
+export function LoadSupabaseSession():Promise<string>;
 
 export function GetDefaultLogsDir():Promise<string>;
 
@@ -126,6 +130,8 @@ export function RemoveFriend(arg1:string):Promise<void>;
 export function RestartApplication():Promise<void>;
 
 export function SaveConfig(arg1:config.Config):Promise<void>;
+
+export function SaveSupabaseSession(arg1:string):Promise<void>;
 
 export function SelectLogsDirectory():Promise<string>;
 

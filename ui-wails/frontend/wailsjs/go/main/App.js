@@ -30,6 +30,10 @@ export function ClearLogs() {
   return window['go']['main']['App']['ClearLogs']();
 }
 
+export function ClearSupabaseSession() {
+  return window['go']['main']['App']['ClearSupabaseSession']();
+}
+
 export function ClearManualMapOverride() {
   return window['go']['main']['App']['ClearManualMapOverride']();
 }
@@ -92,6 +96,10 @@ export function GetCentralPartyStatus() {
 
 export function GetConfig() {
   return window['go']['main']['App']['GetConfig']();
+}
+
+export function LoadSupabaseSession() {
+  return window['go']['main']['App']['LoadSupabaseSession']();
 }
 
 export function GetDataDir() {
@@ -244,6 +252,10 @@ export function RestartApplication() {
 
 export function SaveConfig(arg1) {
   return window['go']['main']['App']['SaveConfig'](arg1);
+}
+
+export function SaveSupabaseSession(arg1) {
+  return window['go']['main']['App']['SaveSupabaseSession'](arg1);
 }
 
 export function SelectLogsDirectory() {

@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"tarkov-screenshot-analyzer/internal/authsession"
 	"tarkov-screenshot-analyzer/internal/config"
 	"tarkov-screenshot-analyzer/internal/game"
 	"tarkov-screenshot-analyzer/internal/integration"
@@ -297,6 +298,42 @@ func (a *App) GetDataDir() string {
 		return "." // CWD fallback
 	}
 	return a.dataDir
+}
+
+func (a *App) supabaseSessionPath() string {
+	if a.dataDir == "" {
+		return "supabase-session.dat"
+	}
+	return filepath.Join(a.dataDir, "supabase-session.dat")
+}
+
+// LoadSupabaseSession returns the locally protected Supabase Auth session.
+func (a *App) LoadSupabaseSession() (string, error) {
+	data, err := authsession.Load(a.supabaseSessionPath())
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if !json.Valid(data) {
+		_ = authsession.Clear(a.supabaseSessionPath())
+		return "", fmt.Errorf("stored Supabase session is invalid")
+	}
+	return string(data), nil
+}
+
+// SaveSupabaseSession stores a serialized Supabase Auth session using Windows DPAPI.
+func (a *App) SaveSupabaseSession(session string) error {
+	if len(session) == 0 || len(session) > 64*1024 || !json.Valid([]byte(session)) {
+		return fmt.Errorf("Supabase session payload is invalid")
+	}
+	return authsession.Save(a.supabaseSessionPath(), []byte(session))
+}
+
+// ClearSupabaseSession removes the locally protected Supabase Auth session.
+func (a *App) ClearSupabaseSession() error {
+	return authsession.Clear(a.supabaseSessionPath())
 }
 
 // SaveConfig saves the configuration to disk
