@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
+import { getSocialSnapshot, requestFriend } from '../src/lib/friends.ts';
 
 test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
   assert.equal(normalizePartyMapId('bigmap'), 'customs');
@@ -14,6 +15,8 @@ test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
 test('party invite redemption validates and normalizes the one-use token', async () => {
   let rpcArgs;
   const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    from: () => ({ upsert: async () => ({ error: null }) }),
     rpc: async (_name, args) => {
       rpcArgs = args;
       return { data: 'party-id', error: null };
@@ -39,4 +42,28 @@ test('position update rejects malformed values and normalizes rotation', async (
   assert.equal(calls[0].name, 'update_party_position');
   assert.equal(calls[0].args.p_rotation, 345);
   assert.equal(calls[0].args.p_map_id, 'customs');
+});
+
+test('social snapshot maps hosted requests and targeted invites into UI records', async () => {
+  const client = {
+    rpc: async (name) => ({
+      data: {
+        list_friends: [{ friend_id: 'friend-1', display_name: 'Squadmate', color: '#a3e635' }],
+        list_friend_requests: [{ direction: 'incoming', other_user_id: 'requester-1', display_name: 'New Friend', created_at: 'now' }],
+        list_friend_party_invites: [{ id: 'invite-1', other_user_id: 'leader-1', direction: 'incoming', display_name: 'Leader', status: 'pending', created_at: 'now', expires_at: 'later' }],
+      }[name],
+      error: null,
+    }),
+  };
+  const snapshot = await getSocialSnapshot(client);
+  assert.equal(snapshot.friends[0].clientId, 'friend-1');
+  assert.equal(snapshot.requests[0].direction, 'incoming');
+  assert.equal(snapshot.partyInvites[0].id, 'invite-1');
+});
+
+test('friend request RPC receives only the selected target user id', async () => {
+  let args;
+  const client = { rpc: async (_name, callArgs) => { args = callArgs; return { error: null }; } };
+  await requestFriend(client, 'friend-2');
+  assert.deepEqual(args, { p_target_id: 'friend-2' });
 });

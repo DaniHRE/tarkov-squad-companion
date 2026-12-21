@@ -3,25 +3,19 @@ import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
 import { createParty, createPartyInvite, getPartySnapshot, joinParty, leaveParty, startPartySession, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
 import {
-  DisconnectFromPartyServer,
-  JoinCentralParty,
-  GetCentralPartyStatus,
-  GetFriends,
-  AddFriend,
-  RemoveFriend,
-  InviteFriendToParty,
-  AcceptPartyInvite,
-  DeclinePartyInvite,
-  CancelPartyInvite,
-  GetPendingInvites,
-  AcceptFriendRequest,
-  DeclineFriendRequest,
-  CancelFriendRequest,
-  GetPendingFriendRequests,
-  GetIncomingFriendRequests,
-  GetOutgoingFriendRequests,
-  GetConfig,
-} from '../../wailsjs/go/main/App';
+  cancelFriendPartyInvite,
+  cancelFriendRequest,
+  getSocialSnapshot,
+  joinPartyViaFriend,
+  removeFriend,
+  requestFriend,
+  respondFriendPartyInvite,
+  respondFriendRequest,
+  sendFriendPartyInvite,
+  watchFriendPresence,
+  type FriendPartyInviteRecord,
+} from '../lib/friends';
+import { GetConfig } from '../../wailsjs/go/main/App';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { Button, Card } from '../components/ui';
 import { generateDisplayName } from '../utils';
@@ -37,7 +31,7 @@ import {
   ArrowRightOnRectangleIcon,
   PlusIcon,
 } from '@heroicons/react/24/outline';
-import type { CentralPartyStatus, PartyMemberInfo, Friend, PartyInvite, Position } from '../types';
+import type { CentralPartyStatus, PartyMemberInfo, Friend, Position } from '../types';
 
 interface FriendRequest {
   clientId: string;
@@ -59,7 +53,9 @@ export default function PartyCentral() {
   });
   const [members, setMembers] = useState<PartyMemberInfo[]>([]);
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [pendingInvites, setPendingInvites] = useState<PartyInvite[]>([]);
+  const [pendingInvites, setPendingInvites] = useState<FriendPartyInviteRecord[]>([]);
+  const [partyInvites, setPartyInvites] = useState<FriendPartyInviteRecord[]>([]);
+  const presenceByFriend = useRef<Record<string, { online: boolean; inParty: boolean }>>({});
   const [incomingFriendRequests, setIncomingFriendRequests] = useState<FriendRequest[]>([]);
   const [outgoingFriendRequests, setOutgoingFriendRequests] = useState<FriendRequest[]>([]);
   const [joinCode, setJoinCode] = useState('');
@@ -84,9 +80,9 @@ export default function PartyCentral() {
   const refreshStatus = useCallback(async () => {
     if (!authClient || !authUser) return;
     try {
-      const [snapshot, legacyStatus] = await Promise.all([
+      const [snapshot, social] = await Promise.all([
         getPartySnapshot(authClient),
-        GetCentralPartyStatus().catch(() => ({ registered: false } as CentralPartyStatus)),
+        getSocialSnapshot(authClient),
       ]);
       setPartySnapshot(snapshot);
       setMembers(snapshot.members.map((member) => ({
@@ -98,7 +94,7 @@ export default function PartyCentral() {
       })));
       setStatus({
         connected: true,
-        registered: Boolean(legacyStatus.registered),
+        registered: true,
         inParty: Boolean(snapshot.partyId),
         partyCode: partyInviteCode,
         isHost: snapshot.isLeader,
@@ -106,32 +102,40 @@ export default function PartyCentral() {
         serverUrl: 'Supabase',
         clientId: authUser.id,
       });
-
-      if (legacyStatus.registered) {
-        const friendsList = await GetFriends();
-        if (friendsList) {
-          setFriends(friendsList as Friend[]);
-        }
-        const invites = await GetPendingInvites();
-        if (invites) {
-          setPendingInvites(invites as PartyInvite[]);
-        }
-        // Fetch friend requests
-        const incoming = await GetIncomingFriendRequests();
-        if (incoming) {
-          setIncomingFriendRequests(incoming as FriendRequest[]);
-        }
-        const outgoing = await GetOutgoingFriendRequests();
-        if (outgoing) {
-          setOutgoingFriendRequests(outgoing as FriendRequest[]);
-        }
-        // Also request fresh data from server
-        await GetPendingFriendRequests().catch(() => {});
-      }
+      setFriends(social.friends.map((friend) => ({
+        clientId: friend.clientId,
+        displayName: friend.displayName,
+        online: presenceByFriend.current[friend.clientId]?.online ?? false,
+        inParty: presenceByFriend.current[friend.clientId]?.inParty ?? false,
+      })));
+      setIncomingFriendRequests(social.requests.filter((request) => request.direction === 'incoming').map((request) => ({ clientId: request.clientId, displayName: request.displayName, timestamp: request.createdAt })));
+      setOutgoingFriendRequests(social.requests.filter((request) => request.direction === 'outgoing').map((request) => ({ clientId: request.clientId, displayName: request.displayName, timestamp: request.createdAt })));
+      setPartyInvites(social.partyInvites);
+      setPendingInvites(social.partyInvites.filter((invite) => invite.direction === 'incoming' && invite.status === 'pending'));
+      setSentInvites(new Set(social.partyInvites.filter((invite) => invite.direction === 'outgoing' && invite.status === 'pending').map((invite) => invite.otherUserId)));
     } catch (err) {
       console.error('Failed to refresh status:', err);
     }
   }, [authClient, authUser, partyInviteCode]);
+
+  const friendIdsKey = friends.map((friend) => friend.clientId).sort().join(',');
+  useEffect(() => {
+    if (!authClient || !authUser) return;
+    return watchFriendPresence(
+      authClient,
+      authUser.id,
+      displayName || generateDisplayName(),
+      Boolean(partySnapshot?.partyId),
+      friendIdsKey ? friendIdsKey.split(',') : [],
+      (friendId, presence) => {
+        presenceByFriend.current = { ...presenceByFriend.current, [friendId]: presence };
+        setFriends((current) => current.map((friend) => friend.clientId === friendId
+          ? { ...friend, online: presence.online, inParty: presence.inParty }
+          : friend));
+      },
+      () => { void refreshStatus(); },
+    );
+  }, [authClient, authUser, displayName, friendIdsKey, partySnapshot?.partyId, refreshStatus]);
 
   useEffect(() => {
     if (!authClient || !partySnapshot?.sessionId) return;
@@ -236,99 +240,7 @@ export default function PartyCentral() {
   useEffect(() => {
     refreshStatus();
     const interval = setInterval(refreshStatus, 3000);
-
-    // Event listeners
-    const cleanups = [
-      EventsOn('centralParty:connected', refreshStatus),
-      EventsOn('centralParty:disconnected', refreshStatus),
-      EventsOn('centralParty:registered', refreshStatus),
-      EventsOn('centralParty:created', refreshStatus),
-      EventsOn('centralParty:joined', refreshStatus),
-      EventsOn('centralParty:left', refreshStatus),
-      EventsOn('centralParty:memberJoined', refreshStatus),
-      EventsOn('centralParty:memberLeft', refreshStatus),
-      EventsOn('centralParty:positionUpdate', (data: any) => {
-        setMembers(prev => prev.map(m =>
-          m.clientId === data.clientId
-            ? { ...m, currentMap: data.map, position: data.position as Position }
-            : m
-        ));
-      }),
-      EventsOn('centralParty:friendsList', (data: Friend[]) => setFriends(data)),
-      EventsOn('centralParty:friendOnline', refreshStatus),
-      EventsOn('centralParty:friendOffline', refreshStatus),
-      EventsOn('centralParty:friendAdded', refreshStatus),
-      EventsOn('centralParty:friendRemoved', refreshStatus),
-      EventsOn('centralParty:invite', (data: PartyInvite) => {
-        setPendingInvites(prev => [...prev, data]);
-      }),
-      EventsOn('centralParty:error', (data: { code: string; message: string }) => {
-        setError(data.message);
-        setTimeout(() => setError(''), 5000);
-      }),
-      EventsOn('centralParty:inviteCancelled', (data: { fromClientId: string; partyCode: string }) => {
-        // Remove the cancelled invite from the pending list
-        setPendingInvites(prev => prev.filter(i => i.partyCode !== data.partyCode));
-      }),
-      EventsOn('centralParty:inviteAccepted', (data: { clientId: string }) => {
-        // Remove from sent invites when accepted
-        setSentInvites(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(data.clientId);
-          return newSet;
-        });
-      }),
-      EventsOn('centralParty:inviteDeclined', (data: { clientId: string }) => {
-        // Remove from sent invites when declined
-        setSentInvites(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(data.clientId);
-          return newSet;
-        });
-      }),
-      EventsOn('centralParty:left', () => {
-        // Clear sent invites when leaving party
-        setSentInvites(new Set());
-      }),
-      // Friend request events
-      EventsOn('centralParty:friendRequest', (data: FriendRequest) => {
-        setIncomingFriendRequests(prev => {
-          // Avoid duplicates
-          if (prev.some(r => r.clientId === data.clientId)) return prev;
-          return [...prev, data];
-        });
-      }),
-      EventsOn('centralParty:friendRequestSent', (data: FriendRequest) => {
-        setOutgoingFriendRequests(prev => {
-          // Avoid duplicates
-          if (prev.some(r => r.clientId === data.clientId)) return prev;
-          return [...prev, data];
-        });
-      }),
-      EventsOn('centralParty:friendRequestAccepted', (data: { clientId: string }) => {
-        // Remove from outgoing requests
-        setOutgoingFriendRequests(prev => prev.filter(r => r.clientId !== data.clientId));
-      }),
-      EventsOn('centralParty:friendRequestDeclined', (data: { clientId: string }) => {
-        // Remove from outgoing requests
-        setOutgoingFriendRequests(prev => prev.filter(r => r.clientId !== data.clientId));
-      }),
-      EventsOn('centralParty:friendRequestCancelled', (data: { fromClientId: string }) => {
-        // Remove from incoming requests
-        setIncomingFriendRequests(prev => prev.filter(r => r.clientId !== data.fromClientId));
-      }),
-      EventsOn('centralParty:friendRequestsList', (data: { incoming: FriendRequest[]; outgoing: FriendRequest[] }) => {
-        setIncomingFriendRequests(data.incoming || []);
-        setOutgoingFriendRequests(data.outgoing || []);
-      }),
-    ];
-
-    return () => {
-      clearInterval(interval);
-      cleanups.forEach(cleanup => {
-        if (typeof cleanup === 'function') cleanup();
-      });
-    };
+    return () => clearInterval(interval);
   }, [refreshStatus]);
 
   const handleAuthSubmit = async (event: React.FormEvent) => {
@@ -367,7 +279,6 @@ export default function PartyCentral() {
     setIsLoading(true);
     setAuthError('');
     try {
-      if (status.registered) await DisconnectFromPartyServer();
       const { error: signOutError } = await authClient.auth.signOut();
       if (signOutError) throw signOutError;
     } catch (err) {
@@ -451,35 +362,35 @@ export default function PartyCentral() {
   };
 
   const handleInviteFriend = async (friendId: string) => {
+    if (!authClient) return;
     try {
-      await InviteFriendToParty(friendId);
-      // Track that we sent an invite to this friend
-      setSentInvites(prev => new Set(prev).add(friendId));
+      await sendFriendPartyInvite(authClient, friendId);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to invite friend');
     }
   };
 
   const handleCancelInvite = async (friendId: string) => {
+    if (!authClient) return;
     try {
-      await CancelPartyInvite(friendId);
-      // Remove from sent invites
-      setSentInvites(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(friendId);
-        return newSet;
-      });
+      const invite = partyInvites.find((item) => item.direction === 'outgoing' && item.otherUserId === friendId && item.status === 'pending');
+      if (invite) await cancelFriendPartyInvite(authClient, invite.id);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to cancel invite');
     }
   };
 
-  const handleAcceptInvite = async (partyCode: string) => {
+  const handleAcceptInvite = async (inviteId: string) => {
+    if (!authClient) return;
     setIsLoading(true);
     setError('');
     try {
-      await AcceptPartyInvite(partyCode);
-      setPendingInvites(prev => prev.filter(i => i.partyCode !== partyCode));
+      await respondFriendPartyInvite(authClient, inviteId, true, displayName || generateDisplayName());
+      setPartyInviteCode('');
+      setActiveTab('party');
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to accept invite');
     } finally {
@@ -487,53 +398,61 @@ export default function PartyCentral() {
     }
   };
 
-  const handleDeclineInvite = async (partyCode: string) => {
+  const handleDeclineInvite = async (inviteId: string) => {
+    if (!authClient) return;
     try {
-      await DeclinePartyInvite(partyCode);
-      setPendingInvites(prev => prev.filter(i => i.partyCode !== partyCode));
+      await respondFriendPartyInvite(authClient, inviteId, false, displayName || generateDisplayName());
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to decline invite');
     }
   };
 
   const handleAddFriend = async (clientId: string) => {
+    if (!authClient) return;
     try {
-      await AddFriend(clientId);
+      await requestFriend(authClient, clientId);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to send friend request');
     }
   };
 
   const handleRemoveFriend = async (clientId: string) => {
+    if (!authClient) return;
     try {
-      await RemoveFriend(clientId);
+      await removeFriend(authClient, clientId);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to remove friend');
     }
   };
 
   const handleAcceptFriendRequest = async (clientId: string) => {
+    if (!authClient) return;
     try {
-      await AcceptFriendRequest(clientId);
-      setIncomingFriendRequests(prev => prev.filter(r => r.clientId !== clientId));
+      await respondFriendRequest(authClient, clientId, true);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to accept friend request');
     }
   };
 
   const handleDeclineFriendRequest = async (clientId: string) => {
+    if (!authClient) return;
     try {
-      await DeclineFriendRequest(clientId);
-      setIncomingFriendRequests(prev => prev.filter(r => r.clientId !== clientId));
+      await respondFriendRequest(authClient, clientId, false);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to decline friend request');
     }
   };
 
   const handleCancelFriendRequest = async (clientId: string) => {
+    if (!authClient) return;
     try {
-      await CancelFriendRequest(clientId);
-      setOutgoingFriendRequests(prev => prev.filter(r => r.clientId !== clientId));
+      await cancelFriendRequest(authClient, clientId);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to cancel friend request');
     }
@@ -638,15 +557,15 @@ export default function PartyCentral() {
             {pendingInvites.map((invite, i) => (
               <div key={i} className="flex items-center justify-between glass-panel p-3">
                 <div>
-                  <span className="font-medium">{invite.fromDisplayName}</span>
+                  <span className="font-medium">{invite.displayName}</span>
                   <span className="text-text-secondary text-sm ml-2">invited you to party</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => handleAcceptInvite(invite.partyCode)} disabled={isLoading} title="Accept party invite">
+                  <Button size="sm" onClick={() => handleAcceptInvite(invite.id)} disabled={isLoading} title="Accept party invite">
                     <CheckIcon className="h-4 w-4" />
                     Accept
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => handleDeclineInvite(invite.partyCode)} disabled={isLoading} title="Decline party invite">
+                  <Button size="sm" variant="secondary" onClick={() => handleDeclineInvite(invite.id)} disabled={isLoading} title="Decline party invite">
                     <XMarkIcon className="h-4 w-4" />
                     Decline
                   </Button>
@@ -978,7 +897,7 @@ export default function PartyCentral() {
                         <div className="text-sm text-text-secondary">
                           {friend.online
                             ? friend.inParty
-                              ? `In Party: ${friend.partyCode}`
+                              ? 'In a party'
                               : 'Online'
                             : 'Offline'}
                         </div>
@@ -1014,14 +933,16 @@ export default function PartyCentral() {
                       )}
 
                       {/* Join their party button */}
-                      {friend.online && friend.inParty && !status.inParty && friend.partyCode && (
+                      {friend.online && friend.inParty && !status.inParty && (
                         <Button
                           size="sm"
                           onClick={async () => {
                             setIsLoading(true);
                             setError('');
                             try {
-                              await JoinCentralParty(friend.partyCode!.trim().toUpperCase());
+                              await joinPartyViaFriend(authClient!, friend.clientId, displayName || generateDisplayName());
+                              setActiveTab('party');
+                              await refreshStatus();
                             } catch (err: any) {
                               setError(err.message || 'Failed to join party');
                             } finally {

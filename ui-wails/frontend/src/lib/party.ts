@@ -25,6 +25,18 @@ const emptySnapshot: SupabasePartySnapshot = {
   members: [],
 };
 
+async function ensurePartyProfile(client: SupabaseClient, nickname: string, color: string) {
+  const { data, error } = await client.auth.getUser();
+  if (error) throw new Error(error.message);
+  if (!data.user) throw new Error('Sign in to use party features.');
+  const { error: profileError } = await client.from('profiles').upsert({
+    user_id: data.user.id,
+    nickname,
+    color,
+  }, { onConflict: 'user_id' });
+  if (profileError) throw new Error(profileError.message);
+}
+
 function unwrap<T>(data: T, error: { message: string } | null): T {
   if (error) throw new Error(error.message);
   return data;
@@ -101,6 +113,7 @@ export async function createParty(
 ): Promise<{ partyId: string; inviteCode: string; sessionId: string }> {
   const trimmedNickname = nickname.trim();
   if (!trimmedNickname || trimmedNickname.length > 24) throw new Error('Display name must contain 1 to 24 characters.');
+  await ensurePartyProfile(client, trimmedNickname, color);
 
   const { data: partyId, error: createError } = await client.rpc('create_party', {
     p_nickname: trimmedNickname,
@@ -146,6 +159,7 @@ export async function joinParty(client: SupabaseClient, inviteCode: string, nick
   if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Enter the 64-character party invite code.');
   const trimmedNickname = nickname.trim();
   if (!trimmedNickname || trimmedNickname.length > 24) throw new Error('Display name must contain 1 to 24 characters.');
+  await ensurePartyProfile(client, trimmedNickname, color);
 
   const { data, error } = await client.rpc('redeem_party_invite', {
     p_token: token,
