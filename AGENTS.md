@@ -26,7 +26,7 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 
 ## Git e fatias de trabalho
 
-- Branch de trabalho atual: `main`, único branch local e remoto. Os commits históricos da origem, até `909a0223f9bcc6ba8562d209971247bf2ba0069e` (54 commits), foram anexados como segundo pai do merge `c13eb7180b5ed4a768521dfcf2da7cfa595a5806`; o histórico atual e a árvore de arquivos foram preservados no primeiro pai, sem force-push. O grafo contém 108 commits alcançáveis. Um bundle recuperável dos dois históricos está em `%TEMP%/tarkov-squad-companion-with-source-history-20261221.bundle`. Não resetar nem force-pushar.
+- Branch de trabalho atual: `main`, único branch local e remoto. Os commits históricos da origem, até `909a0223f9bcc6ba8562d209971247bf2ba0069e` (54 commits), foram anexados como segundo pai do merge `c13eb7180b5ed4a768521dfcf2da7cfa595a5806`; o histórico atual e a árvore de arquivos foram preservados no primeiro pai, sem force-push. Um bundle recuperável dos dois históricos está em `%TEMP%/tarkov-squad-companion-with-source-history-20261221.bundle`. Não resetar nem force-pushar.
 - O proprietário autorizou rebrand, atualização dos destinos GitHub, remoção das branches excedentes e descarte das configurações locais antigas. Não publicar release nem fazer deploy sem pedido direto.
 - Fazer commits pequenos, autônomos e revisáveis, um comportamento/camada por vez. Não combinar party, updater, site, pipeline ou limpeza de legado em um único commit.
 - Não incluir saídas de build, `.env`, tokens, chaves, arquivos temporários de ferramentas nem alterações não relacionadas. Revisar `git diff --check`, `git diff` e `git status` antes de cada commit.
