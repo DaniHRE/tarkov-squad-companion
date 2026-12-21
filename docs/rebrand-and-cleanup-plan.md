@@ -6,7 +6,7 @@
 - GitHub repository: `DaniHRE/tarkov-squad-companion`.
 - Visual direction: charcoal surfaces, teal navigation/map cues, and a restrained amber marker.
 - New icon: `Branding/tarkov-squad-companion-icon.png`; Windows and frontend icon variants derive from it.
-- Existing local settings are intentionally reset during this rebrand. The app now uses a fresh product data directory and does not migrate previous settings. The owner authorized deleting the previous product's AppData directory, but the automatic review blocked attempts to remove its legacy configuration and session files. Those local files remain pending manual cleanup; no compatibility code was added.
+- Existing local settings are intentionally reset during this rebrand. The app now uses a fresh product data directory and does not migrate previous settings. The owner deleted the previous product's AppData directory on this workstation; a filesystem check confirmed it is absent. No compatibility code was added.
 - Keep the existing MIT license and its copyright attribution intact.
 
 ## Work sequence
@@ -15,7 +15,7 @@
 2. **Repository identity** — Complete locally: updater, release-note links, package manifests, and module path point to `DaniHRE/tarkov-squad-companion`; executable and archive naming agree. No release was published.
 3. **Supabase party backend** — Complete locally: party, membership, invites, presence, and current position stay on authenticated Supabase APIs. The unused standalone service, local Go server/client paths, config fields, build commands, CI job, and obsolete service docs were removed. Hosted multi-user verification remains blocked on authorized test identities.
 4. **Unused-code audit** — The old Go/Wails party paths, standalone modules, config fields, bindings, Docker assets, and CI targets were removed after checking current UI callers. Unused UI `Panel` and `Textarea` components were removed after confirming there were no consumers. The log watcher and screenshot pipeline now share one map resolver instead of keeping duplicate tables. External providers, the local map overlay, and legal notices remain.
-5. **Repository hygiene** — Complete for tracked product identity: searches return no previous brand, original module path, or old repository endpoints. The prior AppData folder is outside Git; its settings and session files remain because the automatic review blocked their deletion.
+5. **Repository hygiene** — Complete: tracked searches return no previous brand, original module path, or old repository endpoints, and the prior AppData folder is absent from this workstation.
 6. **Branch consolidation** — Complete: a verified bundle was created outside the checkout, current code was pushed to `origin/main` by fast-forward, and all other local/remote branches were deleted. Only `main` remains locally and remotely.
 
 ## Commit boundaries
@@ -34,7 +34,7 @@
 ## Completed local evidence
 
 - `npm test`: 51 passing; `npm run build`: passed.
-- GitHub Actions CI runs frontend `npm ci`, installs Playwright Chromium with Linux dependencies, then runs `npm test` and `npm run build` on Node.js 22 alongside the existing Go checks. The initial hosted run exposed the missing browser install (26 browser-backed tests failed to launch); after the workflow fix, [run 42 passed both frontend and Go jobs](https://github.com/DaniHRE/tarkov-squad-companion/actions/runs/50720599024).
+- GitHub Actions CI runs frontend `npm ci`, installs Playwright Chromium with Linux dependencies, then runs `npm test` and `npm run build` on Node.js 22 alongside the existing Go checks. The initial hosted run exposed the missing browser install (26 browser-backed tests failed to launch); after the workflow fix, [runs 42](https://github.com/DaniHRE/tarkov-squad-companion/actions/runs/50720599024) and [43](https://github.com/DaniHRE/tarkov-squad-companion/actions/runs/50720822354) passed both frontend and Go jobs.
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
 - Final code cleanup revalidation: `npm test` (51 passing), `npm run build`, `go test ./...`, `go vet ./...`, and `wails build -platform windows/amd64` all passed. Wails regenerated a line-ending-only change in the generated bindings; it was discarded after confirming no binding content changed.
