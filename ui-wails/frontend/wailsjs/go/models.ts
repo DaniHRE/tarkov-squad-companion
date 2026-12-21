@@ -1,5 +1,5 @@
 export namespace config {
-	
+
 	export class PartySettings {
 	    enabled: boolean;
 	    serverUrl: string;
@@ -7,11 +7,11 @@ export namespace config {
 	    displayName: string;
 	    serverPort?: number;
 	    partyCode?: string;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new PartySettings(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.enabled = source["enabled"];
@@ -26,11 +26,11 @@ export namespace config {
 	    enableAutoCheck: boolean;
 	    checkIntervalHours: number;
 	    updateChannel: string;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new UpdateSettings(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.enableAutoCheck = source["enableAutoCheck"];
@@ -41,11 +41,11 @@ export namespace config {
 	export class ReconnectOptions {
 	    reconnectIntervalMs: number;
 	    maxReconnectAttempts: number;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new ReconnectOptions(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.reconnectIntervalMs = source["reconnectIntervalMs"];
@@ -55,11 +55,11 @@ export namespace config {
 	export class MonitorOptions {
 	    debounceTimeMs: number;
 	    ignoreInitial: boolean;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new MonitorOptions(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.debounceTimeMs = source["debounceTimeMs"];
@@ -85,11 +85,11 @@ export namespace config {
 	    partySettings: PartySettings;
 	    dismissedNotices: string[];
 	    setupComplete: boolean;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new Config(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.remoteId = source["remoteId"];
@@ -111,7 +111,7 @@ export namespace config {
 	        this.dismissedNotices = source["dismissedNotices"];
 	        this.setupComplete = source["setupComplete"];
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -130,23 +130,23 @@ export namespace config {
 		    return a;
 		}
 	}
-	
-	
-	
+
+
+
 
 }
 
 export namespace main {
-	
+
 	export class LogEntry {
 	    timestamp: string;
 	    level: string;
 	    message: string;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new LogEntry(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.timestamp = source["timestamp"];
@@ -154,11 +154,35 @@ export namespace main {
 	        this.message = source["message"];
 	    }
 	}
+	export class PartyOverlayMember {
+	    userId: string;
+	    displayName: string;
+	    map: string;
+	    x: number;
+	    y: number;
+	    z: number;
+	    rotation: number;
+
+	    static createFrom(source: any = {}) {
+	        return new PartyOverlayMember(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.userId = source["userId"];
+	        this.displayName = source["displayName"];
+	        this.map = source["map"];
+	        this.x = source["x"];
+	        this.y = source["y"];
+	        this.z = source["z"];
+	        this.rotation = source["rotation"];
+	    }
+	}
 
 }
 
 export namespace notice {
-	
+
 	export class Notice {
 	    id: string;
 	    severity: string;
@@ -168,11 +192,11 @@ export namespace notice {
 	    linkText?: string;
 	    // Go type: time
 	    expires?: any;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new Notice(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -183,7 +207,7 @@ export namespace notice {
 	        this.linkText = source["linkText"];
 	        this.expires = this.convertValues(source["expires"], null);
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -230,7 +254,7 @@ export namespace updater {
 	        this.releaseUrl = source["releaseUrl"];
 	        this.fetchedAt = this.convertValues(source["fetchedAt"], null);
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -303,11 +327,11 @@ export namespace updater {
 	    assetName: string;
 	    assetSize: number;
 	    isPrerelease: boolean;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new UpdateInfo(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.version = source["version"];
@@ -320,7 +344,7 @@ export namespace updater {
 	        this.assetSize = source["assetSize"];
 	        this.isPrerelease = source["isPrerelease"];
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -344,18 +368,18 @@ export namespace updater {
 	    // Go type: time
 	    publishedAt: any;
 	    isLatest: boolean;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new VersionOption(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.version = source["version"];
 	        this.publishedAt = this.convertValues(source["publishedAt"], null);
 	        this.isLatest = source["isLatest"];
 	    }
-	
+
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;

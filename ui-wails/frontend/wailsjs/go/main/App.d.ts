@@ -19,9 +19,9 @@ export function CheckForUpdates():Promise<updater.UpdateInfo>;
 
 export function ClearLogs():Promise<void>;
 
-export function ClearSupabaseSession():Promise<void>;
-
 export function ClearManualMapOverride():Promise<void>;
+
+export function ClearSupabaseSession():Promise<void>;
 
 export function ConnectToPartyServer(arg1:string):Promise<void>;
 
@@ -54,8 +54,6 @@ export function GetCentralPartyStatus():Promise<Record<string, any>>;
 export function GetConfig():Promise<config.Config>;
 
 export function GetDataDir():Promise<string>;
-
-export function LoadSupabaseSession():Promise<string>;
 
 export function GetDefaultLogsDir():Promise<string>;
 
@@ -113,6 +111,8 @@ export function LeaveParty():Promise<void>;
 
 export function ListBetaVersions():Promise<Array<updater.VersionOption>>;
 
+export function LoadSupabaseSession():Promise<string>;
+
 export function OpenMapWindow():Promise<void>;
 
 export function OpenReleaseNotesLink(arg1:string):Promise<void>;
@@ -151,9 +151,9 @@ export function StartPartyServer():Promise<string>;
 
 export function StopIntegration():Promise<void>;
 
-export function SyncPartyOverlay(arg1:Array<{userId:string,displayName:string,map:string,x:number,y:number,z:number,rotation:number}>):Promise<void>;
-
 export function StopPartyServer():Promise<void>;
+
+export function SyncPartyOverlay(arg1:Array<main.PartyOverlayMember>):Promise<void>;
 
 export function TestConnection():Promise<void>;
 

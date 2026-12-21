@@ -30,12 +30,12 @@ export function ClearLogs() {
   return window['go']['main']['App']['ClearLogs']();
 }
 
-export function ClearSupabaseSession() {
-  return window['go']['main']['App']['ClearSupabaseSession']();
-}
-
 export function ClearManualMapOverride() {
   return window['go']['main']['App']['ClearManualMapOverride']();
+}
+
+export function ClearSupabaseSession() {
+  return window['go']['main']['App']['ClearSupabaseSession']();
 }
 
 export function ConnectToPartyServer(arg1) {
@@ -96,10 +96,6 @@ export function GetCentralPartyStatus() {
 
 export function GetConfig() {
   return window['go']['main']['App']['GetConfig']();
-}
-
-export function LoadSupabaseSession() {
-  return window['go']['main']['App']['LoadSupabaseSession']();
 }
 
 export function GetDataDir() {
@@ -218,6 +214,10 @@ export function ListBetaVersions() {
   return window['go']['main']['App']['ListBetaVersions']();
 }
 
+export function LoadSupabaseSession() {
+  return window['go']['main']['App']['LoadSupabaseSession']();
+}
+
 export function OpenMapWindow() {
   return window['go']['main']['App']['OpenMapWindow']();
 }
@@ -294,12 +294,12 @@ export function StopIntegration() {
   return window['go']['main']['App']['StopIntegration']();
 }
 
-export function SyncPartyOverlay(arg1) {
-  return window['go']['main']['App']['SyncPartyOverlay'](arg1);
-}
-
 export function StopPartyServer() {
   return window['go']['main']['App']['StopPartyServer']();
+}
+
+export function SyncPartyOverlay(arg1) {
+  return window['go']['main']['App']['SyncPartyOverlay'](arg1);
 }
 
 export function TestConnection() {
