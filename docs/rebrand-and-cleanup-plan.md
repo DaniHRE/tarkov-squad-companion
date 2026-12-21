@@ -6,7 +6,7 @@
 - GitHub repository: `DaniHRE/tarkov-squad-companion`.
 - Visual direction: charcoal surfaces, teal navigation/map cues, and a restrained amber marker.
 - New icon: `Branding/tarkov-squad-companion-icon.png`; Windows and frontend icon variants derive from it.
-- Existing local settings are intentionally reset during this rebrand. The app now uses a fresh product data directory and does not migrate previous settings. The owner authorized deleting `C:\Users\henri\AppData\Roaming\TarkovNexus`, but the automatic review blocked attempts to remove its legacy configuration and session files. Those local files remain pending manual cleanup; no compatibility code was added.
+- Existing local settings are intentionally reset during this rebrand. The app now uses a fresh product data directory and does not migrate previous settings. The owner authorized deleting the previous product's AppData directory, but the automatic review blocked attempts to remove its legacy configuration and session files. Those local files remain pending manual cleanup; no compatibility code was added.
 - Keep the existing MIT license and its copyright attribution intact.
 
 ## Work sequence
