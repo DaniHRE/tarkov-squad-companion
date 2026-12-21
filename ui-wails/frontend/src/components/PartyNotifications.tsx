@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from './ToastNotification';
 import { getSupabaseClient } from '../lib/supabase';
-import { GetConfig } from '../../wailsjs/go/main/App';
+import { GetConfig, SyncPartyOverlay } from '../../wailsjs/go/main/App';
 import {
   getSocialSnapshot,
   respondFriendPartyInvite,
@@ -31,6 +31,7 @@ export function PartyNotifications() {
     let pendingNotify = false;
     let displayName = generateDisplayName();
     let stopPresence: (() => void) | undefined;
+    let snapshotInterval: ReturnType<typeof setInterval> | undefined;
 
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;
@@ -51,6 +52,18 @@ export function PartyNotifications() {
             getPartySnapshot(getSupabaseClient()),
           ]);
           if (stopped) return;
+          const overlayMembers = partySnapshot.members
+            .filter((member) => member.userId !== currentUserId && member.currentMap && member.position)
+            .map((member) => ({
+              userId: member.userId,
+              displayName: member.displayName,
+              map: member.currentMap!,
+              x: member.position!.x,
+              y: member.position!.y,
+              z: member.position!.z,
+              rotation: member.position!.rotation,
+            }));
+          void SyncPartyOverlay(overlayMembers).catch(() => {});
           if (!lastSnapshot || !shouldNotify) {
             lastSnapshot = snapshot;
             lastPartySnapshot = partySnapshot;
@@ -174,9 +187,14 @@ export function PartyNotifications() {
       lastPartySnapshot = undefined;
       stopPresence?.();
       stopPresence = undefined;
+      if (snapshotInterval) clearInterval(snapshotInterval);
+      snapshotInterval = undefined;
       if (channel) void client.removeChannel(channel);
       channel = undefined;
-      if (!currentUserId) return;
+      if (!currentUserId) {
+        void SyncPartyOverlay([]).catch(() => {});
+        return;
+      }
 
       const refreshPresence = () => {
         if (!currentUserId || stopped || !lastSnapshot) return;
@@ -202,7 +220,9 @@ export function PartyNotifications() {
           channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
         }
         channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
+        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void sync(false); });
         channel.subscribe();
+        snapshotInterval = setInterval(() => { void sync(false); }, 5000);
       });
     });
 
@@ -210,6 +230,7 @@ export function PartyNotifications() {
       stopped = true;
       data.subscription.unsubscribe();
       stopPresence?.();
+      if (snapshotInterval) clearInterval(snapshotInterval);
       if (channel) void client.removeChannel(channel);
     };
   }, [addToast, navigate]);

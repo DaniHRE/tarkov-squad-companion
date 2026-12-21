@@ -187,6 +187,27 @@ func TestBroadcastUpdatesPartyState(t *testing.T) {
 	}
 }
 
+func TestReplacePartyPositionsRemovesStaleMembers(t *testing.T) {
+	s, _ := startOverlay(t)
+	s.ReplacePartyPositions([]PartyPosition{{
+		RemoteID: "old-user", DisplayName: "Old", Map: "customs",
+		Position: map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0}, Rotation: 45,
+	}})
+	s.ReplacePartyPositions([]PartyPosition{{
+		RemoteID: "new-user", DisplayName: "New", Map: "woods",
+		Position: map[string]interface{}{"x": 4.0, "y": 5.0, "z": 6.0}, Rotation: 90,
+	}})
+
+	s.stateMu.RLock()
+	defer s.stateMu.RUnlock()
+	if _, exists := s.partyPositions["old-user"]; exists {
+		t.Fatal("stale member was not removed")
+	}
+	if current := s.partyPositions["new-user"]; current == nil || current.DisplayName != "New" {
+		t.Fatal("current member was not stored")
+	}
+}
+
 // TestAcceptsGzip covers the cases a substring check gets wrong. "gzip;q=0"
 // names gzip in order to refuse it, and "*" accepts it without naming it.
 // Getting this wrong means forwarding compressed bytes to a caller that said it

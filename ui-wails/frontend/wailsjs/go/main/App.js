@@ -294,6 +294,10 @@ export function StopIntegration() {
   return window['go']['main']['App']['StopIntegration']();
 }
 
+export function SyncPartyOverlay(arg1) {
+  return window['go']['main']['App']['SyncPartyOverlay'](arg1);
+}
+
 export function StopPartyServer() {
   return window['go']['main']['App']['StopPartyServer']();
 }

@@ -151,6 +151,8 @@ export function StartPartyServer():Promise<string>;
 
 export function StopIntegration():Promise<void>;
 
+export function SyncPartyOverlay(arg1:Array<{userId:string,displayName:string,map:string,x:number,y:number,z:number,rotation:number}>):Promise<void>;
+
 export function StopPartyServer():Promise<void>;
 
 export function TestConnection():Promise<void>;

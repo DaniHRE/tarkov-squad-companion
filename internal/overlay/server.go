@@ -121,10 +121,10 @@ func cookieConsentCookie() *http.Cookie {
 // Start starts the HTTP + WebSocket server.
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ws", s.handleWebSocket)               // WS for map viewer
-	mux.HandleFunc("/nexus/map", s.handleMapPage)          // built-in Leaflet map viewer
-	mux.HandleFunc("/nexus/state", s.handleState)          // JSON state endpoint
-	mux.HandleFunc("/nexus/capture-id", s.handleCaptureID)      // receives session ID from injected script
+	mux.HandleFunc("/ws", s.handleWebSocket)                       // WS for map viewer
+	mux.HandleFunc("/nexus/map", s.handleMapPage)                  // built-in Leaflet map viewer
+	mux.HandleFunc("/nexus/state", s.handleState)                  // JSON state endpoint
+	mux.HandleFunc("/nexus/capture-id", s.handleCaptureID)         // receives session ID from injected script
 	mux.HandleFunc("/nexus/accept-cookies", s.handleAcceptCookies) // promotes client-side consent cookie to a persistent first-party cookie
 	mux.HandleFunc("/", s.handleRoot)                              // catch-all: WS upgrade or proxy to tarkov.dev
 
@@ -193,6 +193,44 @@ func (s *Server) Broadcast(message interface{}) {
 	// Update internal state so new clients get current data
 	s.updateStateFromMessage(message)
 	s.broadcastRaw(message)
+}
+
+// ReplacePartyPositions replaces the ephemeral party markers shown by the local map.
+// The caller must pass only the current authenticated party roster.
+func (s *Server) ReplacePartyPositions(positions []PartyPosition) {
+	next := make(map[string]*PartyPosition, len(positions))
+	for i := range positions {
+		position := positions[i]
+		if position.RemoteID == "" || position.Map == "" || position.Position == nil {
+			continue
+		}
+		position.LastUpdate = time.Now()
+		copy := position
+		next[position.RemoteID] = &copy
+	}
+
+	s.stateMu.Lock()
+	previous := s.partyPositions
+	s.partyPositions = next
+	s.stateMu.Unlock()
+
+	for remoteID := range previous {
+		if _, exists := next[remoteID]; !exists {
+			s.broadcastRaw(map[string]interface{}{
+				"type": "partyMemberLeft",
+				"data": map[string]interface{}{"remoteId": remoteID},
+			})
+		}
+	}
+	for _, position := range next {
+		s.broadcastRaw(map[string]interface{}{
+			"type": "partyPosition",
+			"data": map[string]interface{}{
+				"remoteId": position.RemoteID, "displayName": position.DisplayName,
+				"position": position.Position, "rotation": position.Rotation, "map": position.Map,
+			},
+		})
+	}
 }
 
 // broadcastRaw marshals and sends message to every connected client.
