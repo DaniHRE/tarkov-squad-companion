@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
-import { createParty, createPartyInvite, getPartySnapshot, joinParty, leaveParty, startPartySession, type SupabasePartySnapshot } from '../lib/party';
+import { createParty, createPartyInvite, getPartySnapshot, joinParty, leaveParty, startPartySession, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
 import {
   DisconnectFromPartyServer,
   JoinCentralParty,
@@ -79,6 +79,7 @@ export default function PartyCentral() {
   const [authNotice, setAuthNotice] = useState('');
   const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
   const [partyInviteCode, setPartyInviteCode] = useState('');
+  const positionSendAt = useRef(0);
 
   const refreshStatus = useCallback(async () => {
     if (!authClient || !authUser) return;
@@ -91,7 +92,8 @@ export default function PartyCentral() {
       setMembers(snapshot.members.map((member) => ({
         clientId: member.userId,
         displayName: member.displayName,
-        currentMap: undefined,
+        currentMap: member.currentMap,
+        position: member.position,
         isHost: member.role === 'leader',
       })));
       setStatus({
@@ -130,6 +132,57 @@ export default function PartyCentral() {
       console.error('Failed to refresh status:', err);
     }
   }, [authClient, authUser, partyInviteCode]);
+
+  useEffect(() => {
+    if (!authClient || !partySnapshot?.sessionId) return;
+    const sessionId = partySnapshot.sessionId;
+    const channel = authClient
+      .channel(`party-positions-${sessionId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'party_positions',
+        filter: `session_id=eq.${sessionId}`,
+      }, (payload) => {
+        const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as {
+          user_id?: string;
+          map_id?: string;
+          x?: number;
+          y?: number;
+          z?: number;
+          rotation?: number;
+        };
+        if (!row.user_id) return;
+        if (payload.eventType === 'DELETE') {
+          setMembers((current) => current.map((member) => member.clientId === row.user_id
+            ? { ...member, currentMap: undefined, position: undefined }
+            : member));
+          return;
+        }
+        if (!row.map_id || !Number.isFinite(row.x) || !Number.isFinite(row.y) || !Number.isFinite(row.z) || !Number.isFinite(row.rotation)) return;
+        setMembers((current) => current.map((member) => member.clientId === row.user_id
+          ? { ...member, currentMap: row.map_id, position: { x: row.x!, y: row.y!, z: row.z!, rotation: row.rotation! } }
+          : member));
+      })
+      .subscribe();
+    return () => { void authClient.removeChannel(channel); };
+  }, [authClient, partySnapshot?.sessionId]);
+
+  useEffect(() => {
+    if (!authClient || !partySnapshot?.sessionId) return;
+    const stop = EventsOn('integration:screenshotProcessed', (event: {
+      success?: boolean;
+      positionData?: Position;
+    } & { positionData?: Position & { map?: string } }) => {
+      const point = event?.positionData;
+      if (!event?.success || !point?.map) return;
+      const now = Date.now();
+      if (now - positionSendAt.current < 750) return;
+      positionSendAt.current = now;
+      void updatePartyPosition(authClient, partySnapshot.sessionId!, point.map, point).catch(() => {});
+    });
+    return () => { if (typeof stop === 'function') stop(); };
+  }, [authClient, partySnapshot?.sessionId]);
 
   // Load display name from config
   useEffect(() => {

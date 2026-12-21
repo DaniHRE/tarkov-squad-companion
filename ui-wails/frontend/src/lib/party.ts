@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Position } from '../types';
 
 export interface SupabasePartyMember {
   userId: string;
@@ -6,6 +7,8 @@ export interface SupabasePartyMember {
   color: string;
   role: 'leader' | 'member';
   joinedAt: string;
+  currentMap?: string;
+  position?: Position;
 }
 
 export interface SupabasePartySnapshot {
@@ -60,17 +63,34 @@ export async function getPartySnapshot(client: SupabaseClient): Promise<Supabase
   unwrap(members, membersError);
   unwrap(sessions, sessionError);
 
+  const sessionId = sessions?.[0]?.id ?? null;
+  let positions: Array<{ user_id: string; map_id: string; x: number; y: number; z: number; rotation: number }> = [];
+  if (sessionId) {
+    const { data, error } = await client
+      .from('party_positions')
+      .select('user_id, map_id, x, y, z, rotation')
+      .eq('session_id', sessionId);
+    unwrap(data, error);
+    positions = data ?? [];
+  }
+  const positionByUser = new Map(positions.map((position) => [position.user_id, position]));
+
   return {
     partyId: membership.party_id,
-    sessionId: sessions?.[0]?.id ?? null,
+    sessionId,
     isLeader: membership.role === 'leader',
-    members: (members ?? []).map((member) => ({
-      userId: member.user_id,
-      displayName: member.display_name,
-      color: member.color,
-      role: member.role,
-      joinedAt: member.joined_at,
-    })),
+    members: (members ?? []).map((member) => {
+      const position = positionByUser.get(member.user_id);
+      return {
+        userId: member.user_id,
+        displayName: member.display_name,
+        color: member.color,
+        role: member.role,
+        joinedAt: member.joined_at,
+        currentMap: position?.map_id,
+        position: position ? { x: position.x, y: position.y, z: position.z, rotation: position.rotation } : undefined,
+      };
+    }),
   };
 }
 
@@ -139,5 +159,46 @@ export async function joinParty(client: SupabaseClient, inviteCode: string, nick
 
 export async function leaveParty(client: SupabaseClient): Promise<void> {
   const { error } = await client.rpc('leave_party');
+  if (error) throw new Error(error.message);
+}
+
+const mapAliases: Record<string, string> = {
+  bigmap: 'customs',
+  rezervbase: 'reserve',
+  rezerv_base: 'reserve',
+  tarkovstreets: 'streets-of-tarkov',
+  streets: 'streets-of-tarkov',
+  laboratory: 'the-lab',
+  labs: 'the-lab',
+  groundzero: 'ground-zero',
+  sandbox: 'ground-zero',
+  sandbox_high: 'ground-zero',
+};
+
+export function normalizePartyMapId(name: string): string | null {
+  const mapId = name.trim().toLowerCase().replace(/\s+/g, '-');
+  if (!mapId) return null;
+  const normalized = mapAliases[mapId] ?? (mapId.startsWith('factory') ? 'factory' : mapId);
+  return /^[a-z0-9_-]{1,64}$/.test(normalized) ? normalized : null;
+}
+
+export async function updatePartyPosition(
+  client: SupabaseClient,
+  sessionId: string,
+  mapName: string,
+  position: Position,
+): Promise<void> {
+  const mapId = normalizePartyMapId(mapName);
+  const values = [position.x, position.y, position.z, position.rotation];
+  if (!mapId || values.some((value) => !Number.isFinite(value))) return;
+  const rotation = ((position.rotation % 360) + 360) % 360;
+  const { error } = await client.rpc('update_party_position', {
+    p_session_id: sessionId,
+    p_map_id: mapId,
+    p_x: position.x,
+    p_y: position.y,
+    p_z: position.z,
+    p_rotation: rotation,
+  });
   if (error) throw new Error(error.message);
 }
