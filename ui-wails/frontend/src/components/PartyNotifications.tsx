@@ -1,200 +1,174 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { useToast } from './ToastNotification';
+import { getSupabaseClient } from '../lib/supabase';
+import { GetConfig } from '../../wailsjs/go/main/App';
 import {
-  AcceptFriendRequest,
-  DeclineFriendRequest,
-  AcceptPartyInvite,
-  DeclinePartyInvite,
-} from '../../wailsjs/go/main/App';
-import {
-  CheckIcon,
-  XMarkIcon,
-  ArrowRightOnRectangleIcon,
-} from '@heroicons/react/24/outline';
-
-interface FriendRequestData {
-  clientId: string;
-  displayName: string;
-}
-
-interface PartyInviteData {
-  fromClientId: string;
-  fromDisplayName: string;
-  partyCode: string;
-}
-
-interface FriendAcceptedData {
-  clientId: string;
-  displayName: string;
-}
+  getSocialSnapshot,
+  respondFriendPartyInvite,
+  respondFriendRequest,
+  type FriendPartyInviteRecord,
+  type FriendRequestRecord,
+  type SocialSnapshot,
+} from '../lib/friends';
+import { generateDisplayName } from '../utils';
+import { CheckIcon, XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 
 export function PartyNotifications() {
   const { addToast } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Friend request received
-    const unsubFriendRequest = EventsOn('centralParty:friendRequest', (data: FriendRequestData) => {
+    let stopped = false;
+    let channel: ReturnType<ReturnType<typeof getSupabaseClient>['channel']> | undefined;
+    let lastSnapshot: SocialSnapshot | undefined;
+    let currentUserId = '';
+    let syncing = false;
+    let syncAgain = false;
+    let pendingNotify = false;
+    let displayName = generateDisplayName();
+
+    const sync = async (notify: boolean) => {
+      if (!currentUserId || stopped) return;
+      if (syncing) {
+        syncAgain = true;
+        pendingNotify ||= notify;
+        return;
+      }
+      syncing = true;
+      pendingNotify = notify;
+      try {
+        do {
+          syncAgain = false;
+          const shouldNotify = pendingNotify;
+          pendingNotify = false;
+          const snapshot = await getSocialSnapshot(getSupabaseClient());
+          if (stopped) return;
+          if (!lastSnapshot || !shouldNotify) {
+            lastSnapshot = snapshot;
+            continue;
+          }
+
+        const previousRequestKeys = new Set(lastSnapshot.requests.map((request) => `${request.direction}:${request.clientId}`));
+        const currentRequestKeys = new Set(snapshot.requests.map((request) => `${request.direction}:${request.clientId}`));
+        for (const request of snapshot.requests) {
+          if (request.direction !== 'incoming' || previousRequestKeys.has(`incoming:${request.clientId}`)) continue;
+          showFriendRequest(request);
+        }
+
+        const previousInvites = new Map(lastSnapshot.partyInvites.map((invite) => [invite.id, invite]));
+        for (const invite of snapshot.partyInvites) {
+          const previous = previousInvites.get(invite.id);
+          if (invite.direction === 'incoming' && invite.status === 'pending' && !previous) showPartyInvite(invite);
+          if (invite.direction === 'outgoing' && previous?.status === 'pending' && invite.status === 'accepted') {
+            addToast({ type: 'success', title: 'Invite accepted', message: `${invite.displayName} joined your party.`, duration: 5000 });
+          }
+          if (invite.direction === 'outgoing' && previous?.status === 'pending' && invite.status === 'declined') {
+            addToast({ type: 'info', title: 'Invite declined', message: `${invite.displayName} declined your party invite.`, duration: 5000 });
+          }
+        }
+
+        for (const previous of lastSnapshot.requests) {
+          if (previous.direction !== 'outgoing' || currentRequestKeys.has(`outgoing:${previous.clientId}`)) continue;
+          const becameFriend = snapshot.friends.some((friend) => friend.clientId === previous.clientId);
+          addToast({
+            type: becameFriend ? 'success' : 'info',
+            title: becameFriend ? 'Friend added' : 'Request declined',
+            message: becameFriend ? `${previous.displayName} accepted your friend request.` : `${previous.displayName} declined your friend request.`,
+            duration: 5000,
+          });
+        }
+        lastSnapshot = snapshot;
+        } while (syncAgain && !stopped);
+      } catch {
+        // The party page surfaces sync errors; notifications should not interrupt local app use.
+      } finally {
+        syncing = false;
+      }
+    };
+
+    const showFriendRequest = (request: FriendRequestRecord) => {
       addToast({
         type: 'friendRequest',
-        title: 'Friend Request',
-        message: `${data.displayName} wants to be friends!`,
-        duration: 15000, // Longer duration for actionable notifications
+        title: 'Friend request',
+        message: `${request.displayName} wants to be friends.`,
+        duration: 15000,
         actions: [
           {
             label: 'Accept',
             icon: React.createElement(CheckIcon, { className: 'h-4 w-4' }),
-            onClick: async () => {
-              try {
-                await AcceptFriendRequest(data.clientId);
-              } catch (e) {
-                console.error('Failed to accept friend request:', e);
-              }
-            },
+            onClick: async () => { await respondFriendRequest(getSupabaseClient(), request.clientId, true); },
             variant: 'primary',
           },
           {
             label: 'Decline',
             icon: React.createElement(XMarkIcon, { className: 'h-4 w-4' }),
-            onClick: async () => {
-              try {
-                await DeclineFriendRequest(data.clientId);
-              } catch (e) {
-                console.error('Failed to decline friend request:', e);
-              }
-            },
+            onClick: async () => { await respondFriendRequest(getSupabaseClient(), request.clientId, false); },
             variant: 'secondary',
           },
         ],
-        data: data,
+        data: request,
       });
-    });
+    };
 
-    // Friend request accepted (someone accepted yours)
-    const unsubFriendAccepted = EventsOn('centralParty:friendRequestAccepted', (data: FriendAcceptedData) => {
-      addToast({
-        type: 'success',
-        title: 'Friend Added!',
-        message: `${data.displayName} accepted your friend request.`,
-        duration: 5000,
-      });
-    });
-
-    // Friend request declined (someone declined yours)
-    const unsubFriendDeclined = EventsOn('centralParty:friendRequestDeclined', (data: FriendAcceptedData) => {
-      addToast({
-        type: 'info',
-        title: 'Request Declined',
-        message: `${data.displayName} declined your friend request.`,
-        duration: 5000,
-      });
-    });
-
-    // Party invite received
-    const unsubPartyInvite = EventsOn('centralParty:invite', (data: PartyInviteData) => {
+    const showPartyInvite = (invite: FriendPartyInviteRecord) => {
       addToast({
         type: 'partyInvite',
-        title: 'Party Invite',
-        message: `${data.fromDisplayName} invited you to their party!`,
-        duration: 20000, // Longer for party invites
+        title: 'Party invite',
+        message: `${invite.displayName} invited you to their party.`,
+        duration: 20000,
         actions: [
           {
-            label: 'Join Party',
+            label: 'Join party',
             icon: React.createElement(ArrowRightOnRectangleIcon, { className: 'h-4 w-4' }),
             onClick: async () => {
-              try {
-                await AcceptPartyInvite(data.partyCode);
-                navigate('/party');
-              } catch (e) {
-                console.error('Failed to accept party invite:', e);
-              }
+              await respondFriendPartyInvite(getSupabaseClient(), invite.id, true, displayName);
+              navigate('/party');
             },
             variant: 'primary',
           },
           {
             label: 'Decline',
             icon: React.createElement(XMarkIcon, { className: 'h-4 w-4' }),
-            onClick: async () => {
-              try {
-                await DeclinePartyInvite(data.partyCode);
-              } catch (e) {
-                console.error('Failed to decline party invite:', e);
-              }
-            },
+            onClick: async () => { await respondFriendPartyInvite(getSupabaseClient(), invite.id, false, displayName); },
             variant: 'secondary',
           },
         ],
-        data: data,
+        data: invite,
+      });
+    };
+
+    const client = getSupabaseClient();
+    void GetConfig().then((config) => {
+      const configuredName = config?.partySettings?.displayName?.trim();
+      if (configuredName) displayName = configuredName;
+    }).catch(() => {});
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user.id ?? '';
+      if (nextUserId === currentUserId) return;
+      currentUserId = nextUserId;
+      lastSnapshot = undefined;
+      if (channel) void client.removeChannel(channel);
+      channel = undefined;
+      if (!currentUserId) return;
+
+      void sync(false).then(() => {
+        if (!currentUserId || stopped) return;
+        channel = client.channel(`social-notifications-${currentUserId}`);
+        for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
+          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true); });
+        }
+        channel.subscribe();
       });
     });
 
-    // Invite accepted (someone joined your party)
-    const unsubInviteAccepted = EventsOn('centralParty:inviteAccepted', (data: FriendAcceptedData) => {
-      addToast({
-        type: 'success',
-        title: 'Invite Accepted',
-        message: `${data.displayName} joined your party!`,
-        duration: 5000,
-      });
-    });
-
-    // Invite declined
-    const unsubInviteDeclined = EventsOn('centralParty:inviteDeclined', (data: FriendAcceptedData) => {
-      addToast({
-        type: 'info',
-        title: 'Invite Declined',
-        message: `${data.displayName} declined your party invite.`,
-        duration: 5000,
-      });
-    });
-
-    // Member joined party
-    const unsubMemberJoined = EventsOn('centralParty:memberJoined', (data: { clientId: string; displayName: string }) => {
-      addToast({
-        type: 'info',
-        title: 'Member Joined',
-        message: `${data.displayName} joined the party.`,
-        duration: 4000,
-      });
-    });
-
-    // Member left party
-    const unsubMemberLeft = EventsOn('centralParty:memberLeft', (data: { clientId: string }) => {
-      addToast({
-        type: 'info',
-        title: 'Member Left',
-        message: 'A member left the party.',
-        duration: 4000,
-      });
-    });
-
-    // Friend came online
-    const unsubFriendOnline = EventsOn('centralParty:friendOnline', (data: FriendAcceptedData) => {
-      addToast({
-        type: 'info',
-        title: 'Friend Online',
-        message: `${data.displayName} is now online.`,
-        duration: 4000,
-      });
-    });
-
-    // Cleanup
     return () => {
-      if (typeof unsubFriendRequest === 'function') unsubFriendRequest();
-      if (typeof unsubFriendAccepted === 'function') unsubFriendAccepted();
-      if (typeof unsubFriendDeclined === 'function') unsubFriendDeclined();
-      if (typeof unsubPartyInvite === 'function') unsubPartyInvite();
-      if (typeof unsubInviteAccepted === 'function') unsubInviteAccepted();
-      if (typeof unsubInviteDeclined === 'function') unsubInviteDeclined();
-      if (typeof unsubMemberJoined === 'function') unsubMemberJoined();
-      if (typeof unsubMemberLeft === 'function') unsubMemberLeft();
-      if (typeof unsubFriendOnline === 'function') unsubFriendOnline();
+      stopped = true;
+      data.subscription.unsubscribe();
+      if (channel) void client.removeChannel(channel);
     };
   }, [addToast, navigate]);
 
-  // This component doesn't render anything visible
   return null;
 }
 
