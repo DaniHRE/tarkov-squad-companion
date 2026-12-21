@@ -46,7 +46,7 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 1. Documentar baseline importado, inventário hosted e equivalência por funcionalidade.
 2. Concluídos cliente Supabase Auth no renderer, armazenamento DPAPI via três bindings Wails estreitos e UI de login/cadastro/restauração/saída. Create/join/leave, roster, posição e social usam Supabase; falta validação hosted com identidades autorizadas.
 3. Party/social UI usa RPCs e RLS para create/invite/redeem/leave, roster, amigos, requests e convites; roster assina Realtime com polling de recuperação e Presence usa tópicos privados por amizade.
-4. Envio local, Postgres Changes e marcadores do overlay usam `party_positions` com RLS/sessão. Próximo: validar latência/expiração/reconexão com identidades autorizadas.
+4. Envio local, Postgres Changes e marcadores do overlay usam `party_positions` com RLS/sessão. Criação de party, líder, invite e sessão passou a uma RPC transacional; migration `20261220213000` está versionada, ainda não aplicada no hosted. Próximo: aplicar/verificar migration e validar latência/expiração/reconexão com identidades autorizadas.
 5. Espelhar preferências de conta não sensíveis em `user_preferences`, mantendo paths, Remote ID, tokens e estado por máquina local. Não sincronizar progresso/cache do TarkovTracker até existir uma capacidade de conta legada equivalente; o cache atual apenas evita POSTs duplicados ao provider.
 6. Desligar/deprecar party-server só quando a paridade e os gates hosted forem comprovados.
 7. Revisar build Windows, website e pipelines existentes. Remover apenas serviços próprios substituídos; manter Go/Wails e licenças/créditos do snapshot original.

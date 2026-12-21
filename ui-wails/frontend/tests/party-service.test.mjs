@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
+import { createParty, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
 import { getSocialSnapshot, requestFriend } from '../src/lib/friends.ts';
 
 test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
@@ -26,6 +26,35 @@ test('party invite redemption validates and normalizes the one-use token', async
   await joinParty(client, 'A'.repeat(64), ' Player ');
   assert.equal(rpcArgs.p_token, 'a'.repeat(64));
   assert.equal(rpcArgs.p_nickname, 'Player');
+});
+
+test('party creation uses one authenticated atomic RPC and maps its result', async () => {
+  const calls = [];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    from: () => ({ upsert: async () => ({ error: null }) }),
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data: [{ party_id: 'party-1', invite_code: 'a'.repeat(64), session_id: 'session-1' }], error: null };
+    },
+  };
+  const created = await createParty(client, ' Player ');
+  assert.deepEqual(created, { partyId: 'party-1', inviteCode: 'a'.repeat(64), sessionId: 'session-1' });
+  assert.deepEqual(calls, [{
+    name: 'create_party_with_invite',
+    args: { p_nickname: 'Player', p_color: '#a3e635', p_ttl_minutes: 60 },
+  }]);
+});
+
+test('party creation reports an incomplete RPC response without making follow-up mutations', async () => {
+  const calls = [];
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
+    from: () => ({ upsert: async () => ({ error: null }) }),
+    rpc: async (name) => { calls.push(name); return { data: [], error: null }; },
+  };
+  await assert.rejects(() => createParty(client, 'Player'), /complete party setup/);
+  assert.deepEqual(calls, ['create_party_with_invite']);
 });
 
 test('position update rejects malformed values and normalizes rotation', async () => {

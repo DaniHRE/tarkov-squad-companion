@@ -115,26 +115,17 @@ export async function createParty(
   if (!trimmedNickname || trimmedNickname.length > 24) throw new Error('Display name must contain 1 to 24 characters.');
   await ensurePartyProfile(client, trimmedNickname, color);
 
-  const { data: partyId, error: createError } = await client.rpc('create_party', {
+  const { data, error } = await client.rpc('create_party_with_invite', {
     p_nickname: trimmedNickname,
     p_color: color,
-  });
-  unwrap(partyId, createError);
-  if (!partyId) throw new Error('Supabase did not return a party ID.');
-
-  const { data: inviteCode, error: inviteError } = await client.rpc('create_party_invite', {
-    p_party_id: partyId,
     p_ttl_minutes: 60,
   });
-  unwrap(inviteCode, inviteError);
-  if (!inviteCode) throw new Error('Supabase did not return a party invite code.');
-
-  const { data: sessionId, error: sessionError } = await client.rpc('start_party_session', {
-    p_party_id: partyId,
-  });
-  unwrap(sessionId, sessionError);
-  if (!sessionId) throw new Error('Supabase did not return a party session.');
-  return { partyId, inviteCode, sessionId };
+  unwrap(data, error);
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result?.party_id || !result?.invite_code || !result?.session_id) {
+    throw new Error('Supabase did not return a complete party setup.');
+  }
+  return { partyId: result.party_id, inviteCode: result.invite_code, sessionId: result.session_id };
 }
 
 export async function createPartyInvite(client: SupabaseClient, partyId: string): Promise<string> {
