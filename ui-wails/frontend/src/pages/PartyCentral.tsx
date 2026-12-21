@@ -333,7 +333,12 @@ export default function PartyCentral() {
       setJoinCode('');
       await refreshStatus();
     } catch (err: any) {
-      setError(err.message || 'Failed to join party');
+      const message = err instanceof Error ? err.message : 'Failed to join party';
+      setError(/already in a party/i.test(message)
+        ? 'Leave your current party before joining this one.'
+        : /invalid or expired invite/i.test(message)
+          ? 'This code is invalid, expired, or already used. Ask the party leader for a fresh code.'
+          : message);
     } finally {
       setIsLoading(false);
     }
@@ -668,6 +673,9 @@ export default function PartyCentral() {
                       Join
                     </Button>
                   </div>
+                  <p className="mt-3 text-xs text-text-muted">
+                    Each account can be in one party at a time. Leave another party before joining this one.
+                  </p>
                 </Card>
               </>
             ) : (
@@ -702,6 +710,10 @@ export default function PartyCentral() {
                   ) : (
                     <p className="text-sm text-text-secondary mb-4">Ask the party leader for a fresh invite code.</p>
                   )}
+
+                  <p className="mb-3 text-xs text-text-muted">
+                    To join a different party, leave this one first.
+                  </p>
 
                   <Button variant="danger" onClick={handleLeaveParty} disabled={isLoading} className="w-full">
                     {isLoading ? 'Leaving...' : 'Leave Party'}

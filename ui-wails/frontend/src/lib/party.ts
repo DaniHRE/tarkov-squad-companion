@@ -156,12 +156,17 @@ export async function createPartyInviteForSession(
 
 export async function joinParty(client: SupabaseClient, inviteCode: string, nickname: string, color = '#a3e635') {
   const enteredCode = inviteCode.trim();
-  const token = enteredCode.replace(/-/g, '').toLowerCase();
-  const isReadableCode = /^[0-9a-f]{4}(?:-[0-9a-f]{4}){3}$/i.test(enteredCode)
-    || /^[0-9a-f]{16}$/i.test(enteredCode);
-  if (!isReadableCode && !/^[0-9a-f]{64}$/i.test(enteredCode)) {
-    throw new Error('Enter the grouped party invite code.');
+  const compactToken = enteredCode.replace(/-/g, '').toLowerCase();
+  const isReadableCode = /^(?:[0-9a-f]{4}(?:-[0-9a-f]{4}){3}|[0-9a-f]{16})$/i.test(enteredCode);
+  const isLegacyCode = /^[0-9a-f]{64}$/i.test(enteredCode);
+  if (!isReadableCode && !isLegacyCode) {
+    throw new Error('Enter the party invite code shown by the party leader.');
   }
+  // The hosted RPC accepts the current short code in grouped form; keep its
+  // canonical shape at the API boundary. Older 64-character codes stay intact.
+  const token = compactToken.length === 16
+    ? `${compactToken.slice(0, 4)}-${compactToken.slice(4, 8)}-${compactToken.slice(8, 12)}-${compactToken.slice(12, 16)}`
+    : compactToken;
   const trimmedNickname = nickname.trim();
   if (!trimmedNickname || trimmedNickname.length > 24) throw new Error('Display name must contain 1 to 24 characters.');
   await ensurePartyProfile(client, trimmedNickname, color);
