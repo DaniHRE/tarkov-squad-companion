@@ -7,10 +7,12 @@ import {
   getSocialSnapshot,
   respondFriendPartyInvite,
   respondFriendRequest,
+  watchFriendPresence,
   type FriendPartyInviteRecord,
   type FriendRequestRecord,
   type SocialSnapshot,
 } from '../lib/friends';
+import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
 import { generateDisplayName } from '../utils';
 import { CheckIcon, XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 
@@ -22,11 +24,13 @@ export function PartyNotifications() {
     let stopped = false;
     let channel: ReturnType<ReturnType<typeof getSupabaseClient>['channel']> | undefined;
     let lastSnapshot: SocialSnapshot | undefined;
+    let lastPartySnapshot: SupabasePartySnapshot | undefined;
     let currentUserId = '';
     let syncing = false;
     let syncAgain = false;
     let pendingNotify = false;
     let displayName = generateDisplayName();
+    let stopPresence: (() => void) | undefined;
 
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;
@@ -42,10 +46,14 @@ export function PartyNotifications() {
           syncAgain = false;
           const shouldNotify = pendingNotify;
           pendingNotify = false;
-          const snapshot = await getSocialSnapshot(getSupabaseClient());
+          const [snapshot, partySnapshot] = await Promise.all([
+            getSocialSnapshot(getSupabaseClient()),
+            getPartySnapshot(getSupabaseClient()),
+          ]);
           if (stopped) return;
           if (!lastSnapshot || !shouldNotify) {
             lastSnapshot = snapshot;
+            lastPartySnapshot = partySnapshot;
             continue;
           }
 
@@ -78,7 +86,22 @@ export function PartyNotifications() {
             duration: 5000,
           });
         }
+        const previousMembers = new Map((lastPartySnapshot?.members ?? []).map((member) => [member.userId, member]));
+        const currentMembers = new Map(partySnapshot.members.map((member) => [member.userId, member]));
+        if (lastPartySnapshot?.partyId === partySnapshot.partyId) {
+          for (const member of partySnapshot.members) {
+            if (!previousMembers.has(member.userId)) {
+              addToast({ type: 'info', title: 'Member joined', message: `${member.displayName} joined the party.`, duration: 4000 });
+            }
+          }
+          for (const [userId, member] of previousMembers) {
+            if (!currentMembers.has(userId)) {
+              addToast({ type: 'info', title: 'Member left', message: `${member.displayName} left the party.`, duration: 4000 });
+            }
+          }
+        }
         lastSnapshot = snapshot;
+        lastPartySnapshot = partySnapshot;
         } while (syncAgain && !stopped);
       } catch {
         // The party page surfaces sync errors; notifications should not interrupt local app use.
@@ -148,16 +171,37 @@ export function PartyNotifications() {
       if (nextUserId === currentUserId) return;
       currentUserId = nextUserId;
       lastSnapshot = undefined;
+      lastPartySnapshot = undefined;
+      stopPresence?.();
+      stopPresence = undefined;
       if (channel) void client.removeChannel(channel);
       channel = undefined;
       if (!currentUserId) return;
 
+      const refreshPresence = () => {
+        if (!currentUserId || stopped || !lastSnapshot) return;
+        stopPresence?.();
+        if (!currentUserId || stopped) return;
+        const friendIds = (lastSnapshot?.friends ?? []).map((friend) => friend.clientId);
+        const onlineByFriend = new Map<string, boolean>();
+        stopPresence = watchFriendPresence(client, currentUserId, displayName, Boolean(lastPartySnapshot?.partyId), friendIds, (friendId, state) => {
+          const wasOnline = onlineByFriend.get(friendId) ?? false;
+          onlineByFriend.set(friendId, state.online);
+          if (!wasOnline && state.online) {
+            const friend = lastSnapshot?.friends.find((item) => item.clientId === friendId);
+            if (friend) addToast({ type: 'info', title: 'Friend online', message: `${friend.displayName} is now online.`, duration: 4000 });
+          }
+        }, () => { void sync(true); });
+      };
+
       void sync(false).then(() => {
         if (!currentUserId || stopped) return;
+        refreshPresence();
         channel = client.channel(`social-notifications-${currentUserId}`);
         for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
-          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true); });
+          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
         }
+        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
         channel.subscribe();
       });
     });
@@ -165,6 +209,7 @@ export function PartyNotifications() {
     return () => {
       stopped = true;
       data.subscription.unsubscribe();
+      stopPresence?.();
       if (channel) void client.removeChannel(channel);
     };
   }, [addToast, navigate]);
