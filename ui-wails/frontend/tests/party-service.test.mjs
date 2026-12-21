@@ -13,19 +13,21 @@ test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
 });
 
 test('party invite redemption validates and normalizes the one-use token', async () => {
-  let rpcArgs;
+  const rpcArgs = [];
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
     from: () => ({ upsert: async () => ({ error: null }) }),
-    rpc: async (_name, args) => {
-      rpcArgs = args;
+    rpc: async (name, args) => {
+      rpcArgs.push({ name, args });
       return { data: 'party-id', error: null };
     },
   };
-  await assert.rejects(() => joinParty(client, 'not-a-token', 'Player'), /64-character/);
-  await joinParty(client, 'A'.repeat(64), ' Player ');
-  assert.equal(rpcArgs.p_token, 'a'.repeat(64));
-  assert.equal(rpcArgs.p_nickname, 'Player');
+  await assert.rejects(() => joinParty(client, 'not-a-token', 'Player'), /grouped/);
+  await joinParty(client, 'ABCD-EF01-2345-6789', ' Player ');
+  await joinParty(client, 'A'.repeat(64), 'Player');
+  assert.equal(rpcArgs[0].args.p_token, 'abcdef0123456789');
+  assert.equal(rpcArgs[0].args.p_nickname, 'Player');
+  assert.equal(rpcArgs[1].args.p_token, 'a'.repeat(64));
 });
 
 test('party creation uses one authenticated atomic RPC and maps its result', async () => {

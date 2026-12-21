@@ -660,7 +660,7 @@ export default function PartyCentral() {
                       value={joinCode}
                       onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                       maxLength={64}
-                      placeholder="64-character invite code"
+                      placeholder="XXXX-XXXX-XXXX-XXXX invite code"
                       className="flex-1 glass-input px-3 py-2 text-white placeholder-text-muted"
                     />
                     <Button onClick={handleJoinParty} disabled={isLoading || !joinCode.trim()}>

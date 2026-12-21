@@ -155,8 +155,13 @@ export async function createPartyInviteForSession(
 }
 
 export async function joinParty(client: SupabaseClient, inviteCode: string, nickname: string, color = '#a3e635') {
-  const token = inviteCode.trim().toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Enter the 64-character party invite code.');
+  const enteredCode = inviteCode.trim();
+  const token = enteredCode.replace(/-/g, '').toLowerCase();
+  const isReadableCode = /^[0-9a-f]{4}(?:-[0-9a-f]{4}){3}$/i.test(enteredCode)
+    || /^[0-9a-f]{16}$/i.test(enteredCode);
+  if (!isReadableCode && !/^[0-9a-f]{64}$/i.test(enteredCode)) {
+    throw new Error('Enter the grouped party invite code.');
+  }
   const trimmedNickname = nickname.trim();
   if (!trimmedNickname || trimmedNickname.length > 24) throw new Error('Display name must contain 1 to 24 characters.');
   await ensurePartyProfile(client, trimmedNickname, color);
