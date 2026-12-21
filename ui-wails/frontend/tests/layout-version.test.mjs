@@ -43,6 +43,9 @@ for (const fixture of cases) {
         main: {
           App: {
             GetVersion: async () => version,
+            LoadSupabaseSession: async () => '',
+            SaveSupabaseSession: async () => {},
+            ClearSupabaseSession: async () => {},
             GetConfig: async () => ({
               setupComplete: true,
               updateSettings: { updateChannel: channel },
