@@ -32,9 +32,8 @@ const maxReconnectBackoff = 5 * time.Minute
 // playerPosition is only drawn when its map equals the map key being viewed,
 // which for the interactive projection is this same string.
 //
-// This guard exists because two separate resolvers in this repo disagreed and
-// each emitted a name tarkov.dev does not have — "labs" and "night-factory".
-// Validating here means a resolver bug can no longer reach their servers.
+// This guard keeps a resolver alias/table regression from sending a name that
+// tarkov.dev does not recognize.
 var knownMaps = map[string]bool{
 	"customs":           true,
 	"factory":           true,

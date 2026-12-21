@@ -151,8 +151,8 @@ viewed (`src/pages/map/index.js:1963`). For the interactive projection that key
 is the `normalizedName`. So an unrecognised name both lands the user on a 404 on
 their site and silently prevents the position marker from rendering.
 
-This repo has **two** map resolvers, and they disagreed with each other. Both
-emit values that reach the wire:
+At the time of this audit, the repo had **two** map resolvers, and they
+disagreed with each other. Both emitted values that reached the wire:
 
 | Resolver | Bad output | Reaches tarkov.dev via | Fixed to |
 |---|---|---|---|
@@ -161,6 +161,11 @@ emit values that reach the wire:
 
 `night-factory` was sent on **every night Factory raid**, which makes it the more
 serious of the two.
+
+The two tables were later consolidated into `internal/game/map_resolver.go`.
+The game log watcher, screenshot path, and manual selector now share the same
+resolver, while the WebSocket client keeps its allowlist as a final protocol
+guard.
 
 **Precision on `night-factory`.** It is not simply absent — `factory` carries
 `altMaps: ["night-factory"]`, and `src/features/maps/index.js:169` expands an

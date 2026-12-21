@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/maps"
 )
 
 // RaidInfo represents current raid information
@@ -41,7 +40,7 @@ type Profile struct {
 type Watcher struct {
 	logsPath        string
 	configLogsPath  string // Configured logs path from config
-	mapResolver     *maps.Resolver
+	mapResolver     *MapResolver
 	currentProfile  Profile
 	raidInfo        RaidInfo
 	pollingActive   map[string]bool
@@ -60,7 +59,7 @@ func NewWatcher(log logger.Logger) *Watcher {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	return &Watcher{
-		mapResolver:     maps.NewResolver(),
+		mapResolver:     NewMapResolver(),
 		currentProfile:  Profile{Type: "Regular"},
 		raidInfo:        RaidInfo{ProfileType: "Regular"},
 		pollingActive:   make(map[string]bool),

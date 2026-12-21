@@ -367,9 +367,8 @@ func TestKnownMapsMatchesTarkovDev(t *testing.T) {
 	}
 }
 
-// TestInvalidMapNamesAreRefused covers the two names that actually shipped:
-// "labs" from internal/game/map_resolver.go and "night-factory" from
-// internal/maps/resolver.go, the latter on every night Factory raid.
+// TestInvalidMapNamesAreRefused covers legacy and malformed names that must
+// not reach the tarkov.dev wire protocol.
 func TestInvalidMapNamesAreRefused(t *testing.T) {
 	ts := newTestServer(t)
 	c := connectTo(t, ts, "AB12")
@@ -409,8 +408,8 @@ func TestValidMapNamesAreAccepted(t *testing.T) {
 	}
 }
 
-// TestResolverOutputIsAlwaysSendable closes the loop between the map resolvers
-// and this package's allowlist. The resolvers decide what map name reaches the
+// TestResolverOutputIsAlwaysSendable closes the loop between the map resolver
+// and this package's allowlist. The resolver decides what map name reaches the
 // wire; knownMaps decides what is allowed on it. When those two disagree the
 // failure is silent — the send is refused and the feature simply stops working,
 // which is exactly what happened when the dashboard selector handed back game
