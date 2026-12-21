@@ -14,9 +14,9 @@
 1. **Visual identity** — Complete: replaced the app icon, title bar, setup/dashboard labels, browser title, Wails metadata, and design tokens. Frontend and packaged Windows builds passed.
 2. **Repository identity** — Complete locally: updater, release-note links, package manifests, and module path point to `DaniHRE/tarkov-squad-companion`; executable and archive naming agree. No release was published.
 3. **Supabase party backend** — Complete locally: party, membership, invites, presence, and current position stay on authenticated Supabase APIs. The unused standalone service, local Go server/client paths, config fields, build commands, CI job, and obsolete service docs were removed. Hosted multi-user verification remains blocked on authorized test identities.
-4. **Unused-code audit** — In progress: Go/Wails party paths and bindings were removed after checking current UI callers; preserve external providers and legal notices. Continue checking remaining obsolete assets and source references.
-5. **Repository hygiene** — In progress: tracked source no longer contains the old product name or original repo endpoint. Continue auditing filenames, inactive docs, package metadata, and brand assets; rerun affected checks after each remaining slice.
-6. **Branch consolidation** — Create a `git bundle` backup outside the checkout, publish the validated current code to the repository default branch without force-pushing, then remove other local and remote branches as requested. Confirm the default branch points to the validated code before deleting remote branches.
+4. **Unused-code audit** — Complete for the old party stack: Go/Wails party paths, standalone modules, config fields, bindings, Docker assets, and CI targets were removed after checking current UI callers. External providers, the local map overlay, and legal notices remain.
+5. **Repository hygiene** — Complete for tracked product identity: searches return no previous brand, original module path, or old repository endpoints. The prior AppData folder is outside Git and its deletion remains blocked on this workstation.
+6. **Branch consolidation** — Complete: a verified bundle was created outside the checkout, current code was pushed to `origin/main` by fast-forward, and all other local/remote branches were deleted. Only `main` remains locally and remotely.
 
 ## Commit boundaries
 
@@ -37,4 +37,5 @@
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
 - Hosted Auth/RLS/Realtime A/B checks were not run because no authorized test identities were available.
-- Commits so far: `7c14874 refactor: retire standalone party server`. The visual/repository identity slice is next; branch consolidation remains last.
+- Commits: `7c14874 refactor: retire standalone party server`; `6c85228 feat: rebrand as Tarkov Squad Companion`. The branch consolidation fast-forwarded `main` to `6c85228` and removed the other branches.
+- Verified recovery bundle: `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle` (contains all prior refs, including the parked Electron branch and stash).
