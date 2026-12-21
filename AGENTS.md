@@ -26,7 +26,7 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 
 ## Git e fatias de trabalho
 
-- Branch de trabalho atual: `main`, único branch local e remoto. O código validado foi avançado por fast-forward para `origin/main`; `Old-Code`, `dev`, `tarkov-nexus` e as branches locais Codex foram removidas. Um bundle recuperável de todos os refs anteriores está em `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle`. Não resetar nem force-pushar.
+- Branch de trabalho atual: `main`, único branch local e remoto. O código validado foi avançado por fast-forward para `origin/main`; todas as branches excedentes locais e remotas foram removidas. Um bundle recuperável de todos os refs anteriores está em `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle`. Não resetar nem force-pushar.
 - O proprietário autorizou rebrand, atualização dos destinos GitHub, remoção das branches excedentes e descarte das configurações locais antigas. Não publicar release nem fazer deploy sem pedido direto.
 - Fazer commits pequenos, autônomos e revisáveis, um comportamento/camada por vez. Não combinar party, updater, site, pipeline ou limpeza de legado em um único commit.
 - Não incluir saídas de build, `.env`, tokens, chaves, arquivos temporários de ferramentas nem alterações não relacionadas. Revisar `git diff --check`, `git diff` e `git status` antes de cada commit.
