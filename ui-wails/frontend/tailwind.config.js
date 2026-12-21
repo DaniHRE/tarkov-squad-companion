@@ -8,6 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
+        shell: {
+          window: 'var(--shell-window)',
+          rail: 'var(--shell-rail)',
+          topbar: 'var(--shell-topbar)',
+          panel: 'var(--shell-panel)',
+          hover: 'var(--shell-hover)',
+          border: 'var(--shell-border)',
+          text: 'var(--shell-text)',
+          muted: 'var(--shell-muted)',
+          focus: 'var(--shell-focus)',
+        },
         // Tarkov Squad Companion brand colors
         'brand-teal': '#13C6B2',
         'brand-teal-dark': '#09877F',

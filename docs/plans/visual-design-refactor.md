@@ -1,9 +1,11 @@
 # Plano de refatoração visual do aplicativo
 
-**Estado:** planejado; nenhuma tela foi redesenhada nesta etapa.  
+**Estado:** direção da shell aprovada; shell e Setup redesenhados em `codex/ui-shell-foundation`; validação real em 800×600 e 1280×800 concluída; integração em `dev` pendente.
 **Alvo:** aplicativo desktop Windows Wails/React atual. O site Astro foi removido; “site” nesta solicitação foi interpretado como a interface do aplicativo.
 
 **Direção confirmada pelo proprietário:** usar Impeccable para conduzir o trabalho e chegar a um design minimalista, funcional e distintamente focado no Tarkov Squad Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes serão propostos com base nas telas e tarefas reais.
+
+**Direção visual escolhida em 2026-12-21:** “Cartografia de campo”, proposta pelo Impeccable e escolhida pelo proprietário na rodada de conceitos. O mapa compartilhado lidera a shell; coordenadas, escala de marcadores e caminhos discretos dão hierarquia aos dados. A paleta aprovada para o conceito é azul-noturno e superfícies foscas com âmbar reservado a ações/seleção. O ícone do app fica na marca da navegação lateral, fora da barra superior. O sketch code-first aprovado e os critérios da shell estão em [`../../.impeccable/surfaces/main-shell.md`](../../.impeccable/surfaces/main-shell.md). O sketch usa conteúdo ilustrativo; valores de jogadores/quests não são dados de produção.
 
 **Padrão de produto confirmado pelo proprietário:** o app deve iniciar configurado para Tarkov PvE. Quando não houver uma preferência explícita salva, seletores e integrações que ofereçam modo de jogo devem assumir PvE. A escolha explícita do usuário deve continuar respeitada e persistida. No baseline atual, `Settings.tsx` e `app.go` usam PvP como fallback para `tarkovTrackerGameMode`; corrigir isso será uma fatia funcional separada, com testes, sem misturá-la à mudança visual.
 
@@ -110,7 +112,7 @@ Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o p
 
 ## Primeiro trabalho para a próxima sessão
 
-1. Abrir uma branch de feature a partir do `dev` mais recente.
-2. Completar a descoberta visual com Impeccable e o proprietário antes de decidir a nova direção.
-3. Capturar o baseline e escrever o inventário de telas, scrollbars, menus, estados e comportamentos.
-4. Apresentar a direção proposta e os critérios de aceitação da primeira fatia; depois iniciar código pela fundação ou pela shell, conforme dependências aprovadas.
+1. A branch `codex/ui-shell-foundation` foi criada a partir do `dev` alinhado ao `origin/dev` no commit `f7a625d`.
+2. A descoberta do produto foi registrada em `PRODUCT.md`; a rodada de direção Impeccable foi concluída e “Cartografia de campo” foi selecionada pelo proprietário.
+3. O shell e o fluxo completo de Setup foram redesenhados. A inspeção real via Wails confirmou Overview → Connect → Ready em 800×600 e 1280×800. No tamanho mínimo, Overview e Ready cabem sem rolagem; Connect rola até o rodapé e mantém as ações alcançáveis. O caminho de screenshots foi detectado e logs ausentes são explicados sem bloquear. Menus Navigate e Tools foram abertos e Escape os fechou. Minimizar/reativar e maximizar/restaurar foram exercitados; o redimensionamento pelo menu de tamanho do Windows também respondeu. A barra permanece livre de ícone; a marca está no conteúdo da navegação/setup.
+4. Evidência estática: `npm test` (51/51), `npm run build`, `go test ./...`, `go vet ./...` e `wails build -platform windows/amd64` passaram. O Wails CLI regenerou apenas ruído whitespace em bindings existentes; esses arquivos foram restaurados ao baseline. Próximo: revisão final de findings/diff, fazer commit convencional e integrar sem squash em `dev`.
