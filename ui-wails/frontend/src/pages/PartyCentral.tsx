@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
-import { createParty, createPartyInvite, getPartySnapshot, joinParty, leaveParty, startPartySession, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
+import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, leaveParty, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
 import {
   cancelFriendPartyInvite,
   cancelFriendRequest,
@@ -358,13 +358,12 @@ export default function PartyCentral() {
     setIsLoading(true);
     setError('');
     try {
-      setPartyInviteCode(await createPartyInvite(authClient, partySnapshot.partyId));
-      if (!partySnapshot.sessionId) {
-        await startPartySession(authClient, partySnapshot.partyId);
-      }
+      const inviteCode = await createPartyInviteForSession(authClient, partySnapshot.partyId, Boolean(partySnapshot.sessionId));
+      setPartyInviteCode(inviteCode);
       await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to create party invite');
+      await refreshStatus();
     } finally {
       setIsLoading(false);
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createParty, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
+import { createParty, createPartyInviteForSession, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
 import { getSocialSnapshot, requestFriend } from '../src/lib/friends.ts';
 
 test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
@@ -55,6 +55,26 @@ test('party creation reports an incomplete RPC response without making follow-up
   };
   await assert.rejects(() => createParty(client, 'Player'), /complete party setup/);
   assert.deepEqual(calls, ['create_party_with_invite']);
+});
+
+test('expired party session is restored before a new code is created', async () => {
+  const calls = [];
+  const client = { rpc: async (name) => {
+    calls.push(name);
+    return { data: name === 'start_party_session' ? 'session-2' : 'invite-2', error: null };
+  } };
+  assert.equal(await createPartyInviteForSession(client, 'party-1', false), 'invite-2');
+  assert.deepEqual(calls, ['start_party_session', 'create_party_invite']);
+});
+
+test('failed session restore does not create an unusable party invite', async () => {
+  const calls = [];
+  const client = { rpc: async (name) => {
+    calls.push(name);
+    return { data: null, error: { message: 'session unavailable' } };
+  } };
+  await assert.rejects(() => createPartyInviteForSession(client, 'party-1', false), /session unavailable/);
+  assert.deepEqual(calls, ['start_party_session']);
 });
 
 test('position update rejects malformed values and normalizes rotation', async () => {
