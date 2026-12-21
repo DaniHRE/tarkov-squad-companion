@@ -3,9 +3,11 @@
 **Estado:** planejado; nenhuma tela foi redesenhada nesta etapa.  
 **Alvo:** aplicativo desktop Windows Wails/React atual. O site Astro foi removido; “site” nesta solicitação foi interpretado como a interface do aplicativo.
 
+**Direção confirmada pelo proprietário:** usar Impeccable para conduzir o trabalho e chegar a um design minimalista, funcional e distintamente focado no Tarkov Squad Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes serão propostos com base nas telas e tarefas reais.
+
 ## Objetivo
 
-Criar uma experiência visual coesa para Tarkov Squad Companion, substituindo a aparência atual que o proprietário considera estranha, sem perder as capacidades ou fluxos do app. O trabalho cobre o sistema visual, as telas, as animações, scrollbars e a área superior da janela com menus próprios e controles Windows funcionais.
+Criar uma experiência visual coesa, minimalista e focada em Tarkov Squad Companion, substituindo a aparência atual que o proprietário considera estranha, sem perder as capacidades ou fluxos do app. O trabalho cobre o sistema visual, as telas, as animações, scrollbars e a área superior da janela com menus próprios e controles Windows funcionais.
 
 Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o proprietário. Os tokens teal/âmbar atuais são baseline, não compromisso para o redesign.
 
