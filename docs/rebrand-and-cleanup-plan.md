@@ -36,6 +36,7 @@
 - `npm test`: 51 passing; `npm run build`: passed.
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
+- Impeccable review: replaced decorative gradient headings with solid teal text and brightened compact-map helper text. Website findings no longer apply because the Astro site was removed. No findings were suppressed.
 - Hosted Auth/RLS/Realtime A/B checks were not run because no authorized test identities were available.
-- Commits: `7c14874 refactor: retire standalone party server`; `6c85228 feat: rebrand as Tarkov Squad Companion`; `bfa976b docs: record rebrand and branch consolidation`; `0eb915b` and `a168cae` record final branch state and remove stale branch references. `main` and `origin/main` point to the latest documentation commit; other branches were removed after the first two implementation commits were validated.
+- Commits: `7c14874 refactor: retire standalone party server`; `6c85228 feat: rebrand as Tarkov Squad Companion`; `bfa976b`, `0eb915b`, `a168cae`, and `3c4772f` record branch consolidation; `e55d858 fix: improve brand text contrast`. The implementation and follow-up documentation commits are synchronized on `main`/`origin/main`; other branches were removed after validation.
 - Verified recovery bundle: `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle` (contains all prior refs, including the parked Electron branch and stash).
