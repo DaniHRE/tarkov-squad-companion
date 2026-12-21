@@ -780,7 +780,7 @@ export default function PartyCentral() {
       {activeTab === 'friends' && !status.registered && (
         <Card>
           <h2 className="text-lg font-semibold mb-2">Friends</h2>
-          <p className="text-sm text-text-secondary">Friend requests, presence and targeted invites are being migrated to Supabase. The party invite code is available from the Party tab.</p>
+          <p className="text-sm text-text-secondary">Sign in to manage friends, presence and targeted party invites. The party invite code is available from the Party tab.</p>
         </Card>
       )}
 
