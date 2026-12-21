@@ -5,6 +5,8 @@
 
 **Direção confirmada pelo proprietário:** usar Impeccable para conduzir o trabalho e chegar a um design minimalista, funcional e distintamente focado no Tarkov Squad Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes serão propostos com base nas telas e tarefas reais.
 
+**Padrão de produto confirmado pelo proprietário:** o app deve iniciar configurado para Tarkov PvE. Quando não houver uma preferência explícita salva, seletores e integrações que ofereçam modo de jogo devem assumir PvE. A escolha explícita do usuário deve continuar respeitada e persistida. No baseline atual, `Settings.tsx` e `app.go` usam PvP como fallback para `tarkovTrackerGameMode`; corrigir isso será uma fatia funcional separada, com testes, sem misturá-la à mudança visual.
+
 ## Objetivo
 
 Criar uma experiência visual coesa, minimalista e focada em Tarkov Squad Companion, substituindo a aparência atual que o proprietário considera estranha, sem perder as capacidades ou fluxos do app. O trabalho cobre o sistema visual, as telas, as animações, scrollbars e a área superior da janela com menus próprios e controles Windows funcionais.
@@ -51,6 +53,7 @@ Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o p
 - Inspecionar tamanhos mínimo (800×600) e nominal (1280×800), escala de DPI, redimensionamento, foco, overflow e estados vazio, carregando, erro, conectado/desconectado e conteúdo longo.
 - Mapear todo container rolável e sua scrollbar, bem como ações de título/contexto atualmente disponíveis e APIs Wails usadas.
 - Registrar os fluxos que precisam permanecer idênticos, incluindo limites e casos extremos, antes de mexer no shell.
+- Incluir no inventário a configuração do modo Tarkov em Setup, quests e providers: confirmar PvE como default sem preferência salva, persistência da escolha explícita e consistência do valor entre renderer e Go. A correção do fallback atual PvP fica em uma feature funcional própria.
 
 ### 2. Descobrir e aprovar a direção visual
 
@@ -97,6 +100,7 @@ Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o p
 ## Critérios de aceitação
 
 - Todas as superfícies incluídas usam tokens e padrões visuais coerentes; estados de erro, vazio, loading, foco e desconectado continuam claros.
+- Ao iniciar sem preferência de modo salva, o app usa PvE nas integrações e seletores Tarkov; uma escolha explícita posterior continua persistida.
 - Não há scrollbar padrão clara ou estilo incompatível em containers do app; a rolagem continua funcional por roda, teclado e touchpad.
 - A área superior não exibe uma barra de menu padrão do Windows. Controles e menus próprios funcionam sem conflitar com arraste, resize, DPI ou foco.
 - A aplicação continua utilizável no tamanho mínimo e nominal; conteúdo, controles e minimap não ficam cortados.

@@ -7,6 +7,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 - Produto: aplicativo desktop Windows **Tarkov Squad Companion**. O site Astro foi removido por decisão do proprietário; não recrie site, Pages ou publicação web sem pedido novo.
 - Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. Supabase fornece os serviços gerenciados de conta e party.
 - Preserve os fluxos e a capacidade já existentes: setup, dashboard, mapa e minimap, screenshots/logs, quests e providers, party/social, notices e updater. Uma refatoração visual não pode remover ou alterar silenciosamente comportamento de produto.
+- O padrão do produto é Tarkov PvE: toda seleção de modo Tarkov deve iniciar em PvE quando não houver uma preferência explícita salva. Manter essa escolha consistente entre setup, quests/providers e superfícies que venham a expor o modo; não voltar silenciosamente para PvP.
 - A paleta escura com teal/âmbar e o estilo atual são referências do estado existente, não uma decisão final para o redesign planejado. Não escolher uma nova direção visual antes da etapa de descoberta e aprovação descrita em [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md).
 
 ## Arquitetura e limites
