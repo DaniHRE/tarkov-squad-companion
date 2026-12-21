@@ -14,8 +14,5 @@ export type { StatusIndicatorProps } from './StatusIndicator';
 export { Input, Textarea } from './Input';
 export type { InputProps, TextareaProps } from './Input';
 
-export { Panel } from './Panel';
-export type { PanelProps } from './Panel';
-
 export { ParticleBackground } from './ParticleBackground';
 export type { ParticleBackgroundProps } from './ParticleBackground';
