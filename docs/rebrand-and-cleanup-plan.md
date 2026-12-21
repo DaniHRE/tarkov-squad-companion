@@ -37,5 +37,5 @@
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
 - Hosted Auth/RLS/Realtime A/B checks were not run because no authorized test identities were available.
-- Commits: `7c14874 refactor: retire standalone party server`; `6c85228 feat: rebrand as Tarkov Squad Companion`; `bfa976b docs: record rebrand and branch consolidation`. `main` and `origin/main` now point to `bfa976b`; other branches were removed after the first two commits were validated.
+- Commits: `7c14874 refactor: retire standalone party server`; `6c85228 feat: rebrand as Tarkov Squad Companion`; `bfa976b docs: record rebrand and branch consolidation`; `0eb915b` and `a168cae` record final branch state and remove stale branch references. `main` and `origin/main` point to the latest documentation commit; other branches were removed after the first two implementation commits were validated.
 - Verified recovery bundle: `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle` (contains all prior refs, including the parked Electron branch and stash).
