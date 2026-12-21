@@ -14,6 +14,8 @@ import {
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import { useApp } from '../context/AppContext';
+import { getSupabaseClient } from '../lib/supabase';
+import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
 import {
   StartIntegration,
   StopIntegration,
@@ -23,7 +25,6 @@ import {
   SetManualMapOverride,
   ClearManualMapOverride,
   GetQuestProgress,
-  GetPartyStatus,
   GetConfig,
 } from '../../wailsjs/go/main/App';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
@@ -31,7 +32,7 @@ import { NoticeBanner } from '../components/NoticeBanner';
 import { DismissNotice, GetActiveNotices } from '../../wailsjs/go/main/App';
 import type { notice } from '../../wailsjs/go/models';
 import { cn, formatTimestamp, formatDuration } from '../utils';
-import type { MapInfo, TarkovTrackerProgress, QuestStats, PlayerInfo, PartyStatus } from '../types';
+import type { MapInfo, TarkovTrackerProgress, QuestStats, PlayerInfo } from '../types';
 import { Button, Card, CardHeader, CardContent, Badge, StatusIndicator } from '../components/ui';
 
 export function Dashboard() {
@@ -46,7 +47,7 @@ export function Dashboard() {
   const [trackerProgress, setTrackerProgress] = useState<TarkovTrackerProgress | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
-  const [partyStatus, setPartyStatus] = useState<PartyStatus | null>(null);
+  const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
   const [remoteId, setRemoteId] = useState<string>('');
 
   // Helper: Get game edition name from number
@@ -111,20 +112,50 @@ export function Dashboard() {
     }
   }, [status?.questTracking?.enabled, status?.questTracking?.configured]);
 
-  // Load party status periodically
+  // Load authenticated party state from Supabase; the legacy local party service is not authoritative.
   useEffect(() => {
-    const loadPartyStatus = async () => {
+    const client = getSupabaseClient();
+    let active = true;
+    let userId = '';
+    let interval: ReturnType<typeof setInterval> | undefined;
+    let channel: ReturnType<typeof client.channel> | undefined;
+
+    const refresh = async () => {
+      if (!userId || !active) {
+        if (active) setPartySnapshot(null);
+        return;
+      }
       try {
-        const status = await GetPartyStatus();
-        setPartyStatus(status as PartyStatus);
-      } catch (err) {
-        console.error('Failed to load party status:', err);
+        const snapshot = await getPartySnapshot(client);
+        if (active) setPartySnapshot(snapshot);
+      } catch {
+        if (active) setPartySnapshot(null);
       }
     };
+    const setUser = (nextUserId: string) => {
+      if (userId === nextUserId) return;
+      userId = nextUserId;
+      if (channel) void client.removeChannel(channel);
+      if (interval) clearInterval(interval);
+      channel = undefined;
+      setPartySnapshot(null);
+      if (!userId) return;
+      void refresh();
+      interval = setInterval(() => { void refresh(); }, 5000);
+      channel = client.channel(`dashboard-party-${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void refresh(); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'raid_sessions' }, () => { void refresh(); })
+        .subscribe();
+    };
 
-    loadPartyStatus();
-    const interval = setInterval(loadPartyStatus, 2000);
-    return () => clearInterval(interval);
+    void client.auth.getSession().then(({ data }) => setUser(data.session?.user.id ?? ''));
+    const { data } = client.auth.onAuthStateChange((_event, session) => setUser(session?.user.id ?? ''));
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+      if (interval) clearInterval(interval);
+      if (channel) void client.removeChannel(channel);
+    };
   }, []);
 
   // Load remote ID from config, and update live when captured from map
@@ -369,7 +400,7 @@ export function Dashboard() {
       </div>
 
       {/* Party Status Card */}
-      {partyStatus?.enabled && partyStatus?.active && (
+      {partySnapshot?.partyId && (
         <Card className="mb-8 border-primary-purple/30 bg-primary-purple/5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -379,7 +410,7 @@ export function Dashboard() {
               <div>
                 <h3 className="text-lg font-semibold text-text-primary flex items-center gap-2">
                   Party Active
-                  {partyStatus.isHost && (
+                  {partySnapshot.isLeader && (
                     <Badge className="bg-neon-green/20 text-neon-green border-neon-green/30">
                       Host
                     </Badge>
@@ -387,10 +418,7 @@ export function Dashboard() {
                 </h3>
                 <div className="flex items-center gap-4 mt-1">
                   <p className="text-text-secondary text-sm">
-                    Code: <span className="font-mono font-semibold text-primary-purple">{partyStatus.partyCode}</span>
-                  </p>
-                  <p className="text-text-secondary text-sm">
-                    {partyStatus.memberCount} {partyStatus.memberCount === 1 ? 'member' : 'members'}
+                    {partySnapshot.members.length} {partySnapshot.members.length === 1 ? 'member' : 'members'}
                   </p>
                 </div>
               </div>
