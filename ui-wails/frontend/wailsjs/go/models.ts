@@ -1,12 +1,7 @@
 export namespace config {
 
 	export class PartySettings {
-	    enabled: boolean;
-	    serverUrl: string;
-	    clientId: string;
 	    displayName: string;
-	    serverPort?: number;
-	    partyCode?: string;
 
 	    static createFrom(source: any = {}) {
 	        return new PartySettings(source);
@@ -14,12 +9,7 @@ export namespace config {
 
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.enabled = source["enabled"];
-	        this.serverUrl = source["serverUrl"];
-	        this.clientId = source["clientId"];
 	        this.displayName = source["displayName"];
-	        this.serverPort = source["serverPort"];
-	        this.partyCode = source["partyCode"];
 	    }
 	}
 	export class UpdateSettings {

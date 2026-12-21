@@ -1,8 +1,8 @@
-# Tarkov Nexus — regras do repositório
+# Tarkov Squad Companion — regras do repositório
 
 ## Direção do produto
 
-Preservar o aplicativo Tarkov Nexus existente e sua arquitetura de produto: Go 1.25, Wails v2 e a interface React/Vite atual. O trabalho ativo parte do snapshot importado em `main` e migra os serviços próprios de conta, party, convites, amigos, presença e posição para o Supabase do produto. Não iniciar uma reescrita Electron/TypeScript nem substituir as telas Wails sem nova instrução explícita.
+Preservar o aplicativo Tarkov Squad Companion existente e sua arquitetura de produto: Go 1.25, Wails v2 e a interface React/Vite atual. O trabalho ativo parte do snapshot importado em `main` e migra os serviços próprios de conta, party, convites, amigos, presença e posição para o Supabase do produto. Não iniciar uma reescrita Electron/TypeScript nem substituir as telas Wails sem nova instrução explícita.
 
 Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcionalidade, conferir sua implementação em Go e React, registrar a correspondência na matriz [`docs/backend/service-parity.md`](docs/backend/service-parity.md), e preservar os fluxos existentes de conexão por código, convites, limites, posição, quests, mapa, setup, updater e notices.
 
@@ -26,8 +26,8 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 
 ## Git e fatias de trabalho
 
-- Branch de trabalho atual: `codex/port-from-main`, baseada no snapshot local `main` (`3067b6d`). O `dev` antigo foi preservado em `codex/parked-dev-20261220-5760`; alterações rastreadas e temporários foram guardados em stashes locais. Não aplicar esses stashes à branch ativa.
-- Não deletar branches locais ou remotas, não resetar, não rebasear, não fazer push, deploy, publicação de site ou release sem pedido direto.
+- Branch de trabalho atual: `codex/port-from-main`. O proprietário pediu consolidar para uma única branch com este código. Antes de remover qualquer branch, criar um `git bundle` recuperável fora do checkout; confirmar que o destino padrão remoto contém o código validado. Não resetar nem force-pushar.
+- O proprietário autorizou rebrand, atualização dos destinos GitHub, remoção das branches excedentes e descarte das configurações locais antigas. Não publicar release nem fazer deploy sem pedido direto.
 - Fazer commits pequenos, autônomos e revisáveis, um comportamento/camada por vez. Não combinar party, updater, site, pipeline ou limpeza de legado em um único commit.
 - Não incluir saídas de build, `.env`, tokens, chaves, arquivos temporários de ferramentas nem alterações não relacionadas. Revisar `git diff --check`, `git diff` e `git status` antes de cada commit.
 - Atualizar roadmap e matriz na mesma fatia funcional, registrando comandos, resultado, evidência, limitações e próximo marco.
@@ -35,7 +35,7 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 ## Validação
 
 - App Go: `go test ./...` na raiz. `ui-wails/main.go` embute `ui-wails/frontend/dist`, então construir o frontend antes dos testes Go de pacote.
-- Serviço legado (durante migração): `go test ./...` em `party-server/` para manter uma referência comparável até substituição validada.
+- Party/social: lógica de produto fica no Supabase e no cliente autenticado; não recriar um servidor privado nem manter um segundo protocolo Go.
 - Frontend Wails: `npm ci`, `npm test`, `npm run build` em `ui-wails/frontend/`.
 - Verificar o comando Wails de build no `wails --help` da versão disponível antes de empacotar; não assumir flags.
 - Validar entradas vazias/malformadas, desconexão, expiração, reconexão, autorização entre usuários/parties, providers fora do ar e limites da UI. Distinguir teste determinístico de comportamento real no Supabase.
@@ -48,5 +48,5 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 3. Party/social UI usa RPCs e RLS para create/invite/redeem/leave, roster, amigos, requests e convites; roster assina Realtime com polling de recuperação e Presence usa tópicos privados por amizade.
 4. Envio local, Postgres Changes e marcadores do overlay usam `party_positions` com RLS/sessão. Criação de party, líder, invite e sessão ocorre por RPC transacional; migration `20261221010519` aplicada. Novos invites usam quatro grupos hex com 64 bits; migration `20261221011551` aplicada, mantendo resgate dos tokens de 64 hex antigos. Próximo: validar fluxo autenticado, latência, expiração e reconexão com identidades autorizadas.
 5. Espelhar preferências de conta não sensíveis em `user_preferences`, mantendo paths, Remote ID, tokens e estado por máquina local. Não sincronizar progresso/cache do TarkovTracker até existir uma capacidade de conta legada equivalente; o cache atual apenas evita POSTs duplicados ao provider.
-6. Desligar/deprecar party-server só quando a paridade e os gates hosted forem comprovados.
-7. Semântica de pedido recíproco de amizade portada; migration `20261221010904` aplicada e ACL/guard verificados no hosted. O site Astro e seu workflow Pages foram removidos por decisão do proprietário; CI agora valida somente o desktop e o serviço de party. Próximo: validar fluxo A/B autenticado quando houver identidades autorizadas e revisar build Windows. Remover apenas serviços próprios substituídos; manter Go/Wails e licenças/créditos do snapshot original.
+6. A arquitetura não contém serviço próprio de party. Os caminhos Go/Wails e módulos standalone sem caller foram removidos depois de conferir a paridade da UI Supabase. Validar a remoção nos checks do app e manter os gates de fluxo hosted pendentes até haver identidades autorizadas.
+7. O site Astro e o workflow Pages foram removidos pelo proprietário. Em andamento: rebrand para Tarkov Squad Companion e limpeza de referências de produto, destinos GitHub, assets, updater e manifests. A sequência, paleta, estado da branch e evidências ficam em [`docs/rebrand-and-cleanup-plan.md`](docs/rebrand-and-cleanup-plan.md).

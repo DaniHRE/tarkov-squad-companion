@@ -1,4 +1,4 @@
-// Type definitions for Tarkov Nexus
+// Type definitions for Tarkov Squad Companion
 
 export interface Config {
   remoteId: string;
@@ -27,12 +27,6 @@ export interface Config {
     updateChannel: 'stable' | 'beta';
   };
   partySettings: {
-    enabled: boolean;
-    serverUrl: string;           // Centralized party server URL
-    clientId: string;            // Persistent client ID (UUID)
-    // Legacy fields (deprecated)
-    serverPort?: number;
-    partyCode?: string;
     displayName: string;
   };
   setupComplete: boolean;

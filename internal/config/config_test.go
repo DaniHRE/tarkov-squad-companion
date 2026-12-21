@@ -42,10 +42,7 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 		"logsDir":            filepath.Join(dir, "logs"),
 		"tarkovTrackerToken": "tracker-secret",
 		"partySettings": map[string]interface{}{
-			"clientId":    "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
 			"displayName": "RaidBuddy",
-			"enabled":     true,
-			"serverUrl":   "wss://party.tarkov.nexus/ws",
 		},
 	}
 	path := writeConfig(t, dir, raw)
@@ -65,9 +62,6 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	}
 	if cfg.TarkovTrackerToken != "tracker-secret" {
 		t.Errorf("TarkovTrackerToken = %q, want tracker-secret", cfg.TarkovTrackerToken)
-	}
-	if cfg.PartySettings.ClientID != "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" {
-		t.Errorf("PartySettings.ClientID = %q, want persisted UUID", cfg.PartySettings.ClientID)
 	}
 	if cfg.PartySettings.DisplayName != "RaidBuddy" {
 		t.Errorf("PartySettings.DisplayName = %q, want RaidBuddy", cfg.PartySettings.DisplayName)

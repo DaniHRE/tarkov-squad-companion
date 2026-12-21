@@ -7,8 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-
-	"github.com/google/uuid"
 )
 
 // Config represents the application configuration
@@ -54,12 +52,7 @@ type UpdateSettings struct {
 
 // PartySettings configuration for party/multiplayer features
 type PartySettings struct {
-	Enabled     bool   `json:"enabled"`
-	ServerURL   string `json:"serverUrl"`
-	ClientID    string `json:"clientId"`
 	DisplayName string `json:"displayName"`
-	ServerPort  int    `json:"serverPort,omitempty"`
-	PartyCode   string `json:"partyCode,omitempty"`
 }
 
 // DefaultConfig returns first-run defaults used when no config.json exists
@@ -88,8 +81,6 @@ func DefaultConfig() *Config {
 			UpdateChannel:   "stable",
 		},
 		PartySettings: PartySettings{
-			Enabled:     false,
-			ServerURL:   "wss://party.tarkov.nexus/ws",
 			DisplayName: "",
 		},
 	}
@@ -135,10 +126,6 @@ func LoadConfig(configPath string) (*Config, error) {
 	}
 	if questTracking := os.Getenv("TARKOV_ENABLE_QUEST_TRACKING"); questTracking != "" {
 		config.EnableQuestTracking = questTracking == "true" || questTracking == "1"
-	}
-
-	if config.PartySettings.ClientID == "" {
-		config.PartySettings.ClientID = uuid.New().String()
 	}
 
 	// RemoteID may be empty or a documented placeholder. The desktop app

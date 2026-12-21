@@ -1,8 +1,7 @@
-# Tarkov Nexus Makefile
+# Tarkov Squad Companion Makefile
 #
-# Layout: the desktop app is built with Wails from ui-wails/; party-server/ is a
-# separate Go module with its own go.mod. Setup and the documented Wails
-# startup path are in README.md > Development.
+# Layout: the desktop app is built with Wails from ui-wails/. Party and social
+# features use Supabase; no private party server is bundled.
 #
 # Note: recipes use POSIX commands (rm, date, grep). On Windows, run make from
 # Git Bash so an sh-compatible shell is available.
@@ -17,10 +16,7 @@ GIT_COMMIT?=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
 FRONTEND_DIR=ui-wails/frontend
 WAILS_DIR=ui-wails
-PARTY_DIR=party-server
-
-.PHONY: all frontend build dev clean test vet fmt lint deps tidy \
-        party-build party-test party-docker version help
+.PHONY: all frontend build dev clean test vet fmt lint deps tidy version help
 
 # Default target: build the embedded frontend, then the desktop app.
 all: build
@@ -58,7 +54,6 @@ vet: frontend
 fmt:
 	@echo "🎨 Formatting code..."
 	@go fmt ./...
-	@cd ${PARTY_DIR} && go fmt ./...
 
 # Requires golangci-lint on PATH.
 lint:
@@ -68,27 +63,10 @@ lint:
 deps:
 	@echo "📦 Downloading module dependencies..."
 	@go mod download
-	@cd ${PARTY_DIR} && go mod download
 
 tidy: frontend
 	@echo "🧹 Tidying dependencies..."
 	@go mod tidy
-	@cd ${PARTY_DIR} && go mod tidy
-
-# --- party-server (separate Go module) ---
-
-party-build:
-	@echo "🔨 Building party server..."
-	@cd ${PARTY_DIR} && go build -o bin/party-server ./cmd/server
-
-party-test:
-	@echo "🧪 Running party server tests..."
-	@cd ${PARTY_DIR} && go test ./... -v
-
-# Requires Docker; uses party-server/Dockerfile.
-party-docker:
-	@echo "🐳 Building party server image..."
-	@cd ${PARTY_DIR} && docker build -t tarkov-nexus-party-server .
 
 version:
 	@echo "Version:    ${VERSION}"
@@ -96,7 +74,7 @@ version:
 	@echo "Git Commit: ${GIT_COMMIT}"
 
 help:
-	@echo "Tarkov Nexus - Available targets:"
+	@echo "Tarkov Squad Companion - Available targets:"
 	@echo ""
 	@echo "  Desktop app (root Go module + ui-wails)"
 	@echo "    frontend      - Install frontend deps and build embedded assets"
@@ -106,15 +84,10 @@ help:
 	@echo "    vet           - Run go vet (implies frontend)"
 	@echo "    clean         - Remove frontend dist and build output"
 	@echo ""
-	@echo "  Party server (separate Go module in party-server/)"
-	@echo "    party-build   - Build the party server binary"
-	@echo "    party-test    - Run party server tests"
-	@echo "    party-docker  - Build the party server Docker image"
-	@echo ""
 	@echo "  Shared"
-	@echo "    deps          - go mod download for both modules"
-	@echo "    tidy          - go mod tidy for both modules (implies frontend)"
-	@echo "    fmt           - Format Go code in both modules"
+	@echo "    deps          - go mod download for the desktop module"
+	@echo "    tidy          - go mod tidy for the desktop module (implies frontend)"
+	@echo "    fmt           - Format desktop Go code"
 	@echo "    lint          - Run golangci-lint"
 	@echo "    version       - Show version information"
 	@echo "    help          - Show this help message"

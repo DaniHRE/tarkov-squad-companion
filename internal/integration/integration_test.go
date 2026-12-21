@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/config"
-	"tarkov-screenshot-analyzer/internal/position"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
 )
 
 // capturingLogger is an in-memory logger.Logger that retains every entry the

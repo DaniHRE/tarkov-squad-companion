@@ -8,15 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/config"
-	"tarkov-screenshot-analyzer/internal/game"
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/monitor"
-	"tarkov-screenshot-analyzer/internal/overlay"
-	"tarkov-screenshot-analyzer/internal/party"
-	"tarkov-screenshot-analyzer/internal/position"
-	"tarkov-screenshot-analyzer/internal/tracker"
-	"tarkov-screenshot-analyzer/internal/websocket"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/monitor"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/tracker"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/websocket"
 )
 
 // Integration orchestrates all components of the tarkov.dev integration
@@ -24,7 +23,6 @@ type Integration struct {
 	config            *config.Config
 	logger            logger.Logger
 	wsClient          *websocket.Client
-	partyClient       *party.Client
 	overlayServer     *overlay.Server
 	screenshotMonitor *monitor.ScreenshotMonitor
 	positionDetector  *position.Detector
@@ -418,12 +416,10 @@ func (i *Integration) InjectPosition(positionData *position.PositionData) error 
 	return i.updatePosition(positionData)
 }
 
-// updatePosition sends a position update to tarkov.dev and party server
+// updatePosition sends a position update to tarkov.dev and the local overlay
 func (i *Integration) updatePosition(positionData *position.PositionData) error {
-	// tarkov.dev is one of three destinations, and the least available of them —
-	// the connection can be down, or blocked entirely. Its failure must not stop
-	// the party server and the local overlay from receiving the position, which
-	// is what actually draws markers on screen. Record the error and carry on.
+	// tarkov.dev is an external destination and may be unavailable. Its failure
+	// must not stop the local overlay from receiving the position.
 	var remoteErr error
 	if i.wsClient == nil || !i.wsClient.IsConnected() {
 		remoteErr = fmt.Errorf("WebSocket not connected")
@@ -435,20 +431,6 @@ func (i *Integration) updatePosition(positionData *position.PositionData) error 
 		positionData.Map,
 	); err != nil {
 		remoteErr = err
-	}
-
-	// Also send to party if connected
-	if i.partyClient != nil && i.partyClient.IsInParty() {
-		partyPos := &party.Position{
-			X:        positionData.X,
-			Y:        positionData.Y,
-			Z:        positionData.Z,
-			Rotation: positionData.Rotation,
-		}
-		if err := i.partyClient.SendPosition(positionData.Map, partyPos); err != nil {
-			i.logger.Debug(fmt.Sprintf("Failed to send position to party: %v", err))
-			// Don't fail the whole update if party send fails
-		}
 	}
 
 	// Broadcast to local overlay server
@@ -649,158 +631,6 @@ func (i *Integration) GetMapResolver() *game.MapResolver {
 	return i.mapResolver
 }
 
-// ConnectToParty connects to a party server and joins a party
-func (i *Integration) ConnectToParty(serverURL, partyCode, displayName string) error {
-	// Disconnect any existing party connection first
-	if i.partyClient != nil {
-		i.logger.Info("Disconnecting from previous party before joining new one...")
-		i.partyClient.Disconnect()
-		i.partyClient = nil
-	}
-
-	// Create fresh party client
-	i.logger.Info(fmt.Sprintf("Creating party client for server: %s", serverURL))
-	i.partyClient = party.NewClient(serverURL, i.logger)
-
-	// IMPORTANT: Setup event handlers BEFORE connecting
-	// This ensures handlers are ready when messages arrive
-	i.setupPartyEventHandlers()
-
-	// Connect to the party server
-	i.logger.Info("Connecting to party server...")
-	if err := i.partyClient.Connect(); err != nil {
-		i.partyClient = nil
-		return fmt.Errorf("failed to connect to party server: %w", err)
-	}
-
-	// Join the party (this now waits for server response)
-	i.logger.Info(fmt.Sprintf("Sending join request for party: %s", partyCode))
-	if err := i.partyClient.JoinParty(partyCode, i.config.RemoteID, displayName); err != nil {
-		// Join failed - clean up connection
-		i.partyClient.Disconnect()
-		i.partyClient = nil
-		return fmt.Errorf("failed to join party: %w", err)
-	}
-
-	i.logger.Info(fmt.Sprintf("✅ Successfully joined party: %s", partyCode))
-	return nil
-}
-
-// DisconnectFromParty disconnects from the party server
-func (i *Integration) DisconnectFromParty() error {
-	if i.partyClient == nil {
-		return nil
-	}
-
-	if err := i.partyClient.Disconnect(); err != nil {
-		return fmt.Errorf("failed to disconnect from party: %w", err)
-	}
-
-	i.logger.Info("👋 Disconnected from party")
-	return nil
-}
-
-// IsInParty returns whether the integration is currently in a party
-func (i *Integration) IsInParty() bool {
-	return i.partyClient != nil && i.partyClient.IsInParty()
-}
-
-// GetPartyCode returns the current party code
-func (i *Integration) GetPartyCode() string {
-	if i.partyClient == nil {
-		return ""
-	}
-	return i.partyClient.GetPartyCode()
-}
-
-// setupPartyEventHandlers sets up event handlers for party events
-func (i *Integration) setupPartyEventHandlers() {
-	if i.partyClient == nil {
-		return
-	}
-
-	// Create party event handler
-	handler := &partyEventHandler{
-		integration: i,
-	}
-	i.partyClient.SetEventHandler(handler)
-}
-
-// partyEventHandler implements party.EventHandler
-type partyEventHandler struct {
-	integration *Integration
-}
-
-func (h *partyEventHandler) OnWelcome(msg *party.WelcomeMessage) {
-	h.integration.logger.Info(fmt.Sprintf("🎉 Joined party: %s with %d members", msg.PartyCode, len(msg.Members)))
-	h.integration.emit("party:welcome", msg)
-}
-
-func (h *partyEventHandler) OnMemberJoined(msg *party.MemberJoinedMessage) {
-	h.integration.logger.Info(fmt.Sprintf("👥 %s joined the party", msg.Member.DisplayName))
-	h.integration.emit("party:memberJoined", msg)
-}
-
-func (h *partyEventHandler) OnMemberLeft(msg *party.MemberLeftMessage) {
-	h.integration.logger.Info(fmt.Sprintf("👋 Member %s left the party", msg.RemoteID))
-
-	// Clear the marker on the local overlay. This used to be forwarded to
-	// tarkov.dev instead, which both used a message type their server does not
-	// define and left the overlay marker stuck on screen.
-	if h.integration.overlayServer != nil {
-		h.integration.overlayServer.Broadcast(map[string]interface{}{
-			"type": "partyMemberLeft",
-			"data": map[string]interface{}{
-				"remoteId": msg.RemoteID,
-			},
-		})
-	}
-
-	h.integration.emit("party:memberLeft", msg)
-}
-
-func (h *partyEventHandler) OnPositionUpdate(msg *party.PositionUpdateMessage) {
-	h.integration.logger.Info(fmt.Sprintf("📍 Received position update from %s on %s at (%.2f, %.2f, %.2f)", msg.DisplayName, msg.Map, msg.Position.X, msg.Position.Y, msg.Position.Z))
-	// Party positions go to the local overlay only — never to tarkov.dev.
-	// Broadcast to local overlay server
-	if h.integration.overlayServer != nil {
-		// Get normalized map name for overlay
-		normalizedMap := h.integration.mapResolver.GetNormalizedName(msg.Map)
-		if normalizedMap == "" {
-			normalizedMap = msg.Map // Fallback
-		}
-
-		h.integration.logger.Debug(fmt.Sprintf("Broadcasting position to overlay: %s on %s (norm: %s)", msg.DisplayName, msg.Map, normalizedMap))
-
-		h.integration.overlayServer.Broadcast(map[string]interface{}{
-			"type": "partyPosition",
-			"data": map[string]interface{}{
-				"remoteId":    msg.RemoteID,
-				"displayName": msg.DisplayName,
-				"position": map[string]interface{}{
-					"x": msg.Position.X,
-					"y": msg.Position.Y,
-					"z": msg.Position.Z,
-				},
-				"rotation": msg.Position.Rotation,
-				"map":      normalizedMap,
-			},
-		})
-	}
-
-	h.integration.emit("party:positionReceived", msg)
-}
-
-func (h *partyEventHandler) OnError(msg *party.ErrorMessage) {
-	h.integration.logger.Error(fmt.Sprintf("❌ Party error [%s]: %s", msg.Code, msg.Message))
-	h.integration.emit("party:error", msg)
-}
-
-func (h *partyEventHandler) OnDisconnected() {
-	h.integration.logger.Warning("⚠️  Disconnected from party server")
-	h.integration.emit("party:disconnected", nil)
-}
-
 // Shutdown gracefully shuts down all components
 func (i *Integration) Shutdown() error {
 	i.logger.Info("🛑 Shutting down integration...")
@@ -809,11 +639,6 @@ func (i *Integration) Shutdown() error {
 	i.wsClient.Disconnect()
 	i.gameWatcher.Stop()
 	i.questTracker.Close()
-
-	// Disconnect from party if connected
-	if i.partyClient != nil {
-		i.partyClient.Disconnect()
-	}
 
 	i.cancel()
 	i.isInitialized = false

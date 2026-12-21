@@ -5,10 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"math/big"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,40 +15,35 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/authsession"
-	"tarkov-screenshot-analyzer/internal/config"
-	"tarkov-screenshot-analyzer/internal/game"
-	"tarkov-screenshot-analyzer/internal/integration"
-	"tarkov-screenshot-analyzer/internal/notice"
-	"tarkov-screenshot-analyzer/internal/overlay"
-	"tarkov-screenshot-analyzer/internal/party"
-	"tarkov-screenshot-analyzer/internal/position"
-	"tarkov-screenshot-analyzer/internal/tracker"
-	"tarkov-screenshot-analyzer/internal/updater"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/authsession"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/integration"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/notice"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/tracker"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct holds the application state
 type App struct {
-	ctx              context.Context
-	integration      *integration.Integration
-	config           *config.Config
-	logger           *Logger
-	updater          *updater.Updater
-	releaseNotes     *updater.ReleaseNotes
-	updateChecker    *updater.BackgroundChecker
-	noticeFetcher    *notice.Fetcher
-	partyServer      *party.Server
-	overlayServer    *overlay.Server
-	isHostingParty   bool
-	currentPartyCode string
-	partyMembers     []map[string]interface{} // Track party members when joined as client
-	stateMutex       sync.RWMutex
-	isRunning        bool
-	dataDir          string    // AppData directory for config/logs
-	mapWindowCmd     *exec.Cmd // Tracks the spawned map window process to prevent duplicates
-	mapWindowMu      sync.Mutex
+	ctx           context.Context
+	integration   *integration.Integration
+	config        *config.Config
+	logger        *Logger
+	updater       *updater.Updater
+	releaseNotes  *updater.ReleaseNotes
+	updateChecker *updater.BackgroundChecker
+	noticeFetcher *notice.Fetcher
+	overlayServer *overlay.Server
+	stateMutex    sync.RWMutex
+	isRunning     bool
+	dataDir       string    // AppData directory for config/logs
+	mapWindowCmd  *exec.Cmd // Tracks the spawned map window process to prevent duplicates
+	mapWindowMu   sync.Mutex
 }
 
 // Logger maintains an in-memory log buffer
@@ -133,7 +126,7 @@ func (l *Logger) Error(msg string) {
 }
 
 // NewApp creates a new App application struct.
-// dataDir is the directory for config.json and logs (typically %AppData%/TarkovNexus).
+// dataDir is the directory for config.json and logs (typically %AppData%/TarkovSquadCompanion).
 func NewApp(dataDir string) *App {
 	return &App{
 		logger:       NewLogger(500), // Keep last 500 log entries
@@ -251,9 +244,6 @@ func (a *App) shutdown(ctx context.Context) {
 	}
 	if a.updateChecker != nil {
 		a.updateChecker.Stop()
-	}
-	if a.partyServer != nil {
-		a.partyServer.Stop()
 	}
 	if a.overlayServer != nil {
 		a.overlayServer.Stop()
@@ -798,370 +788,7 @@ func (a *App) InjectPosition(x, y, z, rotation float64, mapName string) error {
 		Map:      mapName,
 	}
 
-	// Directly call update position on integration
-	// Note: We need to expose a method on Integration to handle this or make UpdatePosition public
-	// For now, let's assume we can add a method to Integration or use an existing one.
-	// Since UpdatePosition is private in Integration, we should add a public method there too.
-	// But wait, we can't modify Integration easily without checking it first.
-	// Let's check Integration.go again.
-
-	// Actually, looking at integration.go earlier, updatePosition is private.
-	// We should add a public method to Integration to handle manual updates.
-	// For now, I will add the method call and then update Integration.go.
-
-	// Forward to centralized party if connected
-	a.SendPositionToParty(mapName, x, y, z, rotation)
-
 	return a.integration.InjectPosition(pos)
-}
-
-// ===== PARTY METHODS =====
-
-// StartPartyServer starts the party server and returns a party code
-func (a *App) StartPartyServer() (string, error) {
-	a.stateMutex.Lock()
-	defer a.stateMutex.Unlock()
-
-	// Log immediately at function entry
-	a.logInfo("🎮 StartPartyServer() called")
-
-	// Check if party features are enabled
-	if !a.config.PartySettings.Enabled {
-		a.logError("❌ Cannot start party: Party features are disabled in settings")
-		a.logInfo("💡 Enable party features in Settings → Party Settings first")
-		return "", fmt.Errorf("party features are disabled - enable in Settings first")
-	}
-	a.logInfo("✓ Party features enabled check passed")
-
-	// Check if already hosting
-	if a.isHostingParty {
-		a.logWarning("⚠️ Already hosting a party with code: " + a.currentPartyCode)
-		return "", fmt.Errorf("already hosting a party")
-	}
-	a.logInfo("✓ Not currently hosting a party")
-
-	// Create and start party server
-	a.partyServer = party.NewServer(a.config.PartySettings.ServerPort, a)
-	if err := a.partyServer.Start(); err != nil {
-		a.logError(fmt.Sprintf("Failed to start party server: %v", err))
-		return "", err
-	}
-
-	// Get display name (with fallback)
-	displayName := a.config.PartySettings.DisplayName
-	if displayName == "" {
-		displayName = "Host"
-	}
-
-	// Create a party and get the code (host is auto-added as first member)
-	partyCode, err := a.partyServer.CreateParty(a.config.RemoteID, displayName)
-	if err != nil {
-		a.partyServer.Stop()
-		a.partyServer = nil
-		a.logError(fmt.Sprintf("Failed to create party: %v", err))
-		return "", err
-	}
-
-	// Update hosting state
-	a.isHostingParty = true
-	a.currentPartyCode = partyCode
-
-	a.logInfo(fmt.Sprintf("🎮 Party server started with code: %s", partyCode))
-
-	// Host needs to connect to their own party server as a client
-	// This allows the host to send/receive position updates
-	a.logInfo("Connecting host to their own party server...")
-	serverURL := fmt.Sprintf("ws://localhost:%d/party", a.config.PartySettings.ServerPort)
-
-	// Connect to own server (integration handles this)
-	if a.isRunning && a.integration != nil {
-		if err := a.integration.ConnectToParty(serverURL, partyCode, displayName); err != nil {
-			a.logError(fmt.Sprintf("Failed to connect host to own party: %v", err))
-			// Don't fail - server is still running
-		} else {
-			a.logInfo("✅ Host connected to own party server")
-		}
-	}
-
-	a.emitEvent("party:serverStarted", map[string]string{"partyCode": partyCode})
-
-	return partyCode, nil
-}
-
-// StopPartyServer stops the party server
-func (a *App) StopPartyServer() error {
-	a.stateMutex.Lock()
-	defer a.stateMutex.Unlock()
-
-	if !a.isHostingParty || a.partyServer == nil {
-		return fmt.Errorf("not hosting a party")
-	}
-
-	a.logInfo("Stopping party server...")
-
-	// Disconnect from own party if hosting
-	if a.isRunning && a.integration != nil {
-		if err := a.integration.DisconnectFromParty(); err != nil {
-			a.logWarning(fmt.Sprintf("Failed to disconnect from party: %v", err))
-		}
-	}
-
-	if err := a.partyServer.Stop(); err != nil {
-		a.logError(fmt.Sprintf("Failed to stop party server: %v", err))
-		return err
-	}
-
-	a.partyServer = nil
-	a.isHostingParty = false
-	a.currentPartyCode = ""
-
-	a.emitEvent("party:serverStopped", nil)
-	a.logInfo("✅ Party server stopped")
-
-	return nil
-}
-
-// JoinParty connects to a party server and joins a party
-func (a *App) JoinParty(serverURL, partyCode string) error {
-	// Log immediately at function entry
-	a.logInfo(fmt.Sprintf("🎮 JoinParty() called - Server: %s, Code: %s", serverURL, partyCode))
-
-	// Acquire read lock for validation checks only
-	a.stateMutex.RLock()
-
-	// Check if party features are enabled
-	if !a.config.PartySettings.Enabled {
-		a.stateMutex.RUnlock()
-		a.logError("❌ Cannot join party: Party features are disabled in settings")
-		a.logInfo("💡 Enable party features in Settings → Party Settings first")
-		return fmt.Errorf("party features are disabled - enable in Settings first")
-	}
-	a.logInfo("✓ Party features enabled check passed")
-
-	// Check if integration is running
-	if !a.isRunning || a.integration == nil {
-		a.stateMutex.RUnlock()
-		a.logError("❌ Cannot join party: Integration service is not running")
-		a.logInfo("💡 Start the Integration service on the Dashboard before joining a party")
-		return fmt.Errorf("integration service must be running - start it on Dashboard first")
-	}
-	a.logInfo("✓ Integration service running check passed")
-
-	// Get display name while holding lock
-	displayName := a.config.PartySettings.DisplayName
-	if displayName == "" {
-		displayName = "Player"
-	}
-	a.logInfo(fmt.Sprintf("Using display name: %s", displayName))
-
-	// IMPORTANT: Release read lock before calling ConnectToParty
-	// This prevents deadlock when SaveConfig needs write lock later
-	a.stateMutex.RUnlock()
-
-	// Connect to party (no lock held - allows other operations to proceed)
-	if err := a.integration.ConnectToParty(serverURL, partyCode, displayName); err != nil {
-		a.logError(fmt.Sprintf("Failed to join party: %v", err))
-		return err
-	}
-
-	// Acquire write lock to update config
-	a.stateMutex.Lock()
-	a.config.PartySettings.PartyCode = partyCode
-	a.stateMutex.Unlock()
-
-	// Save config (handles its own locking)
-	if err := a.SaveConfig(a.config); err != nil {
-		a.logWarning(fmt.Sprintf("Failed to save party code to config: %v", err))
-	}
-
-	a.logInfo(fmt.Sprintf("🎮 Joined party: %s", partyCode))
-	a.emitEvent("party:joined", map[string]string{"partyCode": partyCode})
-
-	return nil
-}
-
-// LeaveParty disconnects from the current party
-func (a *App) LeaveParty() error {
-	// Acquire read lock for validation check only
-	a.stateMutex.RLock()
-
-	if !a.isRunning || a.integration == nil {
-		a.stateMutex.RUnlock()
-		return fmt.Errorf("integration is not running")
-	}
-
-	// Release read lock before calling DisconnectFromParty
-	a.stateMutex.RUnlock()
-
-	// Disconnect from party (no lock held)
-	if err := a.integration.DisconnectFromParty(); err != nil {
-		a.logError(fmt.Sprintf("Failed to leave party: %v", err))
-		return err
-	}
-
-	// Acquire write lock to update config
-	a.stateMutex.Lock()
-	a.config.PartySettings.PartyCode = ""
-	a.stateMutex.Unlock()
-
-	// Save config (handles its own locking)
-	if err := a.SaveConfig(a.config); err != nil {
-		a.logWarning(fmt.Sprintf("Failed to clear party code from config: %v", err))
-	}
-
-	a.logInfo("👋 Left party")
-	a.emitEvent("party:left", nil)
-
-	return nil
-}
-
-// GetPartyStatus returns the current party status
-func (a *App) GetPartyStatus() map[string]interface{} {
-	a.stateMutex.RLock()
-	defer a.stateMutex.RUnlock()
-
-	status := map[string]interface{}{
-		"active":      false,
-		"isHost":      false,
-		"partyCode":   "",
-		"memberCount": 0,
-		"enabled":     a.config.PartySettings.Enabled,
-	}
-
-	// Check if hosting
-	if a.isHostingParty && a.partyServer != nil {
-		status["active"] = true
-		status["isHost"] = true
-		status["partyCode"] = a.currentPartyCode
-
-		// Get party from server to count members
-		if party, exists := a.partyServer.GetPartyStatus(a.currentPartyCode); exists {
-			status["memberCount"] = party.GetMemberCount()
-		}
-	}
-
-	// Check if joined as member
-	if a.isRunning && a.integration != nil && a.integration.IsInParty() {
-		status["active"] = true
-		status["isHost"] = false
-		status["partyCode"] = a.integration.GetPartyCode()
-
-		// Use tracked party members for count
-		// Add 1 to include self if not in the list, or just use list length if it includes self
-		// Based on event handlers, partyMembers includes everyone including self if received from welcome/updates
-		status["memberCount"] = len(a.partyMembers)
-	}
-
-	return status
-}
-
-// GetPublicIP returns the public IP address
-func (a *App) GetPublicIP() (string, error) {
-	resp, err := http.Get("https://api.ipify.org?format=text")
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	ip, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	return string(ip), nil
-}
-
-// GetPartyMembers returns the list of party members
-func (a *App) GetPartyMembers() []map[string]interface{} {
-	a.stateMutex.RLock()
-	defer a.stateMutex.RUnlock()
-
-	members := []map[string]interface{}{}
-
-	// If hosting, get members from party server
-	if a.isHostingParty && a.partyServer != nil {
-		if party, exists := a.partyServer.GetPartyStatus(a.currentPartyCode); exists {
-			partyMembers := party.GetMembers()
-			for _, m := range partyMembers {
-				member := map[string]interface{}{
-					"remoteId":    m.RemoteID,
-					"displayName": m.DisplayName,
-					"connected":   m.Connected,
-					"currentMap":  m.CurrentMap,
-					"lastUpdate":  m.LastUpdate.Format(time.RFC3339),
-				}
-				if m.LastPosition != nil {
-					member["lastPosition"] = map[string]interface{}{
-						"x":        m.LastPosition.X,
-						"y":        m.LastPosition.Y,
-						"z":        m.LastPosition.Z,
-						"rotation": m.LastPosition.Rotation,
-					}
-				}
-				members = append(members, member)
-			}
-		}
-	}
-
-	// If joined as member, return tracked members
-	if !a.isHostingParty && len(a.partyMembers) > 0 {
-		return a.partyMembers
-	}
-
-	return members
-}
-
-// GetPartyServerInfo returns detailed server information for hosting
-func (a *App) GetPartyServerInfo() map[string]interface{} {
-	a.stateMutex.RLock()
-	defer a.stateMutex.RUnlock()
-
-	info := map[string]interface{}{
-		"isHosting":       a.isHostingParty,
-		"port":            a.config.PartySettings.ServerPort,
-		"ips":             []string{},
-		"urls":            []string{},
-		"preferredIP":     "",
-		"preferredURL":    "",
-		"portAvailable":   true,
-		"firewallWarning": false,
-	}
-
-	// Get local IP addresses
-	ips, err := party.GetLocalIPAddresses()
-	if err != nil {
-		a.logError(fmt.Sprintf("Failed to get local IP addresses: %v", err))
-		return info
-	}
-	info["ips"] = ips
-
-	// Get WebSocket URLs
-	urls, err := party.GetWebSocketURLs(a.config.PartySettings.ServerPort)
-	if err != nil {
-		a.logError(fmt.Sprintf("Failed to generate WebSocket URLs: %v", err))
-		return info
-	}
-	info["urls"] = urls
-
-	// Get preferred IP and URL
-	preferredIP, err := party.GetPreferredIP()
-	if err == nil {
-		info["preferredIP"] = preferredIP
-		info["preferredURL"] = fmt.Sprintf("ws://%s:%d/party", preferredIP, a.config.PartySettings.ServerPort)
-	}
-
-	// Check port availability (only if not hosting)
-	if !a.isHostingParty {
-		portAvailable := party.IsPortAvailable(a.config.PartySettings.ServerPort)
-		info["portAvailable"] = portAvailable
-
-		// Show firewall warning if port appears to be blocked
-		if !portAvailable {
-			info["firewallWarning"] = true
-		}
-	}
-
-	return info
 }
 
 // ===== QUEST TRACKING METHODS =====
@@ -1678,24 +1305,15 @@ func (a *App) setupIntegrationEventHandlers() {
 
 	a.integration.OnEvent("screenshotProcessed", func(data interface{}) {
 		if mapData, ok := data.(map[string]interface{}); ok {
-			// Check if this was a successful position extraction
 			if success, ok := mapData["success"].(bool); ok && success {
 				if posData, ok := mapData["positionData"].(*position.PositionData); ok {
 					a.logDebug(fmt.Sprintf("Screenshot processed: %.2f, %.2f, %.2f on %s",
 						posData.X, posData.Y, posData.Z, posData.Map))
-
-					// Forward position to centralized party if connected
-					if err := a.SendPositionToParty(posData.Map, posData.X, posData.Y, posData.Z, posData.Rotation); err != nil {
-						if centralPartyState.inParty {
-							a.logDebug(fmt.Sprintf("Failed to send position to party: %v", err))
-						}
-					}
 				}
 			}
 		}
 		a.emitEvent("integration:screenshotProcessed", data)
 	})
-
 	a.integration.OnEvent("questStatusChanged", func(data interface{}) {
 		a.logInfo("Quest status changed")
 		a.emitEvent("integration:questStatusChanged", data)
@@ -1710,113 +1328,6 @@ func (a *App) setupIntegrationEventHandlers() {
 		a.emitEvent("integration:error", data)
 	})
 
-	// Party events
-	a.integration.OnEvent("party:welcome", func(data interface{}) {
-		a.logInfo("Joined party successfully")
-
-		// Parse members from welcome message
-		if msg, ok := data.(*party.WelcomeMessage); ok {
-			a.stateMutex.Lock()
-			a.partyMembers = make([]map[string]interface{}, 0)
-			for _, m := range msg.Members {
-				member := map[string]interface{}{
-					"remoteId":    m.RemoteID,
-					"displayName": m.DisplayName,
-					"connected":   m.Connected,
-					"currentMap":  "", // Initial state doesn't have map
-					"lastUpdate":  time.Now().Format(time.RFC3339),
-				}
-				a.partyMembers = append(a.partyMembers, member)
-			}
-			a.stateMutex.Unlock()
-		}
-
-		a.emitEvent("party:welcome", data)
-	})
-
-	a.integration.OnEvent("party:memberJoined", func(data interface{}) {
-		a.logInfo("Party member joined")
-
-		// Add new member to tracking list
-		if msg, ok := data.(*party.MemberJoinedMessage); ok {
-			a.stateMutex.Lock()
-			// Check if already exists
-			exists := false
-			for _, m := range a.partyMembers {
-				if id, ok := m["remoteId"].(string); ok && id == msg.Member.RemoteID {
-					exists = true
-					break
-				}
-			}
-
-			if !exists {
-				member := map[string]interface{}{
-					"remoteId":    msg.Member.RemoteID,
-					"displayName": msg.Member.DisplayName,
-					"connected":   true,
-					"currentMap":  "",
-					"lastUpdate":  time.Now().Format(time.RFC3339),
-				}
-				a.partyMembers = append(a.partyMembers, member)
-			}
-			a.stateMutex.Unlock()
-		}
-
-		a.emitEvent("party:memberJoined", data)
-	})
-
-	a.integration.OnEvent("party:memberLeft", func(data interface{}) {
-		a.logInfo("Party member left")
-
-		// Remove member from tracking list
-		if msg, ok := data.(*party.MemberLeftMessage); ok {
-			a.stateMutex.Lock()
-			newMembers := make([]map[string]interface{}, 0)
-			for _, m := range a.partyMembers {
-				if id, ok := m["remoteId"].(string); ok && id != msg.RemoteID {
-					newMembers = append(newMembers, m)
-				}
-			}
-			a.partyMembers = newMembers
-			a.stateMutex.Unlock()
-		}
-
-		a.emitEvent("party:memberLeft", data)
-	})
-
-	a.integration.OnEvent("party:positionReceived", func(data interface{}) {
-		// Update member position/map in tracking list
-		if msg, ok := data.(*party.PositionUpdateMessage); ok {
-			a.stateMutex.Lock()
-			for i, m := range a.partyMembers {
-				if id, ok := m["remoteId"].(string); ok && id == msg.RemoteID {
-					// Update map and position
-					a.partyMembers[i]["currentMap"] = msg.Map
-					a.partyMembers[i]["lastUpdate"] = time.Now().Format(time.RFC3339)
-					a.partyMembers[i]["lastPosition"] = map[string]interface{}{
-						"x":        msg.Position.X,
-						"y":        msg.Position.Y,
-						"z":        msg.Position.Z,
-						"rotation": msg.Position.Rotation,
-					}
-					break
-				}
-			}
-			a.stateMutex.Unlock()
-		}
-
-		a.emitEvent("party:positionReceived", data)
-	})
-
-	a.integration.OnEvent("party:error", func(data interface{}) {
-		a.logError("Party error occurred")
-		a.emitEvent("party:error", data)
-	})
-
-	a.integration.OnEvent("party:disconnected", func(data interface{}) {
-		a.logWarning("Disconnected from party")
-		a.emitEvent("party:disconnected", data)
-	})
 }
 
 // emitEvent emits an event to the frontend
