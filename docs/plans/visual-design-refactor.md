@@ -45,7 +45,7 @@ Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o p
 
 ### 0. Preparar a fatia
 
-- Confirmar `dev` como base atual e criar uma branch própria `codex/<área>-<slug>` a partir do `dev` mais recente.
+- Confirmar `dev` como base atual e criar uma branch própria `feat/<slug>` ou `fix/<slug>` conforme o escopo, a partir do `dev` mais recente.
 - Abrir esta sequência como redesign da interface desktop; manter `main` intacta.
 - Usar a skill Impeccable para a descoberta e revisão visual do trabalho. Como ainda não há `PRODUCT.md` ou `DESIGN.md`, iniciar a próxima sessão com descoberta estruturada antes de escolher mundo visual ou tokens finais.
 

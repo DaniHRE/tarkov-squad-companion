@@ -38,7 +38,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 
 - `main` é a linha estável. **Não faça push, merge, reset ou force-push para `main` sem um pedido direto do proprietário.** Nunca publique release, Winget ou deploy sem pedido explícito.
 - `dev` é a linha de integração e foi criada a partir da `main` atual. A implementação normal começa em `dev` ou em branches de feature baseadas no HEAD mais recente de `dev`.
-- Crie uma branch por feature/fatia: `codex/<area>-<slug>` (por exemplo `codex/ui-scrollbars`). Evite trabalhar diretamente em `main` ou manter uma feature sem escopo e critério de conclusão.
+- Crie uma branch por feature/fatia usando o tipo de trabalho como prefixo: `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `ci/<slug>`, `refactor/<slug>` ou `test/<slug>` (por exemplo `fix/party-invites`). Evite o prefixo `codex/` e evite trabalhar diretamente em `main` ou manter uma feature sem escopo e critério de conclusão.
 - É permitido manter várias branches de feature abertas. Cada uma deve ter uma responsabilidade clara, base documentada e dependências explícitas. Antes de integrar, traga mudanças recentes de `dev` para a feature sem reescrever branch compartilhada.
 - Após os checks da fatia, preserve seus commits e faça merge da feature em `dev`; não use squash por padrão. Remova a branch da feature depois que o merge estiver confirmado. Faça push das branches de feature e de `dev` quando necessário; a regra de autorização especial aplica-se a `main`.
 - Para promover `dev` a `main`, espere comando explícito do proprietário. Confirme que `main` é ancestral do conteúdo que será promovido; se houver divergência, pare e apresente a situação em vez de forçar.
