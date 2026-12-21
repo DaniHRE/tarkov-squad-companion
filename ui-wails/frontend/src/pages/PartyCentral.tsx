@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { getSupabaseClient } from '../lib/supabase';
 import {
   ConnectToPartyServer,
   DisconnectFromPartyServer,
@@ -71,6 +73,14 @@ export default function PartyCentral() {
   const [activeTab, setActiveTab] = useState<'party' | 'friends'>('party');
   const [sentInvites, setSentInvites] = useState<Set<string>>(new Set());
   const [displayName, setDisplayName] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [authClient, setAuthClient] = useState<ReturnType<typeof getSupabaseClient> | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
+  const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -120,6 +130,36 @@ export default function PartyCentral() {
         setDisplayName(generateDisplayName());
       }
     }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe = () => {};
+    try {
+      const client = getSupabaseClient();
+      setAuthClient(client);
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        if (active) setAuthUser(session?.user ?? null);
+      });
+      unsubscribe = () => data.subscription.unsubscribe();
+      void client.auth.getSession().then(({ data: sessionData, error: sessionError }) => {
+        if (!active) return;
+        if (sessionError) setAuthError(sessionError.message);
+        setAuthUser(sessionData.session?.user ?? null);
+        setAuthReady(true);
+      }).catch(() => {
+        if (!active) return;
+        setAuthError('Could not restore the saved account session. Sign in again.');
+        setAuthReady(true);
+      });
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Supabase is not configured.');
+      setAuthReady(true);
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -228,6 +268,52 @@ export default function PartyCentral() {
       await ConnectToPartyServer(displayName.trim() || generateDisplayName());
     } catch (err: any) {
       setError(err.message || 'Failed to connect');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAuthSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!authClient) return;
+    setIsLoading(true);
+    setAuthError('');
+    setAuthNotice('');
+    try {
+      if (authMode === 'sign-in') {
+        const { error: signInError } = await authClient.auth.signInWithPassword({
+          email: authEmail.trim(),
+          password: authPassword,
+        });
+        if (signInError) throw signInError;
+      } else {
+        const { data, error: signUpError } = await authClient.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+        });
+        if (signUpError) throw signUpError;
+        if (!data.session) {
+          setAuthNotice('Check your email to confirm the account, then return here to sign in.');
+          setAuthMode('sign-in');
+        }
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Account authentication failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!authClient) return;
+    setIsLoading(true);
+    setAuthError('');
+    try {
+      if (status.connected) await DisconnectFromPartyServer();
+      const { error: signOutError } = await authClient.auth.signOut();
+      if (signOutError) throw signOutError;
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Could not sign out.');
     } finally {
       setIsLoading(false);
     }
@@ -379,7 +465,70 @@ export default function PartyCentral() {
     }
   };
 
-  // Not connected to server
+  if (!authReady) {
+    return <div className="p-6 max-w-xl mx-auto"><Card><h1 className="text-2xl font-bold">Party</h1><p className="mt-3 text-text-secondary">Restoring your Supabase account session…</p></Card></div>;
+  }
+
+  if (!authUser) {
+    return (
+      <div className="p-6 max-w-xl mx-auto">
+        <Card>
+          <div className="flex items-center gap-3 mb-5">
+            <UserGroupIcon className="h-7 w-7 text-primary-purple" />
+            <div>
+              <h1 className="text-2xl font-bold">Party account</h1>
+              <p className="text-sm text-text-secondary">Sign in to connect with your squad.</p>
+            </div>
+          </div>
+
+          {authError && <div role="alert" className="bg-red-900/30 border border-red-700 rounded p-3 mb-4"><p className="text-red-300 text-sm">{authError}</p></div>}
+          {authNotice && <div role="status" className="bg-green-900/30 border border-green-700 rounded p-3 mb-4"><p className="text-green-300 text-sm">{authNotice}</p></div>}
+
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <label className="block text-sm font-medium text-text-secondary">
+              Email address
+              <input
+                type="email"
+                autoComplete="email"
+                required
+                value={authEmail}
+                onChange={(event) => setAuthEmail(event.target.value)}
+                className="glass-input w-full px-4 py-3 mt-2 text-text-primary"
+              />
+            </label>
+            <label className="block text-sm font-medium text-text-secondary">
+              Password
+              <input
+                type="password"
+                autoComplete={authMode === 'sign-in' ? 'current-password' : 'new-password'}
+                minLength={8}
+                required
+                value={authPassword}
+                onChange={(event) => setAuthPassword(event.target.value)}
+                className="glass-input w-full px-4 py-3 mt-2 text-text-primary"
+              />
+            </label>
+            <Button type="submit" disabled={!authClient || isLoading} loading={isLoading} className="w-full" size="lg">
+              {authMode === 'sign-in' ? 'Sign in' : 'Create account'}
+            </Button>
+          </form>
+
+          <p className="text-sm text-text-secondary mt-5 text-center">
+            {authMode === 'sign-in' ? 'New to Tarkov Nexus?' : 'Already have an account?'}{' '}
+            <button
+              type="button"
+              className="text-primary-purple hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              onClick={() => { setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in'); setAuthError(''); setAuthNotice(''); }}
+            >
+              {authMode === 'sign-in' ? 'Create an account' : 'Sign in'}
+            </button>
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  // Not connected to the current party transport yet.
   if (!status.connected) {
     return (
       <div className="min-h-full p-8 animate-fade-in-up">
@@ -389,12 +538,16 @@ export default function PartyCentral() {
         </div>
 
         <div className="max-w-lg">
+          <div className="flex items-center justify-between text-sm text-text-secondary mb-3 px-1">
+            <span>Signed in as {authUser.email}</span>
+            <button type="button" onClick={handleSignOut} disabled={isLoading} className="text-primary-purple hover:underline disabled:opacity-50">Sign out</button>
+          </div>
           <Card className="p-8">
             <div className="text-center mb-8">
               <div className="w-16 h-16 rounded-full bg-primary-purple/20 flex items-center justify-center mx-auto mb-4">
                 <SignalIcon className="h-8 w-8 text-primary-purple" />
               </div>
-              <h2 className="text-xl font-bold text-text-primary mb-2">Connect to Party Server</h2>
+              <h2 className="text-xl font-bold text-text-primary mb-2">Connect to Party</h2>
               <p className="text-text-secondary text-sm">
                 Set your display name and connect to create or join parties.
               </p>
@@ -415,6 +568,7 @@ export default function PartyCentral() {
               </div>
             </div>
 
+            {authError && <div role="alert" className="bg-red-900/30 border border-red-700 rounded p-3 mb-4"><p className="text-red-300 text-sm">{authError}</p></div>}
             {error && (
               <div className="bg-red-900/30 border border-red-700 rounded p-3 mb-4">
                 <p className="text-red-400 text-sm">{error}</p>
@@ -428,7 +582,7 @@ export default function PartyCentral() {
               className="w-full bg-neon-green hover:bg-neon-green/90 hover:shadow-glow-green"
               size="lg"
             >
-              {isLoading ? 'Connecting...' : 'Connect to Server'}
+              {isLoading ? 'Connecting...' : 'Connect to Party'}
             </Button>
           </Card>
         </div>
@@ -445,6 +599,8 @@ export default function PartyCentral() {
         </h1>
 
         <div className="flex items-center gap-3">
+          <span className="text-sm text-text-secondary">{authUser.email}</span>
+          <Button variant="secondary" size="sm" onClick={handleSignOut} disabled={isLoading}>Sign out</Button>
           {/* Connection Status */}
           <div className="flex items-center gap-2 text-sm">
             <span className="relative flex h-2 w-2">
@@ -459,6 +615,8 @@ export default function PartyCentral() {
           </Button>
         </div>
       </div>
+
+      {authError && <div role="alert" className="bg-red-900/30 border border-red-700 rounded p-3 mb-4"><p className="text-red-300 text-sm">{authError}</p></div>}
 
       {/* Pending Invites */}
       {pendingInvites.length > 0 && (

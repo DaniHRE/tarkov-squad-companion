@@ -14,11 +14,11 @@ Base de código: `main` em `3067b6d`, import descrito pelo Git como ObsidianNetw
 | TarkovTracker | `internal/tracker`, `internal/storage/quest_storage.go`, Settings/Dashboard | Continua provider externo; tokens e requests não passam pelo Supabase como proxy | Não alterar endpoint/API ou formato sem evidência do código legado. |
 | Overlay/window bounds, screenshot files, logs, updater e notices | `internal/overlay`, `internal/mapwindow`, `internal/logger`, `internal/updater`, `internal/notice` | Continua desktop local; notices/release providers independentes | Não mover processamento local para banco remoto. Paridade específica segue a auditar. |
 | Website e pipelines | `website/`, `.github/workflows/` | Manter o site Astro e os workflows Go/Wails existentes enquanto a stack não for substituída | Nenhuma pipeline foi desativada nesta nova direção. Deploy/release não foram acionados. |
-| Sessão Supabase Auth | `ui-wails/app.go`, `internal/authsession`, `ui-wails/frontend/src/lib/supabase.ts` | Guardar JSON de sessão em arquivo DPAPI protegido por usuário Windows, separado do config da máquina; Supabase JS usa esse armazenamento e refresh automático | Implementado nesta fatia: limite de payload, validação JSON, escrita atômica, chave publicável estrita e teste Windows de criptografia/round-trip/remoção. Falta tela/fluxo de login e provar refresh/reconexão hosted com identidade autorizada. |
+| Sessão Supabase Auth | `ui-wails/app.go`, `internal/authsession`, `ui-wails/frontend/src/lib/supabase.ts`, `PartyCentral.tsx` | Guardar JSON de sessão em arquivo DPAPI protegido por usuário Windows e autenticar email/password via Supabase JS | Implementado localmente: login/cadastro, restauração, refresh automático, saída com desconexão, limite/validação e teste Windows de criptografia/round-trip/overwrite/remoção. Não houve login hosted nem validação de confirmação de email/refresh com identidade autorizada. Party ainda usa o transporte Go existente após login. |
 
 ## Gates de paridade para o party backend
 
-- Autenticação email/password: cliente e persistência DPAPI implementados; tela de login e validação hosted de refresh/reconexão ainda pendentes.
+- Autenticação email/password: UI, cliente e persistência DPAPI implementados; validação hosted de confirmação de email/refresh/reconexão ainda pendente.
 - Criar party, gerar e resgatar código, ingressar/sair, transferir liderança e respeitar limite observado no servidor legado.
 - Roster, perfil/cor, requests de amizade, lista de amigos, Presence, convite direcionado e entrada pela party de amigo.
 - Posição compartilhada com membership, sessão/geração e timestamp; expiração e remoção sem histórico permanente; Realtime rejoin após desconexão.

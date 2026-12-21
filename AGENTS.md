@@ -44,7 +44,7 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 ## Sequência atual
 
 1. Documentar baseline importado, inventário hosted e equivalência por funcionalidade.
-2. Concluída a base de cliente Supabase Auth no renderer com `supabase-js` e armazenamento DPAPI via três bindings Wails estreitos. Próximo: construir o fluxo de login email/password e estado de sessão na UI; manter configuração local separada e não alegar refresh hosted validado antes de usar identidade autorizada.
+2. Concluídos cliente Supabase Auth no renderer, armazenamento DPAPI via três bindings Wails estreitos e UI de login/cadastro/restauração/saída. A UI ainda passa ao transporte Go legado depois do login; não chamar isso de migração de party concluída.
 3. Migrar create/join/leave/invite e roster para RPC/RLS; preservar códigos/convites e limite legado.
 4. Migrar posição atual, Presence de amigos, convites direcionados e Realtime autorizado; comprovar expiração/reconexão.
 5. Migrar preferências e progresso de quests que sejam dados de conta, preservando caminhos e estado de máquina local.
