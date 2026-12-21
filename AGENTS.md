@@ -24,8 +24,9 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 ## Design e experiência
 
 - O plano atual de redesign é [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md). Implementar por fatias; não iniciar uma reescrita visual ampla sem baseline, descoberta e critérios de aceitação.
+- Impeccable é a ferramenta de trabalho visual deste redesign. A direção aprovada pelo proprietário é minimalista e focada no Tarkov Squad Companion: hierarquia clara, leitura rápida durante o uso do app e ornamentação reduzida. A identidade do produto deve vir de decisões visuais deliberadas, não de decoração genérica; detalhes de paleta e tipografia ainda passam pela descoberta documentada no plano.
 - Antes de escolher cores, metáforas, fontes ou direção visual, faça a descoberta com o proprietário. Verifique a ausência/presença de `PRODUCT.md` e `DESIGN.md`; registre produto e sistema visual somente com contexto confirmado.
-- Para trabalho visual, aplique Impeccable: inventarie a tela real, preserve o conteúdo e comportamento útil, use tokens compartilhados, trate estados e acessibilidade, e revise o resultado renderizado nos tamanhos suportados.
+- Para trabalho visual, aplique Impeccable: inventarie a tela real, preserve o conteúdo e comportamento útil, traduza a direção minimalista em decisões consistentes, use tokens compartilhados, trate estados e acessibilidade, e revise o resultado renderizado nos tamanhos suportados.
 - Coloque cores, superfícies, tipografia, espaçamento, bordas, foco, sombras e movimento em tokens reutilizáveis. Não crie cores locais concorrentes sem motivo documentado. Se Tailwind e CSS definirem o mesmo token, mantenha uma fonte de verdade.
 - Menus, barras de título, controles de janela, scrollbars e overlays devem funcionar com mouse, teclado, foco visível e leitores de tela. A área draggable da janela não pode capturar botões ou menus.
 - Animação deve explicar mudança de estado ou orientar atenção. Respeite `prefers-reduced-motion`, mantenha conteúdo legível sem animação e evite loops decorativos, tremores ou movimento que bloqueie tarefas.
