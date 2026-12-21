@@ -15,7 +15,7 @@ Consulta read-only pelo conector Supabase em 2026-12-20. Alvo verificado: `tarko
 
 ## Reprodutibilidade e fronteiras
 
-O checkout `main` não contém ainda a pasta `supabase/` com migrations; a branch estacionada tem somente as seis migrations de posições/social, enquanto o hosted registra oito. Não executar `db push`, reset ou qualquer migration a partir desse estado. Primeiro reconciliar e versionar a sequência completa, usando definições atuais como fonte de verdade e preservando objetos gerenciados. Os objetos remotos já existentes podem ser reutilizados para trocar o cliente Go, sem recriação destrutiva.
+O checkout atual contém as oito migrations que o ledger hosted registra. As duas migrations iniciais foram recuperadas sem alteração do commit local `ced41340744b9f50a05ead8a93d004c7f96c37e0`; as seis migrations seguintes foram recuperadas da branch estacionada, com apenas uma linha em branco extra no EOF normalizada. Os oito nomes/versions foram comparados com `list_migrations` no projeto. Nenhum arquivo foi aplicado novamente e não houve reset/DDL nesta etapa. `supabase` CLI não está instalado neste ambiente; continuar usando o conector para auditoria read-only e não executar push/reset até haver um fluxo de migração local instalado e revisado.
 
 Dados de screenshot, logs brutos, caminhos locais, bounds de janela e preferências específicas da máquina permanecem locais. O Supabase recebe somente estado autenticado que precisa ser compartilhado entre usuários/parties ou preferências de conta explicitamente mapeadas. `tarkov.dev` e TarkovTracker continuam providers externos.
 

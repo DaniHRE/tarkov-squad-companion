@@ -1,6 +1,6 @@
 # Matriz de paridade dos serviços
 
-Base de código: `main` em `3067b6d`, import descrito pelo Git como ObsidianNetwork/Tarkov-Nexus em `909a0223f9bcc6ba8562d209971247bf2ba0069e`; manifesto local registra `v3.4.1`. Arquitetura preservada: Go/Wails + React/Vite. O snapshot local não inclui o histórico SQL que originou todo o schema hosted; os arquivos de migration parciais vindos da antiga branch de trabalho ficam estacionados nela até serem conciliados com as oito versões remotas.
+Base de código: `main` em `3067b6d`, import descrito pelo Git como ObsidianNetwork/Tarkov-Nexus em `909a0223f9bcc6ba8562d209971247bf2ba0069e`; manifesto local registra `v3.4.1`. Arquitetura preservada: Go/Wails + React/Vite. O checkout atual recuperou as oito migrations da aplicação e seus versions batem com o ledger hosted; nenhuma migration foi reaplicada ao banco nesta etapa.
 
 | Capacidade | Fonte no app atual | Destino | Estado e evidência |
 | --- | --- | --- | --- |
