@@ -1,0 +1,106 @@
+name: Windows Production Build Artifact
+
+on:
+  push:
+    branches: [codex/ci-windows-artifact]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: SemVer version embedded in the app (defaults to the development sentinel)
+        required: false
+        default: 0.0.0-dev
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows amd64 app
+    runs-on: windows-latest
+    env:
+      BUILD_VERSION: ${{ inputs.version || '0.0.0-dev' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui-wails/frontend/package-lock.json
+
+      - name: Validate build version
+        shell: pwsh
+        run: |
+          if ($env:BUILD_VERSION -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
+            throw "BUILD_VERSION must be a SemVer value without a leading v."
+          }
+
+      - name: Install frontend dependencies
+        working-directory: ui-wails/frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: ui-wails/frontend
+        run: npx playwright install chromium
+
+      - name: Test frontend
+        working-directory: ui-wails/frontend
+        run: npm test
+
+      - name: Build frontend
+        working-directory: ui-wails/frontend
+        run: npm run build
+
+      - name: Test and vet Go packages
+        run: |
+          go test ./...
+          go vet ./...
+
+      - name: Install Wails CLI
+        shell: pwsh
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+          $goBin = Join-Path (go env GOPATH) 'bin'
+          $goBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Build production app
+        working-directory: ui-wails
+        shell: pwsh
+        run: >-
+          wails build -platform windows/amd64 -clean -s -nosyncgomod -skipbindings
+          -o TarkovSquadCompanion.exe
+          -ldflags "-X github.com/DaniHRE/tarkov-squad-companion/internal/updater.Version=$env:BUILD_VERSION"
+
+      - name: Package app and checksum
+        shell: pwsh
+        run: |
+          $binary = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovSquadCompanion.exe'
+          $archive = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip'
+          if (!(Test-Path -LiteralPath $binary)) { throw "Wails did not produce the expected app: $binary" }
+          Compress-Archive -LiteralPath $binary -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $checksum = "$($archive).sha256"
+          "$hash  $(Split-Path -Leaf $archive)" | Set-Content -LiteralPath $checksum -Encoding utf8NoBOM
+
+      - name: Upload testable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TarkovSquadCompanion-Windows-amd64
+          path: |
+            ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip
+            ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
