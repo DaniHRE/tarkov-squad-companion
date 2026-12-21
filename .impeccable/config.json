@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "ui-wails/frontend/src/style.css"
+        ],
+        "createdAt": "2026-12-21T01:17:56.501Z",
+        "reason": "repository UI styling: the shared .gradient-text class is an established app brand and heading treatment used across the product"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/field-atlas.html"
+        ],
+        "createdAt": "2026-12-21T12:31:31.438Z",
+        "reason": "Owner selected this exact sketch as the shell composition; preserve its amber current-navigation marker as part of the approved reference."
+      }
+    ]
+  }
+}

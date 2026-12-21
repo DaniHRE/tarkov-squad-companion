@@ -1,64 +1,100 @@
-import React from 'react';
-import { WindowMinimise, WindowToggleMaximise, Quit } from '../../wailsjs/runtime/runtime';
-import { MinusIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { Square2StackIcon } from '@heroicons/react/24/outline';
-import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
+import React, { Fragment } from 'react';
+import { Menu, Transition } from '@headlessui/react';
+import { useNavigate } from 'react-router-dom';
+import {
+  WindowMinimise,
+  WindowToggleMaximise,
+  Quit,
+} from '../../wailsjs/runtime/runtime';
+import {
+  ChevronDownIcon,
+  MinusIcon,
+  Square2StackIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 
-export const TitleBar: React.FC = () => {
-  const handleMinimize = () => {
-    WindowMinimise();
-  };
+const menuItemClass = ({ active }: { active: boolean }) =>
+  `flex w-full items-center rounded-sm px-3 py-2 text-left text-sm ${
+    active ? 'bg-shell-hover text-shell-text' : 'text-shell-muted'
+  }`;
 
-  const handleMaximize = () => {
-    WindowToggleMaximise();
-  };
+type TitleBarProps = {
+  onOpenMap?: () => void | Promise<void>;
+};
 
-  const handleClose = () => {
-    Quit();
-  };
+export const TitleBar: React.FC<TitleBarProps> = ({ onOpenMap }) => {
+  const navigate = useNavigate();
 
   return (
-    <div className="flex items-center justify-between h-10 bg-bg-card/90 backdrop-blur-md border-b border-border-color/30 select-none rounded-t-xl">
-      {/* Draggable area with logo and title */}
+    <header className="title-bar relative z-30 flex h-11 shrink-0 items-center border-b border-shell-border bg-shell-topbar text-shell-text select-none">
+      <nav aria-label="Application menu" className="flex h-full items-center gap-1 pl-3">
+        <Menu as="div" className="relative h-full">
+          <Menu.Button className="title-menu-trigger flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-shell-text hover:bg-shell-hover">
+            Navigate <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-shell-muted" />
+          </Menu.Button>
+          <Transition
+            as={Fragment}
+            enter="transition duration-100 ease-out"
+            enterFrom="opacity-0 translate-y-1"
+            enterTo="opacity-100 translate-y-0"
+            leave="transition duration-75 ease-in"
+            leaveFrom="opacity-100 translate-y-0"
+            leaveTo="opacity-0 translate-y-1"
+          >
+            <Menu.Items className="title-menu-panel absolute left-0 top-full mt-1 w-48 rounded-sm border border-shell-border bg-shell-panel p-1 shadow-xl focus:outline-none">
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/')}>Dashboard</button>}</Menu.Item>
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/party')}>Party</button>}</Menu.Item>
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/settings')}>Settings</button>}</Menu.Item>
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/logs')}>Logs</button>}</Menu.Item>
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/setup')}>Setup</button>}</Menu.Item>
+            </Menu.Items>
+          </Transition>
+        </Menu>
+
+        <Menu as="div" className="relative h-full">
+          <Menu.Button className="title-menu-trigger flex h-full items-center gap-1.5 px-3 text-sm font-semibold text-shell-text hover:bg-shell-hover">
+            Tools <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-shell-muted" />
+          </Menu.Button>
+          <Transition
+            as={Fragment}
+            enter="transition duration-100 ease-out"
+            enterFrom="opacity-0 translate-y-1"
+            enterTo="opacity-100 translate-y-0"
+            leave="transition duration-75 ease-in"
+            leaveFrom="opacity-100 translate-y-0"
+            leaveTo="opacity-0 translate-y-1"
+          >
+            <Menu.Items className="title-menu-panel absolute left-0 top-full mt-1 w-48 rounded-sm border border-shell-border bg-shell-panel p-1 shadow-xl focus:outline-none">
+              {onOpenMap && (
+                <Menu.Item>
+                  {({ active }) => <button className={menuItemClass({ active })} onClick={() => { void onOpenMap(); }}>Open shared map</button>}
+                </Menu.Item>
+              )}
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={Quit}>Quit Tarkov Squad Companion</button>}</Menu.Item>
+            </Menu.Items>
+          </Transition>
+        </Menu>
+      </nav>
+
       <div
-        className="flex items-center gap-2 px-4 flex-1 h-full"
+        aria-hidden="true"
+        className="title-bar-drag h-full min-w-8 flex-1"
         style={{ '--wails-draggable': 'drag' } as React.CSSProperties}
         data-wails-drag
-      >
-        <img src={SquadCompanionLogo} alt="Tarkov Squad Companion" className="w-6 h-6 flex-shrink-0" />
-        <span className="text-sm font-semibold brand-text">Tarkov Squad Companion</span>
-      </div>
+      />
 
-      {/* Window control buttons */}
-      <div className="flex items-center h-full">
-        {/* Minimize */}
-        <button
-          onClick={handleMinimize}
-          className="flex items-center justify-center w-12 h-full hover:bg-bg-hover transition-colors duration-200 group"
-          aria-label="Minimize"
-        >
-          <MinusIcon className="w-4 h-4 text-text-muted group-hover:text-brand-teal transition-colors" />
+      <div className="title-window-controls flex h-full shrink-0" role="group" aria-label="Window controls">
+        <button onClick={WindowMinimise} className="title-window-button group" aria-label="Minimize window">
+          <MinusIcon aria-hidden="true" className="h-4 w-4" />
         </button>
-
-        {/* Maximize/Restore */}
-        <button
-          onClick={handleMaximize}
-          className="flex items-center justify-center w-12 h-full hover:bg-bg-hover transition-colors duration-200 group"
-          aria-label="Maximize"
-        >
-          <Square2StackIcon className="w-4 h-4 text-text-muted group-hover:text-brand-teal transition-colors" />
+        <button onClick={WindowToggleMaximise} className="title-window-button group" aria-label="Maximize or restore window">
+          <Square2StackIcon aria-hidden="true" className="h-4 w-4" />
         </button>
-
-        {/* Close */}
-        <button
-          onClick={handleClose}
-          className="flex items-center justify-center w-12 h-full hover:bg-error/20 transition-colors duration-200 group"
-          aria-label="Close"
-        >
-          <XMarkIcon className="w-4 h-4 text-text-muted group-hover:text-error transition-colors" />
+        <button onClick={Quit} className="title-window-button title-window-close group" aria-label="Close application">
+          <XMarkIcon aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
-    </div>
+    </header>
   );
 };
 

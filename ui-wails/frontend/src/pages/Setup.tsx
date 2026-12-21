@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
   CheckCircleIcon,
-  ChevronRightIcon,
+  ExclamationCircleIcon,
   FolderIcon,
-  RocketLaunchIcon,
   MapIcon,
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
@@ -15,14 +15,14 @@ import {
   GetDefaultLogsDir,
   OpenMapWindow,
 } from '../../wailsjs/go/main/App';
-import { cn } from '../utils';
 import type { Config } from '../types';
-import { Button, Card } from '../components/ui';
+import { TitleBar } from '../components/TitleBar';
+import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
 
 const STEPS = [
-  { id: 1, title: 'Welcome', description: 'Get started' },
-  { id: 2, title: 'Setup', description: 'Configure & connect' },
-  { id: 3, title: 'Complete', description: 'Ready to go' },
+  { id: 1, title: 'Overview', description: 'Your squad workspace' },
+  { id: 2, title: 'Connect', description: 'Find local game files' },
+  { id: 3, title: 'Ready', description: 'Review setup' },
 ];
 
 export function Setup() {
@@ -31,11 +31,15 @@ export function Setup() {
   const [autoDetecting, setAutoDetecting] = useState(false);
   const [autoDetectDone, setAutoDetectDone] = useState(false);
   const [mapOpened, setMapOpened] = useState(false);
-  const navigate = useNavigate();
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    loadConfig();
+    void loadConfig();
   }, []);
+
+  useEffect(() => {
+    stepHeadingRef.current?.focus();
+  }, [currentStep, config]);
 
   const loadConfig = async () => {
     try {
@@ -69,7 +73,6 @@ export function Setup() {
 
   const handleOpenMap = async () => {
     if (!config) return;
-    // Save config first so the map gets the remote ID
     try {
       await SaveConfig(config as any);
       await OpenMapWindow();
@@ -84,239 +87,229 @@ export function Setup() {
     try {
       const final = { ...config, setupComplete: true, autoConnect: true };
       await SaveConfig(final as any);
-      // Full reload so App.tsx re-reads the config and sees setupComplete=true
       window.location.href = '/';
     } catch (err) {
       console.error('Failed to save config:', err);
     }
   };
 
-  const handleNext = () => {
-    if (currentStep < STEPS.length) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
   if (!config) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-text-secondary">Loading...</div>
+      <div className="flex h-full flex-col bg-shell-window">
+        <TitleBar />
+        <div className="flex flex-1 items-center justify-center px-6" role="status" aria-live="polite">
+          <p className="text-sm text-shell-muted">Loading setup configuration…</p>
+        </div>
       </div>
     );
   }
 
+  const step = STEPS[currentStep - 1];
+  const hasDirectories = Boolean(config.screenshotDir || config.logsDir);
+
   return (
-    <div className="flex flex-col h-full">
-      {/* Progress Bar */}
-      <div className="border-b border-border-color/30 bg-bg-card/50 backdrop-blur-md">
-        <div className="max-w-3xl mx-auto px-8 py-6">
-          <div className="flex items-center justify-between">
-            {STEPS.map((step, index) => (
-              <React.Fragment key={step.id}>
-                <div className="flex flex-col items-center">
-                  <div
-                    className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300',
-                      currentStep > step.id
-                        ? 'bg-brand-teal border-brand-teal text-bg-dark shadow-glow-green'
-                        : currentStep === step.id
-                        ? 'bg-brand-teal border-brand-teal text-white shadow-glow-md'
-                        : 'glass-card glass-card-static border-border-color text-text-muted'
-                    )}
-                  >
-                    {currentStep > step.id ? <CheckCircleIcon className="w-6 h-6" /> : step.id}
-                  </div>
-                  <div className="mt-2 text-center">
-                    <div className={cn('text-sm font-medium', currentStep >= step.id ? 'text-text-primary' : 'text-text-muted')}>
-                      {step.title}
-                    </div>
-                  </div>
-                </div>
-                {index < STEPS.length - 1 && (
-                  <div className={cn('flex-1 h-0.5 mx-4', currentStep > step.id ? 'bg-brand-teal' : 'bg-border-color')} />
-                )}
-              </React.Fragment>
-            ))}
+    <div className="flex h-full flex-col bg-shell-window text-shell-text">
+      <TitleBar onOpenMap={handleOpenMap} />
+
+      <header className="shrink-0 border-b border-shell-border bg-shell-rail">
+        <div className="mx-auto flex max-w-5xl items-center gap-5 px-5 py-3 sm:px-8">
+          <div className="flex min-w-0 shrink-0 items-center gap-2.5">
+            <img src={SquadCompanionLogo} alt="" aria-hidden="true" className="h-7 w-7" />
+            <span className="hidden text-xs font-semibold text-shell-text sm:block">Tarkov Squad Companion</span>
           </div>
+          <div className="min-w-0 flex-1" aria-label={`Setup step ${currentStep} of ${STEPS.length}: ${step.title}`}>
+            <ol className="flex items-center gap-2" aria-label="Setup progress">
+              {STEPS.map((item, index) => {
+                const complete = currentStep > item.id;
+                const active = currentStep === item.id;
+                return (
+                  <React.Fragment key={item.id}>
+                    <li className="flex min-w-0 items-center gap-2" aria-current={active ? 'step' : undefined}>
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${
+                          complete
+                            ? 'border-shell-focus bg-shell-focus text-shell-window'
+                            : active
+                              ? 'border-shell-focus text-shell-text'
+                              : 'border-shell-border text-shell-muted'
+                        }`}
+                      >
+                        {complete ? <CheckCircleIcon aria-hidden="true" className="h-4 w-4" /> : item.id}
+                      </span>
+                      <span className={`hidden truncate text-xs sm:block ${active ? 'font-semibold text-shell-text' : 'text-shell-muted'}`}>
+                        {item.title}
+                      </span>
+                    </li>
+                    {index < STEPS.length - 1 && (
+                      <li aria-hidden="true" className={`h-px min-w-3 flex-1 ${complete ? 'bg-shell-focus/70' : 'bg-shell-border'}`} />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </ol>
+          </div>
+          <span className="shrink-0 font-mono text-[11px] text-shell-muted">0{currentStep} / 0{STEPS.length}</span>
         </div>
-      </div>
+      </header>
 
-      {/* Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="max-w-3xl mx-auto px-8 py-12">
-
-          {/* Step 1: Welcome */}
+      <div className="setup-scroll-region min-h-0 flex-1 overflow-y-auto">
+        <main className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-5 py-7 sm:px-8 sm:py-9">
           {currentStep === 1 && (
-            <div className="text-center animate-fade-in-up">
-              <RocketLaunchIcon className="w-24 h-24 mx-auto mb-8 text-brand-teal" />
-              <h1 className="text-5xl font-bold brand-text mb-6">Welcome to Tarkov Squad Companion</h1>
-              <p className="text-xl text-text-secondary mb-10 max-w-lg mx-auto">
-                Real-time position tracking and interactive maps for Escape from Tarkov.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 text-left">
-                <Card className="p-6">
-                  <MapIcon className="w-8 h-8 text-brand-teal mb-3" />
-                  <h3 className="font-semibold text-text-primary mb-1">Interactive Map</h3>
-                  <p className="text-sm text-text-muted">Built-in tarkov.dev map with party markers overlay</p>
-                </Card>
-                <Card className="p-6">
-                  <ShieldCheckIcon className="w-8 h-8 text-brand-teal mb-3" />
-                  <h3 className="font-semibold text-text-primary mb-1">Position Tracking</h3>
-                  <p className="text-sm text-text-muted">Automatically syncs your position from screenshots</p>
-                </Card>
-                <Card className="p-6">
-                  <RocketLaunchIcon className="w-8 h-8 text-brand-teal mb-3" />
-                  <h3 className="font-semibold text-text-primary mb-1">Zero Setup Required</h3>
-                  <p className="text-sm text-text-muted">Remote ID is generated automatically, just configure directories</p>
-                </Card>
+            <section className="grid flex-1 content-center gap-8 md:grid-cols-[minmax(0,1.05fr)_minmax(250px,0.8fr)] md:gap-14">
+              <div className="max-w-xl">
+                <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Squad workspace · Setup</p>
+                <h1 ref={stepHeadingRef} tabIndex={-1} className="max-w-lg text-3xl font-semibold leading-tight tracking-tight text-shell-text outline-none sm:text-4xl">
+                  Coordinate the raid from one shared map.
+                </h1>
+                <p className="mt-4 max-w-lg text-sm leading-6 text-shell-muted sm:text-base">
+                  Keep your squad together, follow quest progress, and see where everyone is while you play.
+                </p>
+                <button type="button" onClick={() => setCurrentStep(2)} className="setup-primary-action mt-7">
+                  Set up your workspace <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
+                </button>
               </div>
 
-              <Button onClick={handleNext} size="lg" className="bg-brand-teal hover:bg-brand-teal/90 hover:shadow-glow-green px-12">
-                Get Started
-                <ChevronRightIcon className="w-5 h-5 ml-2" />
-              </Button>
-            </div>
-          )}
-
-          {/* Step 2: Setup (Directories + Map) */}
-          {currentStep === 2 && (
-            <div className="animate-fade-in-up">
-              <h2 className="text-3xl font-bold brand-text mb-2">Quick Setup</h2>
-              <p className="text-text-secondary mb-8">
-                We'll auto-detect your directories and connect to tarkov.dev.
-              </p>
-
-              {/* Remote ID - already generated */}
-              <Card className="mb-6 border-brand-teal/30 bg-brand-teal/5">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-brand-teal/20 flex items-center justify-center flex-shrink-0">
-                    <CheckCircleIcon className="w-6 h-6 text-brand-teal" />
+              <div className="self-center border-y border-shell-border">
+                <div className="flex gap-3 border-b border-shell-border py-4">
+                  <MapIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-shell-focus" />
+                  <div>
+                    <h2 className="text-sm font-semibold">A shared map for the squad</h2>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Bring party markers and map context into one live view.</p>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-text-primary">Remote ID Generated</h3>
-                    <p className="text-sm text-text-muted">Your connection ID is ready to use</p>
-                  </div>
-                  <span className="text-2xl font-bold text-brand-teal tracking-widest font-mono">{config.remoteId}</span>
                 </div>
-              </Card>
-
-              {/* Auto-detect directories */}
-              <Card className="mb-6">
-                <h3 className="text-lg font-semibold text-text-primary mb-4">Game Directories</h3>
-                <p className="text-sm text-text-muted mb-4">
-                  Click below to automatically find your Tarkov screenshot and log folders.
-                </p>
-
-                {!autoDetectDone ? (
-                  <Button
-                    onClick={handleAutoDetect}
-                    loading={autoDetecting}
-                    disabled={autoDetecting}
-                    variant="primary"
-                    icon={<FolderIcon className="w-5 h-5" />}
-                    size="lg"
-                    className="w-full"
-                  >
-                    {autoDetecting ? 'Detecting...' : 'Auto-Detect Directories'}
-                  </Button>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-bg-dark/50">
-                      <CheckCircleIcon className="w-5 h-5 text-brand-teal flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs text-text-muted">Screenshots</div>
-                        <div className="text-sm text-text-secondary truncate font-mono">
-                          {config.screenshotDir || 'Not found — set manually in Settings'}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 rounded-lg bg-bg-dark/50">
-                      <CheckCircleIcon className="w-5 h-5 text-brand-teal flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs text-text-muted">Logs</div>
-                        <div className="text-sm text-text-secondary truncate font-mono">
-                          {config.logsDir || 'Not found — set manually in Settings'}
-                        </div>
-                      </div>
-                    </div>
+                <div className="flex gap-3 border-b border-shell-border py-4">
+                  <ShieldCheckIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-shell-focus" />
+                  <div>
+                    <h2 className="text-sm font-semibold">Position tracking</h2>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Sync position from local Tarkov screenshots.</p>
                   </div>
-                )}
-              </Card>
-
-              {/* Open map to verify */}
-              <Card className="mb-8">
-                <h3 className="text-lg font-semibold text-text-primary mb-4">Verify Map Connection</h3>
-                <p className="text-sm text-text-muted mb-4">
-                  Open the interactive map to verify everything is working. Your Remote ID will connect automatically.
-                </p>
-                <Button
-                  onClick={handleOpenMap}
-                  variant="secondary"
-                  icon={<MapIcon className="w-5 h-5" />}
-                  size="lg"
-                  className="w-full"
-                >
-                  {mapOpened ? 'Map Opened — Check the Window' : 'Open Map'}
-                </Button>
-                {mapOpened && (
-                  <p className="text-sm text-brand-teal mt-3 text-center">
-                    Map window opened! You should see the interactive map with your Remote ID connected.
-                  </p>
-                )}
-              </Card>
-
-              <Button onClick={handleNext} size="lg" className="bg-brand-teal hover:bg-brand-teal/90 hover:shadow-glow-green w-full">
-                Continue
-                <ChevronRightIcon className="w-5 h-5 ml-2" />
-              </Button>
-            </div>
+                </div>
+                <div className="flex gap-3 py-4">
+                  <FolderIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-shell-focus" />
+                  <div>
+                    <h2 className="text-sm font-semibold">Quests and local activity</h2>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Keep quest providers, logs, and screenshots close at hand.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
           )}
 
-          {/* Step 3: Complete */}
-          {currentStep === 3 && (
-            <div className="text-center animate-fade-in-up">
-              <div className="w-24 h-24 bg-brand-teal rounded-full flex items-center justify-center mx-auto mb-8 shadow-glow-green">
-                <CheckCircleIcon className="w-14 h-14 text-bg-dark" />
+          {currentStep === 2 && (
+            <section className="flex flex-1 flex-col" aria-labelledby="connect-heading">
+              <div className="mb-7">
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Step 02 · Local connection</p>
+                <h1 ref={stepHeadingRef} id="connect-heading" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">Connect your session</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-shell-muted">Set the local folders used for position tracking. You can change them later in Settings.</p>
               </div>
-              <h2 className="text-4xl font-bold brand-text mb-4">You're All Set!</h2>
-              <p className="text-xl text-text-secondary mb-10">
-                Tarkov Squad Companion is configured and ready to track your position.
-              </p>
 
-              <Card className="text-left mb-10 max-w-md mx-auto">
-                <h3 className="text-lg font-semibold text-text-primary mb-4">Summary</h3>
-                <dl className="space-y-3">
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-text-muted">Remote ID</dt>
-                    <dd className="text-sm font-mono font-bold text-brand-teal">{config.remoteId}</dd>
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(230px,0.8fr)]">
+                <section className="border-y border-shell-border" aria-labelledby="folders-heading">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-shell-border py-3">
+                    <div>
+                      <h2 id="folders-heading" className="text-sm font-semibold">Game folders</h2>
+                      <p className="mt-1 text-xs text-shell-muted">Used to read screenshots and session logs locally.</p>
+                    </div>
+                    <button type="button" onClick={handleAutoDetect} disabled={autoDetecting} className="setup-secondary-action">
+                      <FolderIcon aria-hidden="true" className="h-4 w-4" />
+                      {autoDetecting ? 'Scanning…' : autoDetectDone ? 'Detect again' : 'Auto-detect'}
+                    </button>
                   </div>
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-text-muted">Screenshots</dt>
-                    <dd className="text-sm text-text-secondary">{config.screenshotDir ? 'Configured' : 'Not set'}</dd>
+                  <dl className="divide-y divide-shell-border">
+                    <div className="grid gap-1 py-3 sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-4">
+                      <dt className="text-xs font-medium text-shell-muted">Screenshots</dt>
+                      <dd className="break-all font-mono text-xs leading-5 text-shell-text">{config.screenshotDir || 'Not found — choose a folder later in Settings'}</dd>
+                    </div>
+                    <div className="grid gap-1 py-3 sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-4">
+                      <dt className="text-xs font-medium text-shell-muted">Logs</dt>
+                      <dd className="break-all font-mono text-xs leading-5 text-shell-text">{config.logsDir || 'Not found — choose a folder later in Settings'}</dd>
+                    </div>
+                  </dl>
+                  {autoDetectDone && !hasDirectories && (
+                    <p className="flex gap-2 border-t border-shell-border py-3 text-xs leading-5 text-shell-muted">
+                      <ExclamationCircleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-shell-focus" />
+                      No folders were detected. Setup can continue; add the paths later from Settings.
+                    </p>
+                  )}
+                  {autoDetectDone && hasDirectories && (
+                    <p role="status" className="flex items-center gap-2 border-t border-shell-border py-3 text-xs text-shell-muted">
+                      <CheckCircleIcon aria-hidden="true" className="h-4 w-4 text-shell-focus" /> Folder scan complete.
+                    </p>
+                  )}
+                </section>
+
+                <aside className="border-y border-shell-border" aria-label="Shared map connection">
+                  <div className="border-b border-shell-border py-3">
+                    <p className="text-xs font-medium text-shell-muted">Your Remote ID</p>
+                    <p className="mt-1 break-all font-mono text-lg font-semibold tracking-wider text-shell-text">{config.remoteId}</p>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Use this ID to connect your squad to the shared map.</p>
                   </div>
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-text-muted">Logs</dt>
-                    <dd className="text-sm text-text-secondary">{config.logsDir ? 'Configured' : 'Not set'}</dd>
+                  <div className="py-3">
+                    <button type="button" onClick={() => void handleOpenMap()} className="setup-secondary-action w-full justify-center">
+                      <MapIcon aria-hidden="true" className="h-4 w-4" /> Open shared map
+                    </button>
+                    {mapOpened && (
+                      <p role="status" className="mt-2 flex items-start gap-2 text-xs leading-5 text-shell-muted">
+                        <CheckCircleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-shell-focus" /> The map window opened with your Remote ID.
+                      </p>
+                    )}
                   </div>
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-text-muted">Auto-connect</dt>
-                    <dd className="text-sm text-text-secondary">Enabled</dd>
+                </aside>
+              </div>
+
+              <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-shell-border pt-5">
+                <button type="button" onClick={() => setCurrentStep(1)} className="setup-quiet-action">
+                  <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" /> Back
+                </button>
+                <button type="button" onClick={() => setCurrentStep(3)} className="setup-primary-action">
+                  Review setup <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </footer>
+            </section>
+          )}
+
+          {currentStep === 3 && (
+            <section className="flex flex-1 flex-col" aria-labelledby="ready-heading">
+              <div className="mb-7">
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Step 03 · Ready</p>
+                <h1 ref={stepHeadingRef} id="ready-heading" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">Your squad workspace is ready.</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-shell-muted">Your shared map and local tracking are ready to use. Review the setup before opening the dashboard.</p>
+              </div>
+
+              <div className="max-w-2xl border-y border-shell-border">
+                <dl className="divide-y divide-shell-border">
+                  <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-xs font-medium text-shell-muted">Shared map ID</dt>
+                    <dd className="break-all font-mono text-sm text-shell-text">{config.remoteId}</dd>
+                  </div>
+                  <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-xs font-medium text-shell-muted">Screenshots</dt>
+                    <dd className="text-sm text-shell-text">{config.screenshotDir ? 'Folder configured' : 'Can be configured later in Settings'}</dd>
+                  </div>
+                  <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-xs font-medium text-shell-muted">Session logs</dt>
+                    <dd className="text-sm text-shell-text">{config.logsDir ? 'Folder configured' : 'Can be configured later in Settings'}</dd>
+                  </div>
+                  <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
+                    <dt className="text-xs font-medium text-shell-muted">Auto-connect</dt>
+                    <dd className="text-sm text-shell-text">Enabled</dd>
                   </div>
                 </dl>
-              </Card>
+              </div>
 
-              <p className="text-text-muted text-sm mb-8">
-                You can change any of these settings later from the Settings page.
-              </p>
+              <p className="mt-4 max-w-2xl text-xs leading-5 text-shell-muted">You can update these paths and other preferences from Settings at any time.</p>
 
-              <Button onClick={handleFinish} size="lg" className="bg-brand-teal hover:bg-brand-teal/90 hover:shadow-glow-green px-12">
-                <CheckCircleIcon className="w-5 h-5 mr-2" />
-                Go to Dashboard
-              </Button>
-            </div>
+              <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-shell-border pt-5">
+                <button type="button" onClick={() => setCurrentStep(2)} className="setup-quiet-action">
+                  <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" /> Back
+                </button>
+                <button type="button" onClick={() => void handleFinish()} className="setup-primary-action">
+                  <CheckCircleIcon aria-hidden="true" className="h-4 w-4" /> Open dashboard
+                </button>
+              </footer>
+            </section>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );
