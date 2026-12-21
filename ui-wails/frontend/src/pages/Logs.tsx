@@ -147,7 +147,7 @@ export function Logs() {
       <div className="p-6 border-b border-border-color/30">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-4xl font-bold gradient-text mb-2">Logs</h1>
+            <h1 className="text-4xl font-bold brand-text mb-2">Logs</h1>
             <p className="text-text-secondary">Real-time application logs and events</p>
           </div>
           <div className="flex gap-3">

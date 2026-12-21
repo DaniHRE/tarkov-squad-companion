@@ -56,7 +56,7 @@ export function Layout() {
           <div className="flex items-center gap-3 h-16 px-6 border-b border-border-color/30">
             <img src={SquadCompanionLogo} alt="Tarkov Squad Companion" className="w-10 h-10 flex-shrink-0" />
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold gradient-text leading-tight">Tarkov Squad Companion</h1>
+              <h1 className="text-xl font-bold brand-text leading-tight">Tarkov Squad Companion</h1>
               <span className="text-xs text-text-muted leading-tight">Live squad map</span>
             </div>
           </div>

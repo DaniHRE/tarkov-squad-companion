@@ -95,14 +95,9 @@
         box-shadow: 0 0 20px rgba(19, 198, 178, 0.3);
     }
 
-    /* Gradient Text */
-    .gradient-text {
-        background: linear-gradient(135deg, var(--brand-teal), var(--accent-amber), var(--brand-teal));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        background-size: 200% auto;
-        animation: gradientShift 3s ease infinite;
+    /* Solid brand text keeps headings clear across sizes and displays. */
+    .brand-text {
+        color: var(--brand-teal-light);
     }
 
     /* Gradient Border */

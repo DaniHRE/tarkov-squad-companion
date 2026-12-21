@@ -149,7 +149,7 @@ export function Setup() {
           {currentStep === 1 && (
             <div className="text-center animate-fade-in-up">
               <RocketLaunchIcon className="w-24 h-24 mx-auto mb-8 text-brand-teal" />
-              <h1 className="text-5xl font-bold gradient-text mb-6">Welcome to Tarkov Squad Companion</h1>
+              <h1 className="text-5xl font-bold brand-text mb-6">Welcome to Tarkov Squad Companion</h1>
               <p className="text-xl text-text-secondary mb-10 max-w-lg mx-auto">
                 Real-time position tracking and interactive maps for Escape from Tarkov.
               </p>
@@ -182,7 +182,7 @@ export function Setup() {
           {/* Step 2: Setup (Directories + Map) */}
           {currentStep === 2 && (
             <div className="animate-fade-in-up">
-              <h2 className="text-3xl font-bold gradient-text mb-2">Quick Setup</h2>
+              <h2 className="text-3xl font-bold brand-text mb-2">Quick Setup</h2>
               <p className="text-text-secondary mb-8">
                 We'll auto-detect your directories and connect to tarkov.dev.
               </p>
@@ -279,7 +279,7 @@ export function Setup() {
               <div className="w-24 h-24 bg-brand-teal rounded-full flex items-center justify-center mx-auto mb-8 shadow-glow-green">
                 <CheckCircleIcon className="w-14 h-14 text-bg-dark" />
               </div>
-              <h2 className="text-4xl font-bold gradient-text mb-4">You're All Set!</h2>
+              <h2 className="text-4xl font-bold brand-text mb-4">You're All Set!</h2>
               <p className="text-xl text-text-secondary mb-10">
                 Tarkov Squad Companion is configured and ready to track your position.
               </p>

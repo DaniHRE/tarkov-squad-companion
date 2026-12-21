@@ -278,7 +278,7 @@ export function Dashboard() {
       {/* Header row: title + status + remote ID */}
       <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-4xl font-bold gradient-text mb-1">Dashboard</h1>
+          <h1 className="text-4xl font-bold brand-text mb-1">Dashboard</h1>
           <p className="text-text-secondary text-sm">Monitor your Tarkov Map Sync integration</p>
         </div>
         <div className="flex items-center gap-3">
@@ -533,7 +533,7 @@ export function Dashboard() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <UserIcon className="w-6 h-6 text-brand-teal mr-2" />
-              <h2 className="text-2xl font-bold gradient-text">Player Stats</h2>
+              <h2 className="text-2xl font-bold brand-text">Player Stats</h2>
             </div>
             {status?.questTracking?.configured && (
               <Button

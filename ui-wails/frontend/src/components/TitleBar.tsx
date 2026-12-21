@@ -26,7 +26,7 @@ export const TitleBar: React.FC = () => {
         data-wails-drag
       >
         <img src={SquadCompanionLogo} alt="Tarkov Squad Companion" className="w-6 h-6 flex-shrink-0" />
-        <span className="text-sm font-semibold gradient-text">Tarkov Squad Companion</span>
+        <span className="text-sm font-semibold brand-text">Tarkov Squad Companion</span>
       </div>
 
       {/* Window control buttons */}
