@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
+import { createParty, createPartyInvite, getPartySnapshot, joinParty, leaveParty, startPartySession, type SupabasePartySnapshot } from '../lib/party';
 import {
-  ConnectToPartyServer,
   DisconnectFromPartyServer,
-  CreateCentralParty,
   JoinCentralParty,
-  LeaveCentralParty,
   GetCentralPartyStatus,
-  GetCentralPartyMembers,
   GetFriends,
   AddFriend,
   RemoveFriend,
@@ -33,7 +30,6 @@ import {
   ClipboardDocumentIcon,
   CheckIcon,
   XMarkIcon,
-  SignalIcon,
   MapPinIcon,
   UserPlusIcon,
   UserMinusIcon,
@@ -81,18 +77,35 @@ export default function PartyCentral() {
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
+  const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
+  const [partyInviteCode, setPartyInviteCode] = useState('');
 
   const refreshStatus = useCallback(async () => {
+    if (!authClient || !authUser) return;
     try {
-      const partyStatus = await GetCentralPartyStatus();
-      setStatus(partyStatus as CentralPartyStatus);
+      const [snapshot, legacyStatus] = await Promise.all([
+        getPartySnapshot(authClient),
+        GetCentralPartyStatus().catch(() => ({ registered: false } as CentralPartyStatus)),
+      ]);
+      setPartySnapshot(snapshot);
+      setMembers(snapshot.members.map((member) => ({
+        clientId: member.userId,
+        displayName: member.displayName,
+        currentMap: undefined,
+        isHost: member.role === 'leader',
+      })));
+      setStatus({
+        connected: true,
+        registered: Boolean(legacyStatus.registered),
+        inParty: Boolean(snapshot.partyId),
+        partyCode: partyInviteCode,
+        isHost: snapshot.isLeader,
+        memberCount: snapshot.members.length,
+        serverUrl: 'Supabase',
+        clientId: authUser.id,
+      });
 
-      if (partyStatus.inParty) {
-        const partyMembers = await GetCentralPartyMembers();
-        setMembers(partyMembers as PartyMemberInfo[]);
-      }
-
-      if (partyStatus.registered) {
+      if (legacyStatus.registered) {
         const friendsList = await GetFriends();
         if (friendsList) {
           setFriends(friendsList as Friend[]);
@@ -116,7 +129,7 @@ export default function PartyCentral() {
     } catch (err) {
       console.error('Failed to refresh status:', err);
     }
-  }, []);
+  }, [authClient, authUser, partyInviteCode]);
 
   // Load display name from config
   useEffect(() => {
@@ -139,13 +152,18 @@ export default function PartyCentral() {
       const client = getSupabaseClient();
       setAuthClient(client);
       const { data } = client.auth.onAuthStateChange((_event, session) => {
-        if (active) setAuthUser(session?.user ?? null);
+        if (active) {
+          const user = session?.user ?? null;
+          setAuthUser(user);
+          setStatus((previous) => ({ ...previous, connected: Boolean(user) }));
+        }
       });
       unsubscribe = () => data.subscription.unsubscribe();
       void client.auth.getSession().then(({ data: sessionData, error: sessionError }) => {
         if (!active) return;
         if (sessionError) setAuthError(sessionError.message);
         setAuthUser(sessionData.session?.user ?? null);
+        setStatus((previous) => ({ ...previous, connected: Boolean(sessionData.session?.user) }));
         setAuthReady(true);
       }).catch(() => {
         if (!active) return;
@@ -260,19 +278,6 @@ export default function PartyCentral() {
     };
   }, [refreshStatus]);
 
-  const handleConnect = async () => {
-    setIsLoading(true);
-    setError('');
-    try {
-      // Pass display name directly — Go side saves it to config
-      await ConnectToPartyServer(displayName.trim() || generateDisplayName());
-    } catch (err: any) {
-      setError(err.message || 'Failed to connect');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleAuthSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!authClient) return;
@@ -309,7 +314,7 @@ export default function PartyCentral() {
     setIsLoading(true);
     setAuthError('');
     try {
-      if (status.connected) await DisconnectFromPartyServer();
+      if (status.registered) await DisconnectFromPartyServer();
       const { error: signOutError } = await authClient.auth.signOut();
       if (signOutError) throw signOutError;
     } catch (err) {
@@ -319,30 +324,24 @@ export default function PartyCentral() {
     }
   };
 
-  const handleDisconnect = async () => {
-    setIsLoading(true);
-    try {
-      await DisconnectFromPartyServer();
-    } catch (err: any) {
-      setError(err.message || 'Failed to disconnect');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const handleCreateParty = async () => {
+    if (!authClient) return;
     setIsLoading(true);
     setError('');
     try {
-      await CreateCentralParty();
+      const created = await createParty(authClient, displayName.trim() || generateDisplayName());
+      setPartyInviteCode(created.inviteCode);
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to create party');
+      await refreshStatus();
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleJoinParty = async () => {
+    if (!authClient) return;
     if (!joinCode.trim()) {
       setError('Please enter a party code');
       return;
@@ -350,8 +349,10 @@ export default function PartyCentral() {
     setIsLoading(true);
     setError('');
     try {
-      await JoinCentralParty(joinCode.trim().toUpperCase());
+      await joinParty(authClient, joinCode, displayName.trim() || generateDisplayName());
+      setPartyInviteCode('');
       setJoinCode('');
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to join party');
     } finally {
@@ -360,11 +361,31 @@ export default function PartyCentral() {
   };
 
   const handleLeaveParty = async () => {
+    if (!authClient) return;
     setIsLoading(true);
     try {
-      await LeaveCentralParty();
+      await leaveParty(authClient);
+      setPartyInviteCode('');
+      await refreshStatus();
     } catch (err: any) {
       setError(err.message || 'Failed to leave party');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreateInvite = async () => {
+    if (!authClient || !partySnapshot?.partyId || !partySnapshot.isLeader) return;
+    setIsLoading(true);
+    setError('');
+    try {
+      setPartyInviteCode(await createPartyInvite(authClient, partySnapshot.partyId));
+      if (!partySnapshot.sessionId) {
+        await startPartySession(authClient, partySnapshot.partyId);
+      }
+      await refreshStatus();
+    } catch (err: any) {
+      setError(err.message || 'Failed to create party invite');
     } finally {
       setIsLoading(false);
     }
@@ -528,68 +549,6 @@ export default function PartyCentral() {
     );
   }
 
-  // Not connected to the current party transport yet.
-  if (!status.connected) {
-    return (
-      <div className="min-h-full p-8 animate-fade-in-up">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold gradient-text mb-2">Party</h1>
-          <p className="text-text-secondary">Squad up with friends and share positions in real-time</p>
-        </div>
-
-        <div className="max-w-lg">
-          <div className="flex items-center justify-between text-sm text-text-secondary mb-3 px-1">
-            <span>Signed in as {authUser.email}</span>
-            <button type="button" onClick={handleSignOut} disabled={isLoading} className="text-primary-purple hover:underline disabled:opacity-50">Sign out</button>
-          </div>
-          <Card className="p-8">
-            <div className="text-center mb-8">
-              <div className="w-16 h-16 rounded-full bg-primary-purple/20 flex items-center justify-center mx-auto mb-4">
-                <SignalIcon className="h-8 w-8 text-primary-purple" />
-              </div>
-              <h2 className="text-xl font-bold text-text-primary mb-2">Connect to Party</h2>
-              <p className="text-text-secondary text-sm">
-                Set your display name and connect to create or join parties.
-              </p>
-            </div>
-
-            <div className="space-y-4 mb-6">
-              <div>
-                <label className="block text-sm font-medium text-text-secondary mb-2">Display Name</label>
-                <input
-                  type="text"
-                  value={displayName}
-                  maxLength={16}
-                  onChange={(e) => setDisplayName(e.target.value.slice(0, 16))}
-                  placeholder="Enter your name"
-                  className="glass-input w-full px-4 py-3 text-lg"
-                />
-                <p className="text-xs text-text-muted mt-1">This is how other players will see you ({displayName.length}/16)</p>
-              </div>
-            </div>
-
-            {authError && <div role="alert" className="bg-red-900/30 border border-red-700 rounded p-3 mb-4"><p className="text-red-300 text-sm">{authError}</p></div>}
-            {error && (
-              <div className="bg-red-900/30 border border-red-700 rounded p-3 mb-4">
-                <p className="text-red-400 text-sm">{error}</p>
-              </div>
-            )}
-
-            <Button
-              onClick={handleConnect}
-              disabled={isLoading || !displayName.trim()}
-              loading={isLoading}
-              className="w-full bg-neon-green hover:bg-neon-green/90 hover:shadow-glow-green"
-              size="lg"
-            >
-              {isLoading ? 'Connecting...' : 'Connect to Party'}
-            </Button>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -607,12 +566,9 @@ export default function PartyCentral() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
             </span>
-            <span className="text-green-400">Connected</span>
+            <span className="text-green-400">Account connected</span>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={handleDisconnect}>
-            Disconnect
-          </Button>
         </div>
       </div>
 
@@ -690,6 +646,16 @@ export default function PartyCentral() {
                   <p className="text-text-secondary text-sm mb-4">
                     Create a new party and share the code with your squad.
                   </p>
+                  <label className="block text-sm font-medium text-text-secondary mb-4">
+                    Display name
+                    <input
+                      type="text"
+                      value={displayName}
+                      maxLength={24}
+                      onChange={(event) => setDisplayName(event.target.value.slice(0, 24))}
+                      className="glass-input w-full px-3 py-2 mt-2 text-text-primary"
+                    />
+                  </label>
                   <Button onClick={handleCreateParty} disabled={isLoading} className="w-full">
                     <PlusIcon className="h-5 w-5 mr-2" />
                     {isLoading ? 'Creating...' : 'Create Party'}
@@ -707,7 +673,8 @@ export default function PartyCentral() {
                       type="text"
                       value={joinCode}
                       onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                      placeholder="ALPHA-1234"
+                      maxLength={64}
+                      placeholder="64-character invite code"
                       className="flex-1 glass-input px-3 py-2 text-white placeholder-text-muted"
                     />
                     <Button onClick={handleJoinParty} disabled={isLoading || !joinCode.trim()}>
@@ -730,28 +697,25 @@ export default function PartyCentral() {
                     </span>
                   </div>
 
-                  {/* Party Code */}
-                  <div className="glass-panel p-4 mb-4">
-                    <div className="text-text-secondary text-sm mb-1">Party Code</div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-2xl font-mono font-bold tracking-wider text-primary-purple">
-                        {status.partyCode}
-                      </span>
-                      <Button size="sm" variant="secondary" onClick={handleCopyCode} title="Copy party code">
-                        {copied ? (
-                          <>
-                            <CheckIcon className="h-4 w-4 text-neon-green" />
-                            Copied!
-                          </>
-                        ) : (
-                          <>
-                            <ClipboardDocumentIcon className="h-4 w-4" />
-                            Copy
-                          </>
-                        )}
-                      </Button>
+                  {status.partyCode ? (
+                    <div className="glass-panel p-4 mb-4">
+                      <div className="text-text-secondary text-sm mb-1">One-use invite code</div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="min-w-0 break-all text-sm font-mono font-bold text-primary-purple">
+                          {status.partyCode}
+                        </span>
+                        <Button size="sm" variant="secondary" onClick={handleCopyCode} title="Copy party invite code">
+                          {copied ? <><CheckIcon className="h-4 w-4 text-neon-green" />Copied!</> : <><ClipboardDocumentIcon className="h-4 w-4" />Copy</>}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  ) : partySnapshot?.isLeader ? (
+                    <Button size="sm" variant="secondary" onClick={handleCreateInvite} disabled={isLoading} className="w-full mb-4">
+                      Create invite code
+                    </Button>
+                  ) : (
+                    <p className="text-sm text-text-secondary mb-4">Ask the party leader for a fresh invite code.</p>
+                  )}
 
                   <Button variant="danger" onClick={handleLeaveParty} disabled={isLoading} className="w-full">
                     {isLoading ? 'Leaving...' : 'Leave Party'}
@@ -841,7 +805,14 @@ export default function PartyCentral() {
         </div>
       )}
 
-      {activeTab === 'friends' && (
+      {activeTab === 'friends' && !status.registered && (
+        <Card>
+          <h2 className="text-lg font-semibold mb-2">Friends</h2>
+          <p className="text-sm text-text-secondary">Friend requests, presence and targeted invites are being migrated to Supabase. The party invite code is available from the Party tab.</p>
+        </Card>
+      )}
+
+      {activeTab === 'friends' && status.registered && (
         <div className="space-y-6">
           {/* Incoming Friend Requests */}
           {incomingFriendRequests.length > 0 && (

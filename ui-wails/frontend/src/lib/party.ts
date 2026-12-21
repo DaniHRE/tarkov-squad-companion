@@ -114,6 +114,13 @@ export async function createPartyInvite(client: SupabaseClient, partyId: string)
   return data;
 }
 
+export async function startPartySession(client: SupabaseClient, partyId: string): Promise<string> {
+  const { data, error } = await client.rpc('start_party_session', { p_party_id: partyId });
+  unwrap(data, error);
+  if (!data) throw new Error('Supabase did not return a party session.');
+  return data;
+}
+
 export async function joinParty(client: SupabaseClient, inviteCode: string, nickname: string, color = '#a3e635') {
   const token = inviteCode.trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('Enter the 64-character party invite code.');

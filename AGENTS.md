@@ -44,8 +44,8 @@ Manter o comportamento útil do aplicativo anterior. Antes de alterar uma funcio
 ## Sequência atual
 
 1. Documentar baseline importado, inventário hosted e equivalência por funcionalidade.
-2. Concluídos cliente Supabase Auth no renderer, armazenamento DPAPI via três bindings Wails estreitos e UI de login/cadastro/restauração/saída. A UI ainda passa ao transporte Go legado depois do login; não chamar isso de migração de party concluída.
-3. Client service Supabase em `ui-wails/frontend/src/lib/party.ts` implementa create/invite/redeem/leave e snapshot com RPCs/RLS; integrar essas operações à UI, substituir o estado/roster Go e validar o limite/códigos sem usar party IDs como autoridade.
+2. Concluídos cliente Supabase Auth no renderer, armazenamento DPAPI via três bindings Wails estreitos e UI de login/cadastro/restauração/saída. Create/join/leave e roster já usam Supabase; Realtime, posições e social ainda estão pendentes.
+3. Party UI agora usa serviço Supabase em `ui-wails/frontend/src/lib/party.ts` para create/invite/redeem/leave e roster via RPC/RLS. Validar integração contra identidade autorizada quando disponível; ainda faltam interação Realtime, presença e todos os fluxos de amigos.
 4. Migrar posição atual, Presence de amigos, convites direcionados e Realtime autorizado; comprovar expiração/reconexão.
 5. Migrar preferências e progresso de quests que sejam dados de conta, preservando caminhos e estado de máquina local.
 6. Desligar/deprecar party-server só quando a paridade e os gates hosted forem comprovados.
