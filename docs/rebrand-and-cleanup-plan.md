@@ -37,6 +37,7 @@
 - GitHub Actions CI now runs frontend `npm ci`, `npm test`, and `npm run build` on Node.js 22 alongside the existing Go checks. The same 51 tests and production build passed locally; hosted runner execution awaits the next CI event.
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
+- Final code cleanup revalidation: `npm test` (51 passing), `npm run build`, `go test ./...`, `go vet ./...`, and `wails build -platform windows/amd64` all passed. Wails regenerated a line-ending-only change in the generated bindings; it was discarded after confirming no binding content changed.
 - Impeccable review: replaced decorative gradient headings with solid teal text and brightened compact-map helper text. Website findings no longer apply because the Astro site was removed. No findings were suppressed.
 - Hosted Auth/RLS/Realtime A/B checks were not run because no authorized test identities were available.
 - Commits include `7c14874` (party retirement), `6c85228` (rebrand), `e55d858` (brand text contrast), `e0d5eff` (release quote accent), `179bdfa` (unused Panel removal), and `9a272d7` (shared map resolver). Branch consolidation left only `main`, synchronized with `origin/main`.
