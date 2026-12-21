@@ -11,8 +11,8 @@ export type { BadgeProps } from './Badge';
 export { StatusIndicator } from './StatusIndicator';
 export type { StatusIndicatorProps } from './StatusIndicator';
 
-export { Input, Textarea } from './Input';
-export type { InputProps, TextareaProps } from './Input';
+export { Input } from './Input';
+export type { InputProps } from './Input';
 
 export { ParticleBackground } from './ParticleBackground';
 export type { ParticleBackgroundProps } from './ParticleBackground';
