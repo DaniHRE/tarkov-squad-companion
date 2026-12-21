@@ -34,7 +34,7 @@
 ## Completed local evidence
 
 - `npm test`: 51 passing; `npm run build`: passed.
-- GitHub Actions CI runs frontend `npm ci`, installs Playwright Chromium with Linux dependencies, then runs `npm test` and `npm run build` on Node.js 22 alongside the existing Go checks. The initial hosted run exposed the missing browser install (26 browser-backed tests failed to launch); the workflow fix is committed separately and awaits its hosted rerun.
+- GitHub Actions CI runs frontend `npm ci`, installs Playwright Chromium with Linux dependencies, then runs `npm test` and `npm run build` on Node.js 22 alongside the existing Go checks. The initial hosted run exposed the missing browser install (26 browser-backed tests failed to launch); after the workflow fix, [run 42 passed both frontend and Go jobs](https://github.com/DaniHRE/tarkov-squad-companion/actions/runs/50720599024).
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
 - Final code cleanup revalidation: `npm test` (51 passing), `npm run build`, `go test ./...`, `go vet ./...`, and `wails build -platform windows/amd64` all passed. Wails regenerated a line-ending-only change in the generated bindings; it was discarded after confirming no binding content changed.
