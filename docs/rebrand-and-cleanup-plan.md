@@ -34,6 +34,7 @@
 ## Completed local evidence
 
 - `npm test`: 51 passing; `npm run build`: passed.
+- GitHub Actions CI now runs frontend `npm ci`, `npm test`, and `npm run build` on Node.js 22 alongside the existing Go checks. The same 51 tests and production build passed locally; hosted runner execution awaits the next CI event.
 - `go test ./...`: passed after updating the updater fixture to the new canonical repository path; `go vet ./...`: passed.
 - `wails build -platform windows/amd64`: passed and produced `ui-wails/build/bin/TarkovSquadCompanion.exe`.
 - Impeccable review: replaced decorative gradient headings with solid teal text and brightened compact-map helper text. Website findings no longer apply because the Astro site was removed. No findings were suppressed.
