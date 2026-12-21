@@ -2,6 +2,8 @@ import { createClient, type SupportedStorage } from '@supabase/supabase-js';
 import { ClearSupabaseSession, LoadSupabaseSession, SaveSupabaseSession } from '../../wailsjs/go/main/App';
 
 const defaultProjectUrl = 'https://vsxqrdmtnzimxnmrnsxk.supabase.co';
+// Supabase publishable keys are designed for public client use and rely on RLS.
+const defaultPublishableKey = 'sb_publishable_XUqnnxgo7HTqZaNVEd7Znw_M8tWnnow';
 
 const secureWailsStorage: SupportedStorage = {
   async getItem(key) {
@@ -25,10 +27,7 @@ export function getSupabaseClient() {
   if (client) return client;
 
   const url = import.meta.env.VITE_SUPABASE_URL?.trim() || defaultProjectUrl;
-  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-  if (!key) {
-    throw new Error('Supabase is not configured. Set VITE_SUPABASE_PUBLISHABLE_KEY and rebuild the frontend.');
-  }
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || defaultPublishableKey;
   if (!key.startsWith('sb_publishable_')) {
     throw new Error('Only a Supabase publishable key is accepted by this client.');
   }
