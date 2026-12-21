@@ -1,7 +1,7 @@
 {
   "version": "3.4.1",
   "description": "Free, open-source live map tracker for Escape from Tarkov synced to tarkov.dev.",
-  "homepage": "https://tarkov.nexus",
+  "homepage": "https://github.com/ObsidianNetwork/Tarkov-Nexus",
   "license": "MIT",
   "architecture": {
     "64bit": {

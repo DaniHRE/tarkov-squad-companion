@@ -6,14 +6,13 @@
 
 **See your position on [tarkov.dev](https://tarkov.dev) maps in real time.**
 
-[![Website](https://img.shields.io/badge/website-tarkov.nexus-5865F2?style=flat-square)](https://tarkov.nexus)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/RfsVFVCS5j)
 [![Latest Release](https://img.shields.io/github/v/release/ObsidianNetwork/Tarkov-Nexus?style=flat-square)](https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ObsidianNetwork/Tarkov-Nexus/total?style=flat-square)](https://github.com/ObsidianNetwork/Tarkov-Nexus/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00D4AA?style=flat-square)](LICENSE)
 [![Built with Wails](https://img.shields.io/badge/built%20with-Wails-DF0000?style=flat-square)](https://wails.io)
 
-[Download](https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest) · [Website](https://tarkov.nexus) · [Safety FAQ](https://tarkov.nexus/is-it-safe) · [Compare Tools](https://tarkov.nexus/compare) · [Discord](https://discord.gg/RfsVFVCS5j) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/ObsidianNetwork/Tarkov-Nexus/issues)
+[Download](https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-nexus-compares) · [Discord](https://discord.gg/RfsVFVCS5j) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/ObsidianNetwork/Tarkov-Nexus/issues)
 
 </div>
 
@@ -30,15 +29,14 @@ modification.
 > **Note:** Tarkov Nexus is an independent live map tracker and is **not affiliated with Nexus Mods** or single-player Tarkov mod repositories.
 
 <div align="center">
-  <img src="website/public/screens/dashboard.png" alt="Tarkov Nexus desktop dashboard" width="48%" />
-  <img src="website/public/screens/party.png" alt="Tarkov Nexus squad party view" width="48%" />
+  <img src="docs/screenshots/dashboard.png" alt="Tarkov Nexus desktop dashboard" width="48%" />
+  <img src="docs/screenshots/party.png" alt="Tarkov Nexus squad party view" width="48%" />
   <br />
-  <img src="website/public/screens/overlay-circle.png" alt="Tarkov Nexus compact circular map window" width="42%" />
+  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Nexus compact circular map window" width="42%" />
 </div>
 
 This repository contains the sanitized public source snapshot for the desktop
-application, the party service, the landing page at
-[tarkov.nexus](https://tarkov.nexus), and the release binaries users download.
+application, party service, and the release binaries users download.
 
 Development happens in a separate private repository. Public source is published
 here as reviewed snapshot commits so private Git history and private development
@@ -66,15 +64,11 @@ material never become part of this repository's ancestry.
 | **Compact Frameless Window** | Circle & Square | No | No | Desktop window | No |
 | **No Memory Injection** | Screenshot + logs only | Yes | Yes | Yes | Yes |
 
-See the full breakdown at [tarkov.nexus/compare](https://tarkov.nexus/compare).
-
 ## Safety, Privacy & Anti-Cheat FAQ
 
 - **Does it inject into Escape from Tarkov or read memory?** No. Tarkov Nexus never attaches to the game process, reads RAM, hooks rendering APIs, or modifies game files. It watches your local EFT screenshot folder and parses coordinates from screenshot filenames alongside local game logs for map detection.
 - **Do my screenshots or logs leave my PC?** No. Only parsed map coordinates are sent to your `tarkov.dev` session (and to your party room if you join a squad party).
 - **Can I verify the binaries?** Yes — inspect the Go/Wails source in this repo and verify every release zip against its published `.sha256` file.
-
-Read the full breakdown at [tarkov.nexus/is-it-safe](https://tarkov.nexus/is-it-safe).
 
 ## How It Works
 
@@ -122,45 +116,15 @@ public-safe change fragments before a release is tagged.
 ├── internal/              # Go application packages
 ├── ui-wails/              # Wails desktop application and frontend
 ├── party-server/          # Party/squad service
-├── website/               # Astro landing page deployed to GitHub Pages
+├── docs/screenshots/      # Product screenshots used in this README
 ├── Branding/              # Public brand assets
 ├── CHANGELOG.md           # Public release history
-└── .github/workflows/     # Public-repository CI/Pages workflows
+└── .github/workflows/     # Public-repository CI workflows
 ```
 
 The source tree is published from the private development repository through an
 allowlisted, secret-scanned snapshot process. Files and workflows owned by this
 public repository are maintained here rather than copied from private CI.
-
-## Developing the Website
-
-The landing page is an [Astro](https://astro.build) static site under `website/`.
-
-### Prerequisites
-
-- Node.js 22 or newer
-- npm
-
-### Local Development
-
-```bash
-cd website
-npm install
-npm run dev
-```
-
-For a production build:
-
-```bash
-npm run build
-npm run preview
-```
-
-### Deployment
-
-The website is built and deployed to GitHub Pages by the workflow in
-`.github/workflows/deploy.yml`. Public GitHub workflows are intentionally owned
-by this repository and are not synchronized from the private development repo.
 
 ## Contributing
 

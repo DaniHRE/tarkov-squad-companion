@@ -1,6 +1,6 @@
 # Tarkov Nexus — External Growth & Launch Kit
 
-Ready-to-paste copy and assets for promoting **Tarkov Nexus** (`https://tarkov.nexus`, `https://github.com/ObsidianNetwork/Tarkov-Nexus`, Discord `https://discord.gg/RfsVFVCS5j`) across channels where our external audit found zero coverage today.
+Ready-to-paste copy and assets for promoting **Tarkov Nexus** (`https://github.com/ObsidianNetwork/Tarkov-Nexus`, Discord `https://discord.gg/RfsVFVCS5j`) across channels where our external audit found zero coverage today.
 
 > **Important brand rule:** Always pair **Tarkov Nexus** with **"Live Map Tracker"** (or **"tarkov.dev Companion"**) and include a brief *"Not affiliated with Nexus Mods"* note where helpful, since players frequently confuse "Nexus" with Nexus Mods.
 
@@ -17,10 +17,8 @@ Ready-to-paste copy and assets for promoting **Tarkov Nexus** (`https://tarkov.n
 Tarkov Nexus is a free, open-source live map tracker for Escape from Tarkov (PvP & PvE). Press PrintScreen in raid to see your real-time position on tarkov.dev maps, share live pins with your squad, and view a compact frameless map window.
 
 Download & Links:
-- Website: https://tarkov.nexus
-- Safety & Anti-Cheat Breakdown: https://tarkov.nexus/is-it-safe
-- Squad Map Sharing: https://tarkov.nexus/squad-map
-- Compare Map Trackers: https://tarkov.nexus/compare
+- Download: https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest
+- Safety & Anti-Cheat Breakdown: https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/main/README.md#safety-privacy--anti-cheat-faq
 - GitHub (MIT Open Source): https://github.com/ObsidianNetwork/Tarkov-Nexus
 - Discord Community: https://discord.gg/RfsVFVCS5j
 
@@ -49,14 +47,14 @@ Chapters:
   > *"You can keep tarkov.dev on a second monitor or pin the compact circle or square map window on screen, with optional TarkovTracker quest sync."*
 - **0:48–1:05 (Squad Party System):** Show the Party screen with two teammate pins moving on the same map.
   > *"Best part for duos and squads: party sharing is built in and completely free. Share a party code and everyone sees each other's live pins without constant 'is that you by Dorms?' callouts."*
-- **1:05–1:20 (CTA):** Show `tarkov.nexus` download section and GitHub MIT repo.
-  > *"Everything is MIT open source on GitHub with zero paywalls. Grab it at tarkov.nexus — links and the full safety breakdown are in the description."*
+- **1:05–1:20 (CTA):** Show the GitHub Releases page and MIT repo.
+  > *"Everything is MIT open source on GitHub with zero paywalls. Grab the latest build from GitHub Releases — source and safety notes are in the README."*
 
 ### 30s YouTube Shorts / TikTok Script (Vertical 9:16)
 > **0:00–0:04:** *"Free open-source Escape from Tarkov live map tracker — zero subscriptions."* (Show PrintScreen -> pin snap on map.)
 > **0:04–0:14:** *"When you press PrintScreen in Tarkov, the game puts your coordinates in the filename. Tarkov Nexus reads that locally to plot you on tarkov.dev — no memory reading, no injection."*
 > **0:14–0:24:** *"Auto-detects your map, includes free squad position sharing, and has a compact circle overlay."*
-> **0:24–0:30:** *"100% free and MIT open source at tarkov.nexus."*
+> **0:24–0:30:** *"100% free and MIT open source on GitHub."*
 
 ---
 
@@ -71,9 +69,9 @@ Chapters:
 If you're learning spawns, extracts, or playing with a squad, tabbing out to guess where you are on a static map gets old fast. [b]Tarkov Nexus[/b] is a free, MIT open-source Windows companion app that plots your live raid position onto [url=https://tarkov.dev]tarkov.dev[/url] interactive maps.
 
 [list]
-[*] [b]Website & Download:[/b] [url=https://tarkov.nexus]tarkov.nexus[/url]
+[*] [b]Download:[/b] [url=https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest]GitHub Releases[/url]
 [*] [b]Source Code (MIT):[/b] [url=https://github.com/ObsidianNetwork/Tarkov-Nexus]github.com/ObsidianNetwork/Tarkov-Nexus[/url]
-[*] [b]Safety & Anti-Cheat Breakdown:[/b] [url=https://tarkov.nexus/is-it-safe]tarkov.nexus/is-it-safe[/url]
+[*] [b]Safety & Anti-Cheat Breakdown:[/b] [url=https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/main/README.md#safety-privacy--anti-cheat-faq]README safety FAQ[/url]
 [*] [b]Discord Community:[/b] [url=https://discord.gg/RfsVFVCS5j]discord.gg/RfsVFVCS5j[/url]
 [/list]
 
@@ -88,7 +86,7 @@ Whenever you press [b]PrintScreen[/b] in Escape from Tarkov, the game itself wri
 [h1]Key Features[/h1]
 [list]
 [*] [b]100% Free & Open Source:[/b] No subscriptions or paywalled features.
-[*] [b]Free Squad Party Sharing:[/b] Create a party room code so your duo or squad sees each other's latest pins on one map ([url=https://tarkov.nexus/squad-map]tarkov.nexus/squad-map[/url]).
+[*] [b]Free Squad Party Sharing:[/b] Create a party room code so your duo or squad sees each other's latest pins on one map.
 [*] [b]Compact Map Window:[/b] Optional frameless circle or square map window if you don't have a second monitor.
 [*] [b]Quest Tracking:[/b] Optional [url=https://tarkovtracker.org]TarkovTracker[/url] integration to show active quest objectives.
 [*] [b]PvP & PvE Support:[/b] Works across Customs, Woods, Shoreline, Reserve, Lighthouse, Streets, Interchange, Factory, The Lab, and Ground Zero.
@@ -96,7 +94,7 @@ Whenever you press [b]PrintScreen[/b] in Escape from Tarkov, the game itself wri
 
 [h1]Quick 3-Step Setup[/h1]
 [olist]
-[*] Download the latest Windows x64 zip from [url=https://tarkov.nexus/#download]tarkov.nexus[/url] (or [url=https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest]GitHub Releases[/url]) and extract [b]TarkovNexus.exe[/b].
+[*] Download the latest Windows x64 zip from [url=https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest]GitHub Releases[/url] and extract [b]TarkovNexus.exe[/b].
 [*] Run the setup wizard to confirm your EFT screenshots/logs folders and connect your tarkov.dev Remote ID (or use the built-in compact map window).
 [*] Load into a raid and press [b]PrintScreen[/b] whenever you want to update your marker.
 [/olist]
@@ -133,7 +131,7 @@ Hey everyone — I'm one of the two devs behind **Tarkov Nexus**, a free, MIT op
 - Full Go/Wails source is on GitHub with SHA-256 checksums on every release.
 
 Links:
-- Website & safety breakdown: https://tarkov.nexus/is-it-safe
+- Safety breakdown: https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/main/README.md#safety-privacy--anti-cheat-faq
 - GitHub (MIT): https://github.com/ObsidianNetwork/Tarkov-Nexus
 
 Happy to answer any technical questions or feedback from PvE players!
@@ -151,7 +149,7 @@ Sharing a project my friend (`ImStillBlue`) and I (`Jordanmuss99`) built for Tar
 - **No memory reading or injection** — reads only the local screenshot filenames and logs EFT already writes to disk
 - **Screenshots stay on your PC**
 
-Website & feature comparison: https://tarkov.nexus/compare
+Feature comparison: https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/main/README.md#how-tarkov-nexus-compares
 Source & releases: https://github.com/ObsidianNetwork/Tarkov-Nexus
 
 Would love feedback on what maps, overlays, or quest features would help your raids most.
@@ -165,8 +163,8 @@ If you're grouping up with new teammates on Discord and getting tired of *"wait,
 
 Everyone in your group runs the lightweight Windows app, joins the same party code, and presses `PrintScreen` whenever they want to ping their exact position onto the shared `tarkov.dev` map (auto-switches maps from local EFT logs, no memory reading or injection).
 
-- Free squad rooms & compact circle/square map window: https://tarkov.nexus/squad-map
-- Safety & privacy breakdown: https://tarkov.nexus/is-it-safe
+- Free squad rooms & compact circle/square map window: described in the GitHub README
+- Safety & privacy breakdown: https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/main/README.md#safety-privacy--anti-cheat-faq
 - GitHub (MIT): https://github.com/ObsidianNetwork/Tarkov-Nexus
 ```
 
@@ -175,7 +173,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 ## 4. AlternativeTo Submission Kit
 
 - **Name:** `Tarkov Nexus`
-- **Website:** `https://tarkov.nexus`
+- **Download:** `https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest`
 - **Source Code:** `https://github.com/ObsidianNetwork/Tarkov-Nexus`
 - **License / Pricing:** `Open Source (MIT)` / `Free`
 - **Platforms:** `Windows`
@@ -199,7 +197,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 - **Invite:** `https://discord.gg/RfsVFVCS5j`
 - **Tags (Disboard):** `escape-from-tarkov`, `tarkov`, `eft`, `tarkov-pve`, `map-tracker`
 - **Description:**
-  > Official community Discord for Tarkov Nexus (tarkov.nexus) — the free, open-source Escape from Tarkov live map position tracker and squad party map built for tarkov.dev. Get setup help, share bug reports, test beta builds, and squad up for PvP & PvE raids. (Not a Minecraft server and not affiliated with Nexus Mods.)
+  > Official community Discord for Tarkov Nexus — the free, open-source Escape from Tarkov live map position tracker and squad party map built for tarkov.dev. Get setup help, share bug reports, test beta builds, and squad up for PvP & PvE raids. (Not a Minecraft server and not affiliated with Nexus Mods.)
 
 ---
 
@@ -208,7 +206,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 ### Product Hunt
 - **Name:** `Tarkov Nexus`
 - **Tagline (<= 60 chars):** `Free, open-source live map tracker for Escape from Tarkov`
-- **Links:** `https://tarkov.nexus` / `https://github.com/ObsidianNetwork/Tarkov-Nexus`
+- **Links:** `https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/latest` / `https://github.com/ObsidianNetwork/Tarkov-Nexus`
 - **Maker Comment:**
   > Hey Product Hunt! uBlue and I built Tarkov Nexus because existing live map trackers for Escape from Tarkov either gate squad sharing behind subscriptions or are closed source. Tarkov Nexus is a lightweight Go + Wails desktop app that watches local EFT screenshot filenames and logs (zero memory reading or injection) to sync your raid position to tarkov.dev, with free party rooms and a compact frameless map window. Everything is MIT-licensed on GitHub — feedback is welcome!
 
@@ -216,7 +214,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 - **Title:** `Show HN: Tarkov Nexus – Open-source Go/Wails live map tracker using game screenshot filenames`
 - **URL:** `https://github.com/ObsidianNetwork/Tarkov-Nexus`
 - **First Comment:**
-  > Hi HN — we built Tarkov Nexus (https://tarkov.nexus), a Go + Wails desktop companion for Escape from Tarkov that avoids memory reading or game injection by watching a quirky built-in game behavior: whenever the player presses PrintScreen, Tarkov encodes their 3D map coordinates directly into the saved screenshot filename. We combine a local filesystem watcher, log-based map auto-detection, a WebSocket client for tarkov.dev, and a self-hostable Go party server so squads can share positions on one map. Happy to discuss the Go/Wails trade-offs, local overlay proxy, or protocol quirks!
+  > Hi HN — we built Tarkov Nexus, a Go + Wails desktop companion for Escape from Tarkov that avoids memory reading or game injection by watching a quirky built-in game behavior: whenever the player presses PrintScreen, Tarkov encodes their 3D map coordinates directly into the saved screenshot filename. We combine a local filesystem watcher, log-based map auto-detection, a WebSocket client for tarkov.dev, and squad position sharing so squads can share positions on one map. Happy to discuss the Go/Wails trade-offs, local overlay proxy, or protocol quirks!
 
 ---
 
@@ -231,7 +229,7 @@ Hey [Creator Name],
 
 Big fan of your [recent Tarkov PvE / beginner map / extract guide] video — especially how clearly you explain navigation for newer players.
 
-I co-created Tarkov Nexus (https://tarkov.nexus), a 100% free, MIT open-source Escape from Tarkov live map tracker. Unlike paid trackers, there's no subscription, squad position sharing is completely free, and it never touches game memory or injects code (it only reads the PrintScreen coordinate filenames and local game logs EFT already writes to disk).
+I co-created Tarkov Nexus, a 100% free, MIT open-source Escape from Tarkov live map tracker. Unlike paid trackers, there's no subscription, squad position sharing is completely free, and it never touches game memory or injects code (it only reads the PrintScreen coordinate filenames and local game logs EFT already writes to disk).
 
 If you're ever putting together a beginner tools, PvE, or squad-navigation video and want to check it out, everything is open source on GitHub (https://github.com/ObsidianNetwork/Tarkov-Nexus) with a 2-minute setup. Happy to jump in if you want any info or a quick walkthrough.
 
