@@ -22,7 +22,7 @@ Base de código: `main` em `3067b6d`, import descrito pelo Git como ObsidianNetw
 - Autenticação email/password: UI, cliente e persistência DPAPI implementados; validação hosted de confirmação de email/refresh/reconexão ainda pendente.
 - Criar party, gerar e resgatar código, ingressar/sair, transferir liderança e respeitar limite observado no servidor legado.
 - Roster, perfil/cor, requests de amizade, lista de amigos, Presence, convite direcionado e entrada pela party de amigo.
-- Pedido recíproco de amizade aceita o pedido pendente existente na mesma RPC, conforme `party-server/internal/hub/hub.go:handleAddFriend`; migration `20261221010636` versionada, pendente de aplicação/validação hosted.
+- Pedido recíproco de amizade aceita o pedido pendente existente na mesma RPC, conforme `party-server/internal/hub/hub.go:handleAddFriend`; migration `20261221010904` aplicada e guard/ACL verificados no hosted. O fluxo autenticado A/B aguarda identidades de teste autorizadas.
 - Posição compartilhada com membership, sessão/geração e timestamp; expiração e remoção sem histórico permanente; Realtime rejoin após desconexão.
 - Rejeitar usuário sem membership, código expirado/reutilizado, party cheia, replay/posição inválida e RPC cruzada.
 - Testes determinísticos locais e, quando identidades autorizadas estiverem disponíveis, testes hosted A/B. Mocks não comprovam RLS/Realtime hosted.
