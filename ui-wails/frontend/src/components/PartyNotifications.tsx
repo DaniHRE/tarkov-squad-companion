@@ -32,6 +32,7 @@ export function PartyNotifications() {
     let displayName = generateDisplayName();
     let stopPresence: (() => void) | undefined;
     let snapshotInterval: ReturnType<typeof setInterval> | undefined;
+    let onlineByFriend = new Map<string, boolean>();
 
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;
@@ -185,6 +186,7 @@ export function PartyNotifications() {
       currentUserId = nextUserId;
       lastSnapshot = undefined;
       lastPartySnapshot = undefined;
+      onlineByFriend.clear();
       stopPresence?.();
       stopPresence = undefined;
       if (snapshotInterval) clearInterval(snapshotInterval);
@@ -201,7 +203,6 @@ export function PartyNotifications() {
         stopPresence?.();
         if (!currentUserId || stopped) return;
         const friendIds = (lastSnapshot?.friends ?? []).map((friend) => friend.clientId);
-        const onlineByFriend = new Map<string, boolean>();
         stopPresence = watchFriendPresence(client, currentUserId, displayName, Boolean(lastPartySnapshot?.partyId), friendIds, (friendId, state) => {
           const wasOnline = onlineByFriend.get(friendId) ?? false;
           onlineByFriend.set(friendId, state.online);
