@@ -16,7 +16,7 @@
 3. **Supabase party backend** — Complete locally: party, membership, invites, presence, and current position stay on authenticated Supabase APIs. The unused standalone service, local Go server/client paths, config fields, build commands, CI job, and obsolete service docs were removed. Hosted multi-user verification remains blocked on authorized test identities.
 4. **Unused-code audit** — The old Go/Wails party paths, standalone modules, config fields, bindings, Docker assets, and CI targets were removed after checking current UI callers. Unused UI `Panel` and `Textarea` components were removed after confirming there were no consumers. The log watcher and screenshot pipeline now share one map resolver instead of keeping duplicate tables. External providers, the local map overlay, and legal notices remain.
 5. **Repository hygiene** — Complete: tracked searches return no previous brand, original module path, or old repository endpoints, and the prior AppData folder is absent from this workstation.
-6. **Branch consolidation** — Complete: a verified bundle was created outside the checkout, current code was pushed to `origin/main` by fast-forward, and all other local/remote branches were deleted. Only `main` remains locally and remotely.
+6. **Branch consolidation and history** — Complete: only `main` remains locally and remotely. The source history through `909a0223f9bcc6ba8562d209971247bf2ba0069e` (54 commits) is the second parent of `c13eb7180b5ed4a768521dfcf2da7cfa595a5806`; the prior current-project history remains its first parent and the merge tree is unchanged. The combined graph has 108 reachable commits and was pushed by fast-forward. A verified recovery bundle is `%TEMP%/tarkov-squad-companion-with-source-history-20261221.bundle`.
 
 ## Commit boundaries
 
@@ -40,5 +40,5 @@
 - Final code cleanup revalidation: `npm test` (51 passing), `npm run build`, `go test ./...`, `go vet ./...`, and `wails build -platform windows/amd64` all passed. Wails regenerated a line-ending-only change in the generated bindings; it was discarded after confirming no binding content changed.
 - Impeccable review: replaced decorative gradient headings with solid teal text and brightened compact-map helper text. Website findings no longer apply because the Astro site was removed. No findings were suppressed.
 - Hosted Auth/RLS/Realtime A/B checks were not run because no authorized test identities were available.
-- Commits include `7c14874` (party retirement), `6c85228` (rebrand), `e55d858` (brand text contrast), `e0d5eff` (release quote accent), `179bdfa` (unused Panel removal), and `9a272d7` (shared map resolver). Branch consolidation left only `main`, synchronized with `origin/main`.
-- Verified recovery bundle: `%TEMP%/tarkov-squad-companion-pre-consolidation-20261220-235532.bundle` (contains all prior refs, including the parked Electron branch and stash).
+- Commits include `7c14874` (party retirement), `6c85228` (rebrand), `179bdfa` (unused Panel removal), `9a272d7` (shared map resolver), `4643af0` (unused Textarea removal), and `c13eb71` (history merge). Only `main` remains and is synchronized with `origin/main`.
+- Verified recovery bundle: `%TEMP%/tarkov-squad-companion-with-source-history-20261221.bundle` (contains the pre-merge current history and the complete fetched source history).
