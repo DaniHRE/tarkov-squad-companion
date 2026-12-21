@@ -151,6 +151,39 @@ func TestReleaseClient_List(t *testing.T) {
 	}
 }
 
+func TestReleaseClient_LatestStableUsesDedicatedEndpoint(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/DaniHRE/tarkov-squad-companion/releases/latest" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(ghRelease{TagName: "v3.3.3"})
+	}))
+	defer srv.Close()
+
+	c := NewReleaseClient(GitHubOwner, GitHubRepo)
+	c.baseURL = srv.URL
+	release, err := c.Latest(context.Background(), ChannelStable)
+	if err != nil {
+		t.Fatalf("Latest(stable) error: %v", err)
+	}
+	if release.TagName != "v3.3.3" {
+		t.Fatalf("Latest(stable) = %q, want v3.3.3 from the dedicated endpoint", release.TagName)
+	}
+}
+
+func TestReleaseClient_LatestStableMissing(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+
+	c := NewReleaseClient(GitHubOwner, GitHubRepo)
+	c.baseURL = srv.URL
+	if _, err := c.Latest(context.Background(), ChannelStable); !errors.Is(err, ErrNoReleaseFound) {
+		t.Fatalf("Latest(stable) error = %v, want ErrNoReleaseFound", err)
+	}
+}
+
 func TestReleaseClient_HTTPError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusForbidden)

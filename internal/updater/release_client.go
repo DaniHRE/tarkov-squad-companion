@@ -19,6 +19,7 @@ const (
 
 	defaultAPIBaseURL  = "https://api.github.com"
 	releasesListPath   = "/repos/%s/%s/releases?per_page=100"
+	latestStablePath   = "/repos/%s/%s/releases/latest"
 	requestTimeout     = 30 * time.Second
 	updaterAssetSuffix = ".zip"
 )
@@ -112,11 +113,51 @@ func (c *ReleaseClient) List(ctx context.Context) ([]ghRelease, error) {
 // Ordering is semver-based, so "3.5.0-beta.1" beats "3.4.0" on the beta
 // channel while the stable channel ignores it entirely.
 func (c *ReleaseClient) Latest(ctx context.Context, channel UpdateChannel) (*ghRelease, error) {
+	if channel == ChannelStable {
+		return c.latestStable(ctx)
+	}
 	releases, err := c.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return latestFromList(releases, channel)
+	return latestFromList(releases, ChannelBeta)
+}
+
+// latestStable uses GitHub's dedicated endpoint so frequent beta releases do
+// not push the newest stable release out of the 100-item releases list.
+func (c *ReleaseClient) latestStable(ctx context.Context) (*ghRelease, error) {
+	url := c.baseURL + fmt.Sprintf(latestStablePath, c.owner, c.repo)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build stable release request: %w", err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch stable release: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, ErrNoReleaseFound
+	}
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return nil, fmt.Errorf("fetch stable release: unexpected status %d: %s", resp.StatusCode, string(body))
+	}
+
+	var release ghRelease
+	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+		return nil, fmt.Errorf("decode stable release: %w", err)
+	}
+	if release.Draft || release.Prerelease {
+		return nil, ErrNoReleaseFound
+	}
+	if _, err := normalizeSemver(release.TagName); err != nil {
+		return nil, fmt.Errorf("latest stable release has invalid tag %q: %w", release.TagName, err)
+	}
+	return &release, nil
 }
 
 // Get returns the release whose tag exactly matches version ("v" optional).
