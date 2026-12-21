@@ -15,21 +15,21 @@ interface NoticeBannerProps {
 
 const severityStyles = {
   critical: {
-    wrapper: 'bg-red-500/10 border-red-500/40',
-    icon: <XCircleIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />,
-    pill: 'bg-red-500/25 text-red-300',
+    wrapper: 'border-error/40 bg-shell-panel',
+    icon: <XCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-error" />,
+    pill: 'border-error/40 text-error',
     label: 'Critical',
   },
   warning: {
-    wrapper: 'bg-amber-500/10 border-amber-500/40',
-    icon: <ExclamationTriangleIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />,
-    pill: 'bg-amber-500/25 text-amber-300',
+    wrapper: 'border-shell-focus/50 bg-shell-panel',
+    icon: <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 shrink-0 text-shell-focus" />,
+    pill: 'border-shell-focus/50 text-shell-focus',
     label: 'Warning',
   },
   info: {
-    wrapper: 'bg-brand-teal/10 border-brand-teal/40',
-    icon: <InformationCircleIcon className="w-5 h-5 text-brand-teal flex-shrink-0 mt-0.5" />,
-    pill: 'bg-brand-teal/25 text-brand-teal',
+    wrapper: 'border-shell-border bg-shell-panel',
+    icon: <InformationCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-shell-muted" />,
+    pill: 'border-shell-border text-shell-muted',
     label: 'Info',
   },
 } as const;
@@ -40,8 +40,7 @@ function styleFor(severity: string) {
 
 /**
  * Status notices published by the maintainer via notices/status.json —
- * no release required. Severity drives prominence: critical (red),
- * warning (amber), info (purple).
+ * no release required. The label and icon communicate severity alongside color.
  */
 export function NoticeBanner({ notices, onDismiss }: NoticeBannerProps) {
   if (!notices.length) return null;
@@ -51,13 +50,13 @@ export function NoticeBanner({ notices, onDismiss }: NoticeBannerProps) {
       {notices.map((n) => {
         const s = styleFor(n.severity);
         return (
-          <div key={n.id} className={`rounded-xl border p-4 ${s.wrapper}`} role="alert">
+          <div key={n.id} className={`border p-4 ${s.wrapper}`} role={n.severity === 'critical' ? 'alert' : 'status'}>
             <div className="flex items-start gap-3">
               {s.icon}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm text-text-primary">{n.title}</span>
-                  <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${s.pill}`}>
+                  <span className={`border px-2 py-0.5 text-xs font-semibold ${s.pill}`}>
                     {s.label}
                   </span>
                 </div>
@@ -71,7 +70,7 @@ export function NoticeBanner({ notices, onDismiss }: NoticeBannerProps) {
                       e.preventDefault();
                       void OpenURL(n.link!);
                     }}
-                    className="text-sm text-brand-teal hover:text-accent-amber transition-colors mt-2 inline-block"
+                    className="mt-2 inline-block text-sm text-shell-focus underline decoration-transparent underline-offset-2 transition-colors hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell-focus"
                   >
                     {n.linkText || 'Learn more'} →
                   </a>
@@ -79,10 +78,10 @@ export function NoticeBanner({ notices, onDismiss }: NoticeBannerProps) {
               </div>
               <button
                 onClick={() => onDismiss(n.id)}
-                className="text-text-muted hover:text-text-primary transition-colors"
-                aria-label="Dismiss notice"
+                className="min-h-8 min-w-8 text-shell-muted transition-colors hover:bg-shell-hover hover:text-shell-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell-focus"
+                aria-label={`Dismiss ${n.title} notice`}
               >
-                <XMarkIcon className="w-4 h-4" />
+                <XMarkIcon aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           </div>
