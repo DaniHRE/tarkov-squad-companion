@@ -1,6 +1,6 @@
 # Plano de refatoração visual do aplicativo
 
-**Estado:** direção da shell aprovada; shell e Setup redesenhados em `codex/ui-shell-foundation`; validação real em 800×600 e 1280×800 concluída; integração em `dev` pendente.
+**Estado:** shell e Setup integrados em `dev`; fatia Dashboard/mapa em `codex/ui-dashboard-map`, aguardando inspeção reproduzível em 800×600 antes do commit e merge.
 **Alvo:** aplicativo desktop Windows Wails/React atual. O site Astro foi removido; “site” nesta solicitação foi interpretado como a interface do aplicativo.
 
 **Direção confirmada pelo proprietário:** usar Impeccable para conduzir o trabalho e chegar a um design minimalista, funcional e distintamente focado no Tarkov Squad Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes serão propostos com base nas telas e tarefas reais.
@@ -110,9 +110,17 @@ Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o p
 - Funcionalidades anteriores permanecem presentes e os checks aplicáveis passam.
 - A entrega da etapa é mergeada em `dev`; nenhuma alteração chega a `main` sem instrução direta.
 
-## Primeiro trabalho para a próxima sessão
+## Estado de execução
 
-1. A branch `codex/ui-shell-foundation` foi criada a partir do `dev` alinhado ao `origin/dev` no commit `f7a625d`.
-2. A descoberta do produto foi registrada em `PRODUCT.md`; a rodada de direção Impeccable foi concluída e “Cartografia de campo” foi selecionada pelo proprietário.
-3. O shell e o fluxo completo de Setup foram redesenhados. A inspeção real via Wails confirmou Overview → Connect → Ready em 800×600 e 1280×800. No tamanho mínimo, Overview e Ready cabem sem rolagem; Connect rola até o rodapé e mantém as ações alcançáveis. O caminho de screenshots foi detectado e logs ausentes são explicados sem bloquear. Menus Navigate e Tools foram abertos e Escape os fechou. Minimizar/reativar e maximizar/restaurar foram exercitados; o redimensionamento pelo menu de tamanho do Windows também respondeu. A barra permanece livre de ícone; a marca está no conteúdo da navegação/setup.
-4. Evidência estática: `npm test` (51/51), `npm run build`, `go test ./...`, `go vet ./...` e `wails build -platform windows/amd64` passaram. O Wails CLI regenerou apenas ruído whitespace em bindings existentes; esses arquivos foram restaurados ao baseline. Próximo: revisão final de findings/diff, fazer commit convencional e integrar sem squash em `dev`.
+- A direção “Cartografia de campo” e o foco em jogadores de squad, mapa compartilhado e estado da squad em tempo real foram confirmados pelo proprietário e registrados em `PRODUCT.md` e `.impeccable/surfaces/main-shell.md`.
+- A fatia da shell e do Setup foi integrada em `dev` sem squash no commit `971e9a5`. A inspeção Wails em 800×600 e 1280×800 cobriu o Setup e os controles da janela; os checks frontend, Go e build Wails passaram nessa fatia.
+- Fatia atual: branch `codex/ui-dashboard-map`, baseada em `dev` no commit `971e9a5d07d9b74c71b51def55912ece26895567`. O proprietário escolheu “Mapa primeiro” na rodada de estrutura do Impeccable. A proposta e critérios específicos estão em `.impeccable/surfaces/dashboard.md`.
+- O código do Dashboard agora organiza estado do mapa e acesso ao mapa compartilhado como foco, com tracking, snapshot de party e resumo de quests próximos; os detalhes de conexão e TarkovTracker permanecem abaixo. Mantidos o mapa em janela Wails separada, os providers existentes, ações de mapa manual, notices, métricas e estados atuais. O scrollbar global foi alinhado ao token discreto da shell.
+- Build e testes frontend desta fatia passaram: `npm run build` e `npm test` (51/51); `go test ./...`, `go vet ./...` e `wails build -platform windows/amd64` também passaram. Permanecem avisos de baseline-browser-mapping/Browserslist, diretivas `use client` ignoradas e bundle principal acima de 500 KB. O comando `impeccable audit` não é suportado pela versão local do launcher; a revisão continuou por inspeção do código e findings do hook.
+- A build Wails isolada foi inspecionada em 1280×800, com perfil temporário e sem iniciar tracking: estado vazio do mapa, integração parada e resumo de sessão estavam visíveis, a ação do mapa ficou em primeiro plano e não houve overflow horizontal. A instância atual do proprietário está na rota Setup; não foi avançada para preservar a configuração pessoal. Um novo processo com `--config` e o perfil isolado ficou vazio e foi fechado. A janela 800×600 não foi validada nesta fatia porque o resize nativo não respondeu de forma confiável e a reprodução isolada atual não renderizou; não declarar esse tamanho aprovado.
+
+## Próximos passos
+
+1. Reproduzir o Dashboard isolado em 800×600 e revisar a tela/interações sem alterar a configuração pessoal do Setup; investigar por que o novo processo Wails isolado ficou vazio.
+2. Corrigir problemas encontrados, revisar `git diff --check`, diff completo e status, e só então fazer commit Conventional Commits e merge sem squash em `dev`.
+3. Seguir com fatias revisáveis para a janela minimap/overlay, Party/social, Settings, Logs, notices e release notes/updater/dialogs. Manter a correção separada do fallback PvP de TarkovTracker para PvE.

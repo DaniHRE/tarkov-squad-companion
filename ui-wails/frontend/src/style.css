@@ -162,17 +162,24 @@
 
     /* Custom scrollbar */
     .custom-scrollbar::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
     }
 
     .custom-scrollbar::-webkit-scrollbar-track {
-        @apply bg-bg-darker rounded;
+        background: transparent;
     }
 
     .custom-scrollbar::-webkit-scrollbar-thumb {
-        @apply bg-brand-teal/30 rounded;
-        @apply hover:bg-brand-teal/50;
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--shell-muted) 48%, transparent);
+        background-clip: padding-box;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: color-mix(in srgb, var(--shell-text) 62%, transparent);
+        background-clip: padding-box;
     }
 
     .title-window-button {
@@ -238,6 +245,33 @@
     .setup-secondary-action:focus-visible,
     .setup-quiet-action:focus-visible {
         outline: 2px solid var(--shell-focus);
+        outline-offset: 2px;
+    }
+
+    .dashboard-map-action {
+        @apply inline-flex min-h-9 items-center justify-center gap-2 border border-shell-focus bg-shell-focus px-3 py-2 text-sm font-semibold text-shell-window transition-colors duration-150 hover:bg-shell-text hover:border-shell-text;
+    }
+
+    .dashboard-map-action:focus-visible {
+        outline: 2px solid var(--shell-text);
+        outline-offset: 2px;
+    }
+
+    .dashboard-session-action {
+        background-color: var(--shell-focus) !important;
+        background-image: none !important;
+        color: var(--shell-window) !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    .dashboard-session-action:hover {
+        background-color: var(--shell-text) !important;
+        transform: none !important;
+    }
+
+    .dashboard-session-action:focus-visible {
+        outline: 2px solid var(--shell-text);
         outline-offset: 2px;
     }
 }

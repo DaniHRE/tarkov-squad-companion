@@ -5,8 +5,6 @@ import {
   ArrowPathIcon,
   GlobeAltIcon,
   MapIcon,
-  ClockIcon,
-  PhotoIcon,
   CheckCircleIcon,
   XCircleIcon,
   UserIcon,
@@ -33,7 +31,7 @@ import { DismissNotice, GetActiveNotices } from '../../wailsjs/go/main/App';
 import type { notice } from '../../wailsjs/go/models';
 import { cn, formatTimestamp, formatDuration } from '../utils';
 import type { MapInfo, TarkovTrackerProgress, QuestStats, PlayerInfo } from '../types';
-import { Button, Card, CardHeader, CardContent, Badge, StatusIndicator } from '../components/ui';
+import { Button, Card, Badge, StatusIndicator } from '../components/ui';
 
 export function Dashboard() {
   const { status, refreshStatus } = useApp();
@@ -274,231 +272,159 @@ export function Dashboard() {
   const currentMap = status?.currentMap || status?.currentNormalizedMap || status?.manualMapOverride || 'None';
 
   return (
-    <div className="min-h-full p-8 animate-fade-in-up">
-      {/* Header row: title + status + remote ID */}
-      <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
+    <main className="min-h-full px-5 py-5 text-shell-text md:px-7 md:py-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-4xl font-bold brand-text mb-1">Dashboard</h1>
-          <p className="text-text-secondary text-sm">Monitor your Tarkov Map Sync integration</p>
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight text-shell-text">Dashboard</h1>
+          <p className="mt-1 text-sm text-shell-muted">Shared map and squad session</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="glass-card glass-card-static inline-flex items-center px-4 py-2.5">
+          <div className="flex min-h-9 items-center border border-shell-border bg-shell-panel px-3">
             <StatusIndicator
               status={isConnected ? 'success' : isRunning ? 'warning' : 'offline'}
-              label={isConnected ? 'Connected' : isRunning ? 'Connecting...' : 'Stopped'}
-              size="md"
-              pulse={isConnected}
-              glow={isConnected}
+              label={isConnected ? 'Connected' : isRunning ? 'Connecting' : 'Integration stopped'}
+              size="sm"
+              pulse={false}
             />
           </div>
-          {remoteId && (
-            <div className="glass-card glass-card-static inline-flex items-center gap-2 px-4 py-2.5">
-              <span className="text-xs text-text-muted uppercase tracking-wider">ID</span>
-              <span className="text-sm font-bold text-brand-teal tracking-widest font-mono">{remoteId}</span>
+          {remoteId && <span className="text-xs text-shell-muted">Remote ID <code className="ml-1 text-shell-text">{remoteId}</code></span>}
+        </div>
+      </header>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.85fr)]" aria-label="Map and session">
+        <div className="flex min-h-[250px] flex-col border border-shell-border bg-shell-panel p-5 md:min-h-[285px]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-shell-text">Current map</h2>
+              <p className="mt-1 text-sm text-shell-muted">{currentMap === 'None' ? 'No map detected yet' : currentMap}</p>
+            </div>
+            <MapIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-shell-focus" />
+          </div>
+          <div className="my-5 flex flex-1 items-center border-y border-shell-border/70 py-4">
+            <div>
+              <p className="text-sm font-medium text-shell-text">
+                {currentMap === 'None' ? 'Map state will appear here' : `Session map: ${currentMap}`}
+              </p>
+              <p className="mt-1 max-w-[54ch] text-sm text-shell-muted">
+                {isConnected
+                  ? 'Position tracking is connected. Open the shared map to view the live session.'
+                  : isRunning
+                    ? 'Waiting for the map connection. You can still open the map or select a map manually.'
+                    : 'Start tracking to share session state, or open the map window to prepare your squad.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={handleOpenMapWindow} className="dashboard-map-action">
+              <MapIcon aria-hidden="true" className="h-4 w-4" /> Open shared map
+            </button>
+            <Button onClick={handleOpenBrowser} variant="ghost" size="sm" icon={<GlobeAltIcon className="h-4 w-4" />}>
+              tarkov.dev
+            </Button>
+            {status?.manualMapOverride && (
+              <Button onClick={handleClearMap} variant="ghost" size="sm" icon={<ArrowPathIcon className="h-4 w-4" />}>
+                Clear manual map
+              </Button>
+            )}
+          </div>
+          {isRunning && !status?.currentNormalizedMap && (
+            <div className="mt-4 border-t border-shell-border pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-shell-muted">Automatic map detection is unavailable. Choose a map manually for offline/local play.</p>
+                {!showMapSelector && <Button onClick={handleOpenMapSelector} variant="secondary" size="sm">Select map</Button>}
+              </div>
+              {!isConnected && <p className="mt-2 text-sm text-error">Map changes will not reach tarkov.dev until the connection is active.</p>}
+              {showMapSelector && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Select a map"
+                    value={selectedMap}
+                    onChange={(e) => handleSetMap(e.target.value)}
+                    className="glass-input min-h-9 min-w-48 px-3 py-1.5 text-sm text-text-primary focus:ring-2 focus:ring-warning/50"
+                  >
+                    <option value="">Select a map...</option>
+                    {availableMaps.map((map) => <option key={map.id} value={map.id}>{map.displayName}</option>)}
+                  </select>
+                  {selectedMap && <Button onClick={handleClearMap} variant="ghost" size="sm">Clear selection</Button>}
+                  {mapError && <span role="alert" className="text-sm text-error">{mapError}</span>}
+                </div>
+              )}
             </div>
           )}
         </div>
-      </div>
 
-      {/* Hero Actions — the two primary buttons */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        {!isRunning ? (
-          <button
-            onClick={handleStart}
-            disabled={isStarting}
-            className={cn(
-              'group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300',
-              'bg-gradient-to-br from-brand-teal/20 to-brand-teal/5 border border-brand-teal/30',
-              'hover:border-brand-teal/60 hover:shadow-[0_0_30px_rgba(0,212,170,0.15)]',
-              isStarting && 'opacity-70 cursor-wait'
-            )}
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-brand-teal/20 flex items-center justify-center group-hover:bg-brand-teal/30 transition-colors">
-                <PlayIcon className="w-7 h-7 text-brand-teal" />
-              </div>
-              <div>
-                <div className="text-xl font-bold text-text-primary">{isStarting ? 'Starting...' : 'Start Integration'}</div>
-                <div className="text-sm text-text-muted">Connect to tarkov.dev and begin position tracking</div>
-              </div>
-            </div>
-          </button>
-        ) : (
-          <button
-            onClick={handleStop}
-            disabled={isStopping}
-            className={cn(
-              'group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300',
-              'bg-gradient-to-br from-error/20 to-error/5 border border-error/30',
-              'hover:border-error/60 hover:shadow-[0_0_30px_rgba(239,68,68,0.15)]',
-              isStopping && 'opacity-70 cursor-wait'
-            )}
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-error/20 flex items-center justify-center group-hover:bg-error/30 transition-colors">
-                <StopIcon className="w-7 h-7 text-error" />
-              </div>
-              <div>
-                <div className="text-xl font-bold text-text-primary">{isStopping ? 'Stopping...' : 'Stop Integration'}</div>
-                <div className="text-sm text-text-muted">Disconnect and stop position tracking</div>
-              </div>
-            </div>
-          </button>
-        )}
-
-        <button
-          onClick={handleOpenMapWindow}
-          className="group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300 bg-gradient-to-br from-brand-teal/20 to-brand-teal/5 border border-brand-teal/30 hover:border-brand-teal/60 hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-brand-teal/20 flex items-center justify-center group-hover:bg-brand-teal/30 transition-colors">
-              <MapIcon className="w-7 h-7 text-brand-teal" />
-            </div>
-            <div>
-              <div className="text-xl font-bold text-text-primary">Open Map</div>
-              <div className="text-sm text-text-muted">Interactive tarkov.dev map with party markers</div>
-            </div>
+        <div className="flex flex-col border border-shell-border bg-shell-panel p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-shell-text">Session tracking</h2>
+            <span className="text-xs text-shell-muted">{isConnected ? 'Live' : isRunning ? 'Waiting' : 'Idle'}</span>
           </div>
-        </button>
-      </div>
+          <p className="mt-1 text-sm text-shell-muted">Control position sync and local monitoring.</p>
+          {!isRunning ? (
+            <Button onClick={handleStart} disabled={isStarting} loading={isStarting} className="dashboard-session-action mt-5 w-full" icon={<PlayIcon className="h-4 w-4" />}>
+              {isStarting ? 'Starting…' : 'Start tracking'}
+            </Button>
+          ) : (
+            <Button onClick={handleStop} disabled={isStopping} loading={isStopping} variant="danger" className="mt-5 w-full" icon={<StopIcon className="h-4 w-4" />}>
+              {isStopping ? 'Stopping…' : 'Stop tracking'}
+            </Button>
+          )}
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-shell-border pt-4 text-sm">
+            <dt className="text-shell-muted">Connection</dt><dd className="text-right text-shell-text">{isConnected ? 'Connected' : isRunning ? 'Connecting' : 'Stopped'}</dd>
+            <dt className="text-shell-muted">Uptime</dt><dd className="text-right text-shell-text">{status?.websocket?.connectionUptime ? formatDuration(status.websocket.connectionUptime) : '—'}</dd>
+            <dt className="text-shell-muted">Screenshots</dt><dd className="text-right text-shell-text">{status?.screenshot?.processedCount?.toString() || '0'} processed</dd>
+            <dt className="text-shell-muted">Last update</dt><dd className="text-right text-shell-text">{status?.lastUpdate ? formatTimestamp(status.lastUpdate) : 'Never'}</dd>
+          </dl>
+          {partySnapshot?.partyId && (
+            <div className="mt-5 border-t border-shell-border pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-shell-text">
+                    <UserGroupIcon aria-hidden="true" className="h-4 w-4 text-shell-focus" /> Squad active
+                    {partySnapshot.isLeader && <Badge>Host</Badge>}
+                  </h3>
+                  <p className="mt-1 text-sm text-shell-muted">{partySnapshot.members.length} {partySnapshot.members.length === 1 ? 'member' : 'members'}</p>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => window.location.href = '#/party'}>Manage</Button>
+              </div>
+            </div>
+          )}
+          {status?.questTracking?.enabled && (
+            <div className="mt-5 border-t border-shell-border pt-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-shell-text">
+                  <CheckCircleIcon aria-hidden="true" className="h-4 w-4 text-shell-focus" /> Quest progress
+                </h3>
+                {status.questTracking.configured && (
+                  <Button onClick={loadTrackerProgress} disabled={isLoadingTracker} loading={isLoadingTracker} variant="ghost" size="sm" aria-label="Refresh quest progress">
+                    <ArrowPathIcon aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              {!status.questTracking.configured ? (
+                <p className="mt-2 text-sm text-shell-muted">TarkovTracker is not configured.</p>
+              ) : trackerError && !trackerProgress ? (
+                <p role="alert" className="mt-2 text-sm text-error">Quest progress could not be loaded.</p>
+              ) : isLoadingTracker && !trackerProgress ? (
+                <p role="status" className="mt-2 text-sm text-shell-muted">Loading quest progress…</p>
+              ) : trackerProgress ? (
+                <p className="mt-2 text-sm text-shell-muted">
+                  <span className="font-medium text-shell-text">{questStats.completed}</span> of {questStats.total} tracked quests complete
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-shell-muted">Quest progress is not available yet.</p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* Secondary actions row */}
-      <div className="mb-8 flex items-center gap-3 flex-wrap">
-        <Button onClick={handleOpenBrowser} variant="ghost" icon={<GlobeAltIcon className="w-4 h-4" />} size="sm">
-          Open tarkov.dev in Browser
-        </Button>
-        {status?.manualMapOverride && (
-          <Button onClick={handleClearMap} variant="ghost" icon={<ArrowPathIcon className="w-4 h-4" />} size="sm" className="text-brand-teal">
-            Clear Manual Map ({status.manualMapOverride})
-          </Button>
-        )}
-      </div>
-
-      {/* Quick Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-        <StatCard icon={MapIcon} label="Current Map" value={currentMap} />
-        <StatCard
-          icon={ClockIcon}
-          label="Connection Uptime"
-          value={status?.websocket?.connectionUptime ? formatDuration(status.websocket.connectionUptime) : '—'}
-        />
-        <StatCard
-          icon={PhotoIcon}
-          label="Screenshots Processed"
-          value={status?.screenshot?.processedCount?.toString() || '0'}
-        />
-        <StatCard
-          icon={CheckCircleIcon}
-          label="Last Update"
-          value={status?.lastUpdate ? formatTimestamp(status.lastUpdate) : 'Never'}
-        />
-      </div>
-
-      {/* Maintainer status notices */}
-      <div className="mb-8">
+      <div className="mt-5">
         <NoticeBanner notices={notices} onDismiss={handleDismissNotice} />
       </div>
 
-      {/* Party Status Card */}
-      {partySnapshot?.partyId && (
-        <Card className="mb-8 border-brand-teal/30 bg-brand-teal/5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-brand-teal/20 flex items-center justify-center">
-                <UserGroupIcon className="w-6 h-6 text-brand-teal" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-text-primary flex items-center gap-2">
-                  Party Active
-                  {partySnapshot.isLeader && (
-                    <Badge className="bg-brand-teal/20 text-brand-teal border-brand-teal/30">
-                      Host
-                    </Badge>
-                  )}
-                </h3>
-                <div className="flex items-center gap-4 mt-1">
-                  <p className="text-text-secondary text-sm">
-                    {partySnapshot.members.length} {partySnapshot.members.length === 1 ? 'member' : 'members'}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => window.location.href = '#/party'}
-              className="text-brand-teal hover:bg-brand-teal/10"
-            >
-              Manage Party
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* Manual Map Selector */}
-      {isRunning && !status?.currentNormalizedMap && (
-        <Card className="mb-8 border-warning/30 bg-warning/5 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-          <div className="flex items-start">
-            <MapIcon className="w-6 h-6 text-warning mr-3 flex-shrink-0 mt-1" />
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-warning mb-2">Manual Map Selection</h3>
-              <p className="text-text-secondary mb-2">
-                Please wait for automatic detection, or select a map manually below. (Playing offline/locally requires manual map selection.)
-              </p>
-              {!isConnected && (
-                <div className="flex items-center mb-4 text-sm text-error">
-                  <XCircleIcon className="w-4 h-4 mr-2 flex-shrink-0" />
-                  <span>Warning: WebSocket is not connected. Map changes will not be sent to tarkov.dev until connected.</span>
-                </div>
-              )}
-              {!showMapSelector ? (
-                <Button
-                  onClick={handleOpenMapSelector}
-                  variant="primary"
-                  size="md"
-                  className="bg-warning hover:bg-warning/90"
-                >
-                  Select Map
-                </Button>
-              ) : (
-                <div className="space-y-3">
-                  <select
-                    value={selectedMap}
-                    onChange={(e) => handleSetMap(e.target.value)}
-                    className="glass-input w-full px-4 py-2 text-text-primary focus:ring-2 focus:ring-warning/50"
-                  >
-                    <option value="">Select a map...</option>
-                    {availableMaps.map((map) => (
-                      <option key={map.id} value={map.id}>
-                        {map.displayName}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedMap && (
-                    <Button
-                      onClick={handleClearMap}
-                      variant="ghost"
-                      size="md"
-                    >
-                      Clear Selection
-                    </Button>
-                  )}
-                  {mapError && (
-                    <div className="flex items-center text-sm text-error">
-                      <XCircleIcon className="w-4 h-4 mr-2 flex-shrink-0" />
-                      <span>{mapError}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </Card>
-      )}
-
       {/* Connection Info */}
       {isRunning && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <InfoPanel
             title="WebSocket Status"
             items={[
@@ -528,12 +454,12 @@ export function Dashboard() {
 
       {/* TarkovTracker Player Stats */}
       {status?.questTracking?.enabled && (
-        <div className="mt-8 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+        <div className="mt-7">
           {/* Header with refresh button */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
-              <UserIcon className="w-6 h-6 text-brand-teal mr-2" />
-              <h2 className="text-2xl font-bold brand-text">Player Stats</h2>
+              <UserIcon aria-hidden="true" className="mr-2 h-5 w-5 text-shell-focus" />
+              <h2 className="text-lg font-semibold text-shell-text">Player stats</h2>
             </div>
             {status?.questTracking?.configured && (
               <Button
@@ -550,22 +476,22 @@ export function Dashboard() {
 
           {/* Not configured message */}
           {!status?.questTracking?.configured && (
-            <Card className="border-warning/30 bg-warning/5">
+            <Card className="border-shell-border bg-shell-panel">
               <div className="flex items-start">
-                <ExclamationTriangleIcon className="w-6 h-6 text-warning mr-3 flex-shrink-0 mt-1" />
+                <ExclamationTriangleIcon aria-hidden="true" className="mr-3 h-5 w-5 shrink-0 text-shell-focus" />
                 <div>
-                  <h3 className="text-lg font-semibold text-warning mb-2">TarkovTracker Not Configured</h3>
-                  <p className="text-text-secondary mb-2">
+                  <h3 className="text-sm font-semibold text-shell-text">TarkovTracker is not configured</h3>
+                  <p className="mt-1 text-sm text-shell-muted">
                     Please configure your TarkovTracker API token in the Settings page to view player stats and quest
                     progress.
                   </p>
-                  <p className="text-text-muted text-sm">
+                  <p className="mt-2 text-sm text-shell-muted">
                     Visit{' '}
                     <a
                       href="https://tarkovtracker.org"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-brand-teal hover:text-brand-teal-light transition-colors duration-300"
+                      className="text-shell-focus underline decoration-transparent underline-offset-2 transition-colors hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell-focus"
                     >
                       tarkovtracker.org
                     </a>{' '}
@@ -578,22 +504,22 @@ export function Dashboard() {
 
           {/* Loading state */}
           {isLoadingTracker && !trackerProgress && (
-            <Card>
+            <Card className="border-shell-border bg-shell-panel">
               <div className="flex items-center justify-center py-4">
-                <ArrowPathIcon className="w-6 h-6 text-brand-teal animate-spin mr-3" />
-                <span className="text-text-secondary">Loading player stats...</span>
+                <ArrowPathIcon aria-hidden="true" className="mr-3 h-5 w-5 animate-spin text-shell-focus motion-reduce:animate-none" />
+                <span role="status" className="text-sm text-shell-muted">Loading player stats…</span>
               </div>
             </Card>
           )}
 
           {/* Error state */}
           {trackerError && !trackerProgress && (
-            <Card className="border-error/30 bg-error/5">
+            <Card className="border-error/40 bg-shell-panel">
               <div className="flex items-start">
-                <XCircleIcon className="w-6 h-6 text-error mr-3 flex-shrink-0 mt-1" />
+                <XCircleIcon aria-hidden="true" className="mr-3 h-5 w-5 shrink-0 text-error" />
                 <div>
-                  <h3 className="text-lg font-semibold text-error mb-2">Failed to Load Stats</h3>
-                  <p className="text-text-secondary">{trackerError}</p>
+                  <h3 className="text-sm font-semibold text-shell-text">Failed to load stats</h3>
+                  <p role="alert" className="mt-1 text-sm text-shell-muted">{trackerError}</p>
                 </div>
               </div>
             </Card>
@@ -638,12 +564,12 @@ export function Dashboard() {
 
       {/* Configuration Warning */}
       {!status?.isConfigured && (
-        <Card className="mt-8 border-error/30 bg-error/5 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>
-          <div className="flex items-start">
-            <XCircleIcon className="w-6 h-6 text-error mr-3 flex-shrink-0 mt-1" />
+        <Card className="mt-7 border-error/40 bg-shell-panel">
+          <div className="flex items-start gap-3">
+            <XCircleIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-error" />
             <div>
-              <h3 className="text-lg font-semibold text-error mb-2">Configuration Required</h3>
-              <p className="text-text-secondary">
+              <h3 className="text-sm font-semibold text-shell-text">Configuration required</h3>
+              <p className="mt-1 text-sm text-shell-muted">
                 Please configure your Remote ID and screenshot directory in the Settings page before starting the
                 integration.
               </p>
@@ -651,19 +577,7 @@ export function Dashboard() {
           </div>
         </Card>
       )}
-    </div>
-  );
-}
-
-function StatCard({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
-  return (
-    <Card>
-      <div className="flex items-center mb-3">
-        <Icon className="w-5 h-5 text-brand-teal mr-2" />
-        <span className="text-sm text-text-muted uppercase tracking-wide">{label}</span>
-      </div>
-      <div className="text-2xl font-bold text-text-primary truncate">{value}</div>
-    </Card>
+    </main>
   );
 }
 
@@ -675,31 +589,18 @@ function InfoPanel({
   items: Array<{ label: string; value: string; status?: 'success' | 'error' }>;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <h3 className="text-lg font-semibold text-text-primary">{title}</h3>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          {items.map((item, index) => (
-            <div key={index} className="flex justify-between items-center">
-              <span className="text-text-muted">{item.label}</span>
-              <span
-                className={cn(
-                  'font-medium',
-                  item.status === 'success'
-                    ? 'text-brand-teal'
-                    : item.status === 'error'
-                    ? 'text-error'
-                    : 'text-text-primary'
-                )}
-              >
-                {item.value}
-              </span>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <section className="border border-shell-border bg-shell-panel p-4">
+      <h3 className="mb-3 text-sm font-semibold text-shell-text">{title}</h3>
+      <dl className="space-y-2 text-sm">
+        {items.map((item) => (
+          <div key={item.label} className="flex items-start justify-between gap-4">
+            <dt className="text-shell-muted">{item.label}</dt>
+            <dd className={cn('text-right font-medium', item.status === 'success' ? 'text-shell-focus' : item.status === 'error' ? 'text-error' : 'text-shell-text')}>
+              {item.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
