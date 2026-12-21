@@ -34,7 +34,7 @@ jobs:
 
       - name: Publish release to microsoft/winget-pkgs
         if: steps.check_token.outputs.ready == 'true'
-        uses: vedantmgoyal9/winget-releaser@main
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # verified upstream main commit
         with:
           identifier: DaniHRE.TarkovSquadCompanion
           installers-regex: 'TarkovSquadCompanion_windows_amd64\.zip$'

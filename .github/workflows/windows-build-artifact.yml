@@ -1,12 +1,13 @@
-name: Windows Production Build Artifact
+name: Windows Build and Release Candidate
 
 on:
   push:
-    branches: [codex/ci-windows-artifact]
+    branches: [dev]
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: SemVer version embedded in the app (defaults to the development sentinel)
+        description: SemVer version to embed (used for manual test builds)
         required: false
         default: 0.0.0-dev
         type: string
@@ -20,33 +21,43 @@ concurrency:
 
 jobs:
   build-windows:
-    name: Build Windows amd64 app
+    name: Test and build Windows amd64
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
-      BUILD_VERSION: ${{ inputs.version || '0.0.0-dev' }}
+      BUILD_VERSION: ${{ github.event.inputs.version || '0.0.0-dev' }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
           go-version-file: go.mod
           cache: true
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: ui-wails/frontend/package-lock.json
 
-      - name: Validate build version
+      - name: Resolve and validate build version
         shell: pwsh
         run: |
-          if ($env:BUILD_VERSION -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
-            throw "BUILD_VERSION must be a SemVer value without a leading v."
+          if ($env:GITHUB_REF -match '^refs/tags/v(.+)$') {
+            $env:BUILD_VERSION = $Matches[1]
           }
+          if ($env:BUILD_VERSION -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
+            throw "BUILD_VERSION must be SemVer without a leading v."
+          }
+          "BUILD_VERSION=$env:BUILD_VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Install frontend dependencies
         working-directory: ui-wails/frontend
@@ -84,23 +95,100 @@ jobs:
           -o TarkovSquadCompanion.exe
           -ldflags "-X github.com/DaniHRE/tarkov-squad-companion/internal/updater.Version=$env:BUILD_VERSION"
 
-      - name: Package app and checksum
+      - name: Package build and metadata
         shell: pwsh
         run: |
           $binary = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovSquadCompanion.exe'
-          $archive = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
+          $archive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
           if (!(Test-Path -LiteralPath $binary)) { throw "Wails did not produce the expected app: $binary" }
+          New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
           Compress-Archive -LiteralPath $binary -DestinationPath $archive -CompressionLevel Optimal
           $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          $checksum = "$($archive).sha256"
-          "$hash  $(Split-Path -Leaf $archive)" | Set-Content -LiteralPath $checksum -Encoding utf8NoBOM
+          "$hash  $(Split-Path -Leaf $archive)" | Set-Content -LiteralPath "$archive.sha256" -Encoding utf8NoBOM
+          @(
+            "Product: Tarkov Squad Companion",
+            "Version: $env:BUILD_VERSION",
+            "Source commit: $env:GITHUB_SHA",
+            "Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          ) | Set-Content -LiteralPath (Join-Path $artifactDir 'BUILD-INFO.txt') -Encoding utf8NoBOM
+
+      - name: Attest release ZIP provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: ${{ runner.temp }}/TarkovSquadCompanion-release/TarkovSquadCompanion_windows_amd64.zip
 
       - name: Upload testable build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: TarkovSquadCompanion-Windows-amd64
+          name: TarkovSquadCompanion-Windows-amd64-${{ github.run_id }}
           path: |
-            ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip
-            ui-wails/build/bin/TarkovSquadCompanion_windows_amd64.zip.sha256
+            ${{ runner.temp }}/TarkovSquadCompanion-release/TarkovSquadCompanion_windows_amd64.zip
+            ${{ runner.temp }}/TarkovSquadCompanion-release/TarkovSquadCompanion_windows_amd64.zip.sha256
+            ${{ runner.temp }}/TarkovSquadCompanion-release/BUILD-INFO.txt
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
+
+  create-draft-release:
+    name: Create reviewed draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-windows
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Confirm release tag is on main
+        shell: pwsh
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch main to verify the release target.' }
+          git merge-base --is-ancestor $env:GITHUB_SHA refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Release tags must point to a commit already integrated in main.' }
+
+      - name: Download tested artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: TarkovSquadCompanion-Windows-amd64-${{ github.run_id }}
+          path: ${{ runner.temp }}/TarkovSquadCompanion-release
+
+      - name: Verify downloaded artifact checksum
+        shell: pwsh
+        run: |
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
+          $archive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
+          $checksum = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'
+          $expected = ((Get-Content -LiteralPath $checksum -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw 'Downloaded release asset does not match its SHA-256 file.' }
+
+      - name: Create draft release with tested assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
+          $assets = @(
+            (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'),
+            (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'),
+            (Join-Path $artifactDir 'BUILD-INFO.txt')
+          )
+          $existingDraft = gh release view $env:GITHUB_REF_NAME --json isDraft --jq .isDraft 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($existingDraft.Trim() -ne 'true') { throw 'Refusing to change an already published release.' }
+            gh release upload $env:GITHUB_REF_NAME @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not update the existing draft assets.' }
+          } else {
+            $releaseArgs = @($env:GITHUB_REF_NAME) + $assets + @(
+              '--verify-tag', '--draft', '--generate-notes', '--title', "Tarkov Squad Companion v$version"
+            )
+            if ($version -match '-') { $releaseArgs += '--prerelease' }
+            gh release create @releaseArgs
+            if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not create the draft release.' }
+          }
