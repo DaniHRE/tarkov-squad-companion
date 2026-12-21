@@ -33,6 +33,40 @@ export function PartyNotifications() {
     let stopPresence: (() => void) | undefined;
     let snapshotInterval: ReturnType<typeof setInterval> | undefined;
     let onlineByFriend = new Map<string, boolean>();
+    let overlaySyncing = false;
+    let overlaySyncAgain = false;
+
+    const syncOverlay = async () => {
+      if (!currentUserId || stopped) return;
+      if (overlaySyncing) {
+        overlaySyncAgain = true;
+        return;
+      }
+      overlaySyncing = true;
+      try {
+        do {
+          overlaySyncAgain = false;
+          const snapshot = await getPartySnapshot(getSupabaseClient());
+          if (stopped) return;
+          const overlayMembers = snapshot.members
+            .filter((member) => member.userId !== currentUserId && member.currentMap && member.position)
+            .map((member) => ({
+              userId: member.userId,
+              displayName: member.displayName,
+              map: member.currentMap!,
+              x: member.position!.x,
+              y: member.position!.y,
+              z: member.position!.z,
+              rotation: member.position!.rotation,
+            }));
+          void SyncPartyOverlay(overlayMembers).catch(() => {});
+        } while (overlaySyncAgain && !stopped);
+      } catch {
+        // The party page surfaces sync errors; overlay refresh should not interrupt local app use.
+      } finally {
+        overlaySyncing = false;
+      }
+    };
 
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;
@@ -55,15 +89,7 @@ export function PartyNotifications() {
           if (stopped) return;
           const overlayMembers = partySnapshot.members
             .filter((member) => member.userId !== currentUserId && member.currentMap && member.position)
-            .map((member) => ({
-              userId: member.userId,
-              displayName: member.displayName,
-              map: member.currentMap!,
-              x: member.position!.x,
-              y: member.position!.y,
-              z: member.position!.z,
-              rotation: member.position!.rotation,
-            }));
+            .map((member) => ({ userId: member.userId, displayName: member.displayName, map: member.currentMap!, ...member.position! }));
           void SyncPartyOverlay(overlayMembers).catch(() => {});
           if (!lastSnapshot || !shouldNotify) {
             lastSnapshot = snapshot;
@@ -221,7 +247,7 @@ export function PartyNotifications() {
           channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
         }
         channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void sync(false); });
+        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void syncOverlay(); });
         channel.subscribe();
         snapshotInterval = setInterval(() => { void sync(false); }, 5000);
       });
