@@ -118,6 +118,21 @@ export default function PartyCentral() {
     }
   }, [authClient, authUser, partyInviteCode]);
 
+  useEffect(() => {
+    if (!authClient || !partySnapshot?.partyId) return;
+    const partyId = partySnapshot.partyId;
+    const channel = authClient
+      .channel(`party-roster-${partyId}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'party_members', filter: `party_id=eq.${partyId}`,
+      }, () => { void refreshStatus(); })
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'raid_sessions', filter: `party_id=eq.${partyId}`,
+      }, () => { void refreshStatus(); })
+      .subscribe();
+    return () => { void authClient.removeChannel(channel); };
+  }, [authClient, partySnapshot?.partyId, refreshStatus]);
+
   const friendIdsKey = friends.map((friend) => friend.clientId).sort().join(',');
   useEffect(() => {
     if (!authClient || !authUser) return;
