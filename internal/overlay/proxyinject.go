@@ -5,8 +5,8 @@ package overlay
 // overlay WebSocket server and overlays party member markers on the map.
 const proxyInjectScript = `
 (function () {
-  if (window._nexusPartyInjected) return;
-  window._nexusPartyInjected = true;
+  if (window._squadCompanionPartyInjected) return;
+  window._squadCompanionPartyInjected = true;
 
   // ── Compact chrome for the overlay window ──────────────────────────────
   //
@@ -51,7 +51,7 @@ const proxyInjectScript = `
           if (wrapper) {
             clearInterval(clickPoll);
             wrapper.click();
-            console.log('[Nexus] Auto-clicked "Click to connect"');
+            console.log('[Tarkov Squad Companion] Auto-clicked "Click to connect"');
           }
         }
       }, 300);
@@ -67,8 +67,8 @@ const proxyInjectScript = `
       if (id && id.length >= 2 && id.length <= 10 && !/click|connect/i.test(id)) {
         sent = true;
         clearInterval(idPoll);
-        console.log('[Nexus] Captured Remote ID from map:', id);
-        fetch('/nexus/capture-id', {
+        console.log('[Tarkov Squad Companion] Captured Remote ID from map:', id);
+        fetch('/squad-companion/capture-id', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId: id })
@@ -183,7 +183,7 @@ const proxyInjectScript = `
       if (seen) {
         clearInterval(timer);
         fillMapAfterConsent();
-        fetch('/nexus/accept-cookies', { method: 'POST', headers: { 'X-Nexus-Accept-Cookies': '1' } }).catch(function () {});
+        fetch('/squad-companion/accept-cookies', { method: 'POST', headers: { 'X-Squad-Companion-Accept-Cookies': '1' } }).catch(function () {});
         return;
       }
       // Banner never appeared. Wait a few ticks so React can still mount it
@@ -264,13 +264,13 @@ const proxyInjectScript = `
              'white-space:nowrap;background:rgba(0,0,0,0.8);color:#4ade80;' +
              'padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;' +
              'border:1px solid #166534;font-family:sans-serif;">' + label + '</div>' +
-        '<img id="nexus-arrow-' + id.replace(/\W/g,'_') + '" ' +
+        '<img id="squad-companion-arrow-' + id.replace(/\W/g,'_') + '" ' +
              'src="/maps/interactive/player-position.png" ' +
              'style="width:28px;height:28px;filter:hue-rotate(120deg);"/>' +
       '</div>';
 
     var icon = window.L.divIcon({
-      className: 'nexus-party-marker',
+      className: 'squad-companion-party-marker',
       html: html,
       iconSize: [28, 28],
       iconAnchor: [14, 14],
@@ -289,7 +289,7 @@ const proxyInjectScript = `
 
     var imgEl = null;
     requestAnimationFrame(function () {
-      imgEl = document.getElementById('nexus-arrow-' + id.replace(/\W/g,'_'));
+      imgEl = document.getElementById('squad-companion-arrow-' + id.replace(/\W/g,'_'));
       if (members[id]) members[id].imgEl = imgEl;
     });
 

@@ -28,7 +28,7 @@ func sha256Hex(t *testing.T, content []byte) string {
 }
 
 func TestParseChecksumHex_PlainSha256sum(t *testing.T) {
-	got, err := parseChecksumHex("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  Tarkov-Nexus_windows_amd64.zip\n")
+	got, err := parseChecksumHex("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  TarkovSquadCompanion_windows_amd64.zip\n")
 	if err != nil {
 		t.Fatalf("parseChecksumHex error: %v", err)
 	}

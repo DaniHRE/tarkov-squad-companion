@@ -27,19 +27,19 @@ export const Panel: React.FC<PanelProps> = ({
           <Disclosure.Button
             className={cn(
               'flex w-full items-center justify-between p-6 text-left transition-all duration-300',
-              'hover:bg-bg-hover focus:outline-none focus:ring-2 focus:ring-primary-purple/50 focus:ring-inset',
+              'hover:bg-bg-hover focus:outline-none focus:ring-2 focus:ring-brand-teal/50 focus:ring-inset',
               open ? 'rounded-t-xl' : 'rounded-xl',
               headerClassName
             )}
           >
             <div className="flex items-center gap-3">
-              {icon && <div className="flex-shrink-0 text-primary-purple">{icon}</div>}
+              {icon && <div className="flex-shrink-0 text-brand-teal">{icon}</div>}
               <h3 className="text-xl font-semibold text-text-primary">{title}</h3>
             </div>
 
             <ChevronDownIcon
               className={cn(
-                'h-5 w-5 text-primary-purple transition-transform duration-300',
+                'h-5 w-5 text-brand-teal transition-transform duration-300',
                 open && 'rotate-180'
               )}
             />

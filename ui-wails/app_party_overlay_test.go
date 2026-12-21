@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"tarkov-screenshot-analyzer/internal/overlay"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
 )
 
 func TestSyncPartyOverlayValidatesAndAcceptsCurrentMembers(t *testing.T) {

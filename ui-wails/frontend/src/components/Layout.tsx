@@ -11,7 +11,7 @@ import { cn } from '../utils';
 import { StatusIndicator, ParticleBackground } from './ui';
 import { TitleBar } from './TitleBar';
 import { PartyNotifications } from './PartyNotifications';
-import ObiLogo from '../assets/images/Obi_logo-trans.png';
+import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
 import { GetVersion } from '../../wailsjs/go/main/App';
 import { Badge } from './ui';
 
@@ -48,16 +48,16 @@ export function Layout() {
         <div className="absolute inset-0 bg-bg-card/90 backdrop-blur-xl border-r border-border-color/30 rounded-bl-xl" />
 
         {/* Gradient border on right edge */}
-        <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-primary-purple/50 to-transparent" />
+        <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-brand-teal/50 to-transparent" />
 
         {/* Content */}
         <div className="relative flex flex-col h-full">
           {/* Logo/Title */}
           <div className="flex items-center gap-3 h-16 px-6 border-b border-border-color/30">
-            <img src={ObiLogo} alt="Obsidian Network" className="w-10 h-10 flex-shrink-0" />
+            <img src={SquadCompanionLogo} alt="Tarkov Squad Companion" className="w-10 h-10 flex-shrink-0" />
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold gradient-text leading-tight">Tarkov Nexus</h1>
-              <span className="text-xs text-text-muted leading-tight">By Obsidian Network</span>
+              <h1 className="text-xl font-bold gradient-text leading-tight">Tarkov Squad Companion</h1>
+              <span className="text-xs text-text-muted leading-tight">Live squad map</span>
             </div>
           </div>
 
@@ -73,7 +73,7 @@ export function Layout() {
                     'group flex items-center px-4 py-3 text-sm font-medium rounded-lg',
                     'transition-all duration-300 ease-out relative overflow-hidden',
                     isActive
-                      ? 'bg-primary-purple/20 text-text-primary shadow-glow-sm'
+                      ? 'bg-brand-teal/20 text-text-primary shadow-glow-sm'
                       : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
                   )
                 }
@@ -82,7 +82,7 @@ export function Layout() {
                   <>
                     {/* Active indicator gradient */}
                     {isActive && (
-                      <div className="absolute inset-0 bg-gradient-to-r from-primary-purple/20 via-electric-purple/10 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-brand-teal/20 via-accent-amber/10 to-transparent" />
                     )}
 
                     {/* Icon */}
@@ -90,8 +90,8 @@ export function Layout() {
                       className={cn(
                         'w-5 h-5 mr-3 relative z-10 transition-all duration-300',
                         isActive
-                          ? 'text-primary-purple'
-                          : 'text-text-muted group-hover:text-primary-purple group-hover:scale-110'
+                          ? 'text-brand-teal'
+                          : 'text-text-muted group-hover:text-brand-teal group-hover:scale-110'
                       )}
                     />
 
@@ -100,7 +100,7 @@ export function Layout() {
 
                     {/* Animated underline on hover (for inactive items) */}
                     {!isActive && (
-                      <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-primary-purple to-electric-purple scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                      <div className="absolute bottom-0 left-4 right-4 h-0.5 bg-gradient-to-r from-brand-teal to-accent-amber scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
                     )}
                   </>
                 )}

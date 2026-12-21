@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/game"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
 
 	"github.com/gorilla/websocket"
 )
@@ -132,15 +132,15 @@ func TestConnectSendsIdentifyingHeaders(t *testing.T) {
 		t.Fatal("no handshake observed")
 	}
 
-	if got := req.Header.Get("Origin"); got != "TarkovNexus" {
-		t.Errorf("Origin header = %q, want %q — tarkov.dev cannot attribute the traffic without it", got, "TarkovNexus")
+	if got := req.Header.Get("Origin"); got != "TarkovSquadCompanion" {
+		t.Errorf("Origin header = %q, want %q — tarkov.dev cannot attribute the traffic without it", got, "TarkovSquadCompanion")
 	}
 
 	ua := req.Header.Get("User-Agent")
-	if !strings.HasPrefix(ua, "TarkovNexus/") {
-		t.Errorf("User-Agent = %q, want a TarkovNexus/<version> value", ua)
+	if !strings.HasPrefix(ua, "TarkovSquadCompanion/") {
+		t.Errorf("User-Agent = %q, want a TarkovSquadCompanion/<version> value", ua)
 	}
-	if ua == "TarkovNexus/" {
+	if ua == "TarkovSquadCompanion/" {
 		t.Error("User-Agent carries no version")
 	}
 }
@@ -149,7 +149,7 @@ func TestConnectSendsIdentifyingHeaders(t *testing.T) {
 //
 //	if (!req.headers.origin?.startsWith('http')) { ws.nativePing = true; }
 //
-// "TarkovNexus" does not start with "http", so the server uses protocol-level
+// "TarkovSquadCompanion" does not start with "http", so the server uses protocol-level
 // ping frames, which gorilla/websocket answers automatically. Changing the
 // Origin to a URL would silently flip the server onto JSON pings.
 func TestOriginKeepsNativePing(t *testing.T) {

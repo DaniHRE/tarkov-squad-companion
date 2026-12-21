@@ -186,11 +186,11 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const getIcon = () => {
     switch (toast.type) {
       case 'friendRequest':
-        return <UserPlusIcon className="h-6 w-6 text-primary-purple" />;
+        return <UserPlusIcon className="h-6 w-6 text-brand-teal" />;
       case 'partyInvite':
         return <UserGroupIcon className="h-6 w-6 text-blue-400" />;
       case 'success':
-        return <CheckIcon className="h-6 w-6 text-neon-green" />;
+        return <CheckIcon className="h-6 w-6 text-brand-teal" />;
       case 'error':
         return <ExclamationTriangleIcon className="h-6 w-6 text-error" />;
       case 'info':
@@ -201,11 +201,11 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const getBorderColor = () => {
     switch (toast.type) {
       case 'friendRequest':
-        return 'border-primary-purple/50';
+        return 'border-brand-teal/50';
       case 'partyInvite':
         return 'border-blue-500/50';
       case 'success':
-        return 'border-neon-green/50';
+        return 'border-brand-teal/50';
       case 'error':
         return 'border-error/50';
       case 'info':
@@ -216,11 +216,11 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const getGlowColor = () => {
     switch (toast.type) {
       case 'friendRequest':
-        return 'shadow-primary-purple/20';
+        return 'shadow-brand-teal/20';
       case 'partyInvite':
         return 'shadow-blue-500/20';
       case 'success':
-        return 'shadow-neon-green/20';
+        return 'shadow-brand-teal/20';
       case 'error':
         return 'shadow-error/20';
       case 'info':
@@ -252,7 +252,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         {toast.duration !== 0 && (
           <div className="h-0.5 bg-bg-hover overflow-hidden">
             <div
-              className={`h-full ${toast.type === 'error' ? 'bg-error' : toast.type === 'friendRequest' ? 'bg-primary-purple' : toast.type === 'partyInvite' ? 'bg-blue-500' : 'bg-neon-green'}`}
+              className={`h-full ${toast.type === 'error' ? 'bg-error' : toast.type === 'friendRequest' ? 'bg-brand-teal' : toast.type === 'partyInvite' ? 'bg-blue-500' : 'bg-brand-teal'}`}
               style={{
                 animation: `shrink ${toast.duration || (toast.actions ? 8000 : 5000)}ms linear forwards`,
               }}

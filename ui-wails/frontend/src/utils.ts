@@ -57,7 +57,7 @@ export function getLogLevelColor(level: string): string {
     case 'info':
       return 'text-blue-400';
     case 'debug':
-      return 'text-primary-purple';
+      return 'text-brand-teal';
     default:
       return 'text-gray-400';
   }
@@ -73,7 +73,7 @@ export function getLogLevelBadge(level: string): string {
     case 'info':
       return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
     case 'debug':
-      return 'bg-primary-purple/10 text-primary-purple border-primary-purple/20';
+      return 'bg-brand-teal/10 text-brand-teal border-brand-teal/20';
     default:
       return 'bg-gray-500/10 text-gray-400 border-gray-500/20';
   }

@@ -84,11 +84,11 @@ export function UpdateNotification({
             >
               <Dialog.Panel className="release-notes-panel transform rounded-2xl bg-bg-card border border-border-color shadow-2xl">
                 {/* Header */}
-                <div className="relative shrink-0 bg-gradient-to-r from-primary-purple/20 to-electric-purple/10 p-4 sm:p-6 border-b border-border-color">
+                <div className="relative shrink-0 bg-gradient-to-r from-brand-teal/20 to-accent-amber/10 p-4 sm:p-6 border-b border-border-color">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-primary-purple/20 flex items-center justify-center">
-                        <ArrowDownTrayIcon className="w-5 h-5 text-primary-purple" />
+                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-brand-teal/20 flex items-center justify-center">
+                        <ArrowDownTrayIcon className="w-5 h-5 text-brand-teal" />
                       </div>
                       <div>
                         <Dialog.Title className="text-xl font-bold text-text-primary">
@@ -132,7 +132,7 @@ export function UpdateNotification({
                       </div>
                       <div className="w-full bg-bg-dark rounded-full h-2 overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-primary-purple to-electric-purple transition-all duration-300"
+                          className="h-full bg-gradient-to-r from-brand-teal to-accent-amber transition-all duration-300"
                           style={{
                             width: isInstalling ? '100%' : `${downloadProgress}%`,
                           }}
@@ -204,7 +204,7 @@ export function UpdateNotification({
                         <Button
                           variant="primary"
                           onClick={onRestart}
-                          className="flex-1 min-h-11 bg-neon-green hover:bg-neon-green/90"
+                          className="flex-1 min-h-11 bg-brand-teal hover:bg-brand-teal/90"
                         >
                           Restart Now
                         </Button>

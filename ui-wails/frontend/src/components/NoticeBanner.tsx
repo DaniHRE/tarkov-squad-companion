@@ -27,9 +27,9 @@ const severityStyles = {
     label: 'Warning',
   },
   info: {
-    wrapper: 'bg-primary-purple/10 border-primary-purple/40',
-    icon: <InformationCircleIcon className="w-5 h-5 text-primary-purple flex-shrink-0 mt-0.5" />,
-    pill: 'bg-primary-purple/25 text-primary-purple',
+    wrapper: 'bg-brand-teal/10 border-brand-teal/40',
+    icon: <InformationCircleIcon className="w-5 h-5 text-brand-teal flex-shrink-0 mt-0.5" />,
+    pill: 'bg-brand-teal/25 text-brand-teal',
     label: 'Info',
   },
 } as const;
@@ -71,7 +71,7 @@ export function NoticeBanner({ notices, onDismiss }: NoticeBannerProps) {
                       e.preventDefault();
                       void OpenURL(n.link!);
                     }}
-                    className="text-sm text-primary-purple hover:text-electric-purple transition-colors mt-2 inline-block"
+                    className="text-sm text-brand-teal hover:text-accent-amber transition-colors mt-2 inline-block"
                   >
                     {n.linkText || 'Learn more'} →
                   </a>

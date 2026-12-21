@@ -16,7 +16,7 @@ import (
 
 	"github.com/wailsapp/wails/v2"
 
-	"tarkov-screenshot-analyzer/internal/mapwindow"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/mapwindow"
 )
 
 //go:embed mapwindow_assets
@@ -24,7 +24,7 @@ var mapWindowAssets embed.FS
 
 // mapWindowClass is the Win32 window class the map window registers under.
 // It must be unique so FindWindow can locate the HWND Wails does not expose.
-const mapWindowClass = "TarkovNexus.MapWindow"
+const mapWindowClass = "TarkovSquadCompanion.MapWindow"
 
 // MapWindowApp is a minimal Wails app that displays tarkov.dev with party markers injected.
 // It has no integration services — it is a pure viewer window.
@@ -255,7 +255,7 @@ func (m *MapWindowApp) flushPlacement() {
 	}
 }
 
-// mapWindowStatePath is %APPDATA%\TarkovNexus\mapwindow.json. Kept apart from
+// mapWindowStatePath is %APPDATA%\TarkovSquadCompanion\mapwindow.json. Kept apart from
 // config.json: two processes writing one file is a corruption risk, and the
 // map window child has no config plumbing.
 func mapWindowStatePath() string {
@@ -263,7 +263,7 @@ func mapWindowStatePath() string {
 	if err != nil {
 		return "mapwindow.json"
 	}
-	return filepath.Join(appData, "TarkovNexus", "mapwindow.json")
+	return filepath.Join(appData, "TarkovSquadCompanion", "mapwindow.json")
 }
 
 func (m *MapWindowApp) domReady(ctx context.Context) {
@@ -310,12 +310,12 @@ func RunMapWindow(remoteID, mapName string) {
 	// and map settings survive between sessions.
 	var webviewUserDataPath string
 	if appData, err := os.UserConfigDir(); err == nil {
-		webviewUserDataPath = filepath.Join(appData, "TarkovNexus", "MapWindow")
+		webviewUserDataPath = filepath.Join(appData, "TarkovSquadCompanion", "MapWindow")
 	}
 
 	size := mapwindow.LaunchSize(app.state)
 	wails.Run(&options.App{ //nolint:errcheck
-		Title:     "Party Map – Tarkov Nexus",
+		Title:     "Party Map – Tarkov Squad Companion",
 		Width:     size.W,
 		Height:    size.H,
 		MinWidth:  200,

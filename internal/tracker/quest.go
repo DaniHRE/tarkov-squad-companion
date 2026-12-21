@@ -2,9 +2,9 @@ package tracker
 
 import (
 	"fmt"
-	"tarkov-screenshot-analyzer/internal/game"
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/storage"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/storage"
 )
 
 // QuestTracker manages quest tracking with TarkovTracker API

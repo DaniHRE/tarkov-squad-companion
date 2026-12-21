@@ -37,7 +37,7 @@ func main() {
 	app := NewApp(dataDir)
 
 	err := wails.Run(&options.App{
-		Title:     "Tarkov Nexus",
+		Title:     "Tarkov Squad Companion",
 		Width:     1280,
 		Height:    800,
 		MinWidth:  800,
@@ -70,7 +70,7 @@ func main() {
 
 // resolveDataDir returns the application data directory.
 // If an explicit --config path was given, use its parent directory.
-// Otherwise default to %AppData%/TarkovNexus, creating it if needed.
+// Otherwise default to %AppData%/TarkovSquadCompanion, creating it if needed.
 // If a config.json exists next to the exe (legacy location), migrate it.
 func resolveDataDir(explicitConfig string) string {
 	if explicitConfig != "" {
@@ -83,7 +83,7 @@ func resolveDataDir(explicitConfig string) string {
 		return ""
 	}
 
-	dir := filepath.Join(appData, "TarkovNexus")
+	dir := filepath.Join(appData, "TarkovSquadCompanion")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		fmt.Printf("Warning: could not create data directory %s: %v\n", dir, err)
 		return ""

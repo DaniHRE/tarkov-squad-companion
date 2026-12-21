@@ -39,7 +39,7 @@ after(async () => {
   await server?.close();
 });
 
-const note = {tag:'v1.2.3-beta.1+build.2',name:'Release',releaseUrl:'https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/tag/v1.2.3-beta.1%2Bbuild.2',publishedAt:null};
+const note = {tag:'v1.2.3-beta.1+build.2',name:'Release',releaseUrl:'https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v1.2.3-beta.1%2Bbuild.2',publishedAt:null};
 const render = async (...bodies) => {
  const page = await browser.newPage();
  try {
@@ -61,14 +61,14 @@ const render = async (...bodies) => {
 };
 
 test('relative files resolve at the exact tag and dot segments stay in the repository',async()=>{
- const html=await render('[Guide](docs/../README.md) [Root](/ObsidianNetwork/Tarkov-Nexus/issues) [Parent](../../LICENSE)');
- assert.ok(html.includes('href="https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/v1.2.3-beta.1%2Bbuild.2/README.md"'));
- assert.ok(html.includes('href="https://github.com/ObsidianNetwork/Tarkov-Nexus/issues"'));
- assert.ok(html.includes('href="https://github.com/ObsidianNetwork/Tarkov-Nexus/blob/v1.2.3-beta.1%2Bbuild.2/LICENSE"'));
+ const html=await render('[Guide](docs/../README.md) [Root](/DaniHRE/tarkov-squad-companion/issues) [Parent](../../LICENSE)');
+ assert.ok(html.includes('href="https://github.com/DaniHRE/tarkov-squad-companion/blob/v1.2.3-beta.1%2Bbuild.2/README.md"'));
+ assert.ok(html.includes('href="https://github.com/DaniHRE/tarkov-squad-companion/issues"'));
+ assert.ok(html.includes('href="https://github.com/DaniHRE/tarkov-squad-companion/blob/v1.2.3-beta.1%2Bbuild.2/LICENSE"'));
 });
 test('relative images use raw files while other hosts remain explicit links',async()=>{
  const html=await render('![Diagram](images/map.png) ![External](https://example.com/map.png) ![Private](https://127.0.0.1:8443/action) ![Blocked](javascript:alert)');
- assert.ok(html.includes('src="https://raw.githubusercontent.com/ObsidianNetwork/Tarkov-Nexus/v1.2.3-beta.1%2Bbuild.2/images/map.png"'));
+ assert.ok(html.includes('src="https://raw.githubusercontent.com/DaniHRE/tarkov-squad-companion/v1.2.3-beta.1%2Bbuild.2/images/map.png"'));
  assert.ok(html.includes('referrerPolicy="no-referrer"'));
  assert.ok(html.includes('href="https://example.com/map.png"'));
  assert.ok(html.includes('href="https://127.0.0.1:8443/action"'));
@@ -140,7 +140,7 @@ test('an offered release treats the Go zero time as an unknown publication date'
   const publishedAt=await page.evaluate(async()=>{
    const {offeredNotes}=await import('/src/features/release-notes/offeredNotes.ts');
    return offeredNotes({
-    version:'1.3.0',releaseUrl:'https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/tag/v1.3.0',
+    version:'1.3.0',releaseUrl:'https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v1.3.0',
     releaseDate:'0001-01-01T00:00:00Z',releaseName:'Release',releaseBody:'# Notes',
     assetUrl:'https://example.invalid/release.zip',assetName:'release.zip',assetSize:1,isPrerelease:false,
    }).publishedAt;

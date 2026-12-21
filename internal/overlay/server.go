@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/updater"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 
 	"github.com/gorilla/websocket"
 )
@@ -34,8 +34,8 @@ type PartyPosition struct {
 
 // Server represents the local overlay HTTP + WebSocket server.
 // It serves:
-//   - GET /nexus/map   → built-in Leaflet map viewer page
-//   - GET /nexus/state → current state as JSON (for map page on load)
+//   - GET /squad-companion/map   → built-in Leaflet map viewer page
+//   - GET /squad-companion/state → current state as JSON (for map page on load)
 //   - WS  /ws          → WebSocket for map viewer page
 //   - WS  /            → WebSocket (backward-compat for Tampermonkey script)
 //   - *   /*           → reverse proxy to tarkov.dev (for iframe map window)
@@ -90,7 +90,7 @@ func defaultConsentFile() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "TarkovNexus", "cookie-consent-accepted")
+	return filepath.Join(dir, "TarkovSquadCompanion", "cookie-consent-accepted")
 }
 
 func fileExists(path string) bool {
@@ -122,10 +122,10 @@ func cookieConsentCookie() *http.Cookie {
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", s.handleWebSocket)                       // WS for map viewer
-	mux.HandleFunc("/nexus/map", s.handleMapPage)                  // built-in Leaflet map viewer
-	mux.HandleFunc("/nexus/state", s.handleState)                  // JSON state endpoint
-	mux.HandleFunc("/nexus/capture-id", s.handleCaptureID)         // receives session ID from injected script
-	mux.HandleFunc("/nexus/accept-cookies", s.handleAcceptCookies) // promotes client-side consent cookie to a persistent first-party cookie
+	mux.HandleFunc("/squad-companion/map", s.handleMapPage)                  // built-in Leaflet map viewer
+	mux.HandleFunc("/squad-companion/state", s.handleState)                  // JSON state endpoint
+	mux.HandleFunc("/squad-companion/capture-id", s.handleCaptureID)         // receives session ID from injected script
+	mux.HandleFunc("/squad-companion/accept-cookies", s.handleAcceptCookies) // promotes client-side consent cookie to a persistent first-party cookie
 	mux.HandleFunc("/", s.handleRoot)                              // catch-all: WS upgrade or proxy to tarkov.dev
 
 	s.server = &http.Server{
@@ -350,7 +350,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleCaptureID receives the tarkov.dev session ID from the injected script.
-// POST /nexus/capture-id  body: {"sessionId":"ABCD"}
+// POST /squad-companion/capture-id  body: {"sessionId":"ABCD"}
 func (s *Server) handleCaptureID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	if r.Method == http.MethodOptions {
@@ -392,7 +392,7 @@ func (s *Server) handleAcceptCookies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if r.Header.Get("X-Nexus-Accept-Cookies") != "1" {
+	if r.Header.Get("X-Squad-Companion-Accept-Cookies") != "1" {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -604,7 +604,7 @@ func rewriteLocalReferer(ref string) string {
 
 // ── Tarkov.dev reverse proxy ───────────────────────────────────────────────
 //
-// Proxies every non-WS, non-/nexus/* request to https://tarkov.dev.
+// Proxies every non-WS, non-/squad-companion/* request to https://tarkov.dev.
 // For HTML responses the proxy:
 //   - Strips X-Frame-Options and Content-Security-Policy so the page can be
 //     loaded inside an iframe served from localhost.
@@ -631,7 +631,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// application partly because its requests could not be attributed to
 		// anyone (see docs/tarkov-dev-remediation.md). Everything we fetch on
 		// the user's behalf now says who is asking and on which version.
-		req.Header.Set("X-Tarkov-Nexus-Version", updater.Version)
+		req.Header.Set("X-TarkovSquadCompanion-Version", updater.Version)
 
 		// Prefer gzip so assets stay compressed on the wire — that is
 		// tarkov.dev's bandwidth, not ours — and gzip is the one encoding the
@@ -688,7 +688,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// `const startURL = "http://wails.localhost/"` for the Windows WebView2
 		// frontend, which is what hosts the map window's iframe (unchanged from
 		// v2.11.0, re-checked at the v2.15.0 upgrade). 'self' covers the built-in
-		// viewer at /nexus/map framing it from this same origin.
+		// viewer at /squad-companion/map framing it from this same origin.
 		resp.Header.Add("Content-Security-Policy", frameAncestorsPolicy)
 
 		ct := resp.Header.Get("Content-Type")

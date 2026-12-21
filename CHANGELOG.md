@@ -1,6 +1,6 @@
 # Changelog
 
-All notable public changes to Tarkov Nexus are documented here.
+All notable public changes to Tarkov Squad Companion are documented here.
 
 This changelog is maintained with [Changie](https://changie.dev/) from reviewed,
 public-safe change fragments in the private development repository. Internal
@@ -23,7 +23,7 @@ summaries rather than copied private commit messages.
 
 - Choose a square or circular map and adjust map opacity from 20% to 100% using the control pill. Drag the visible circle edge to resize, or use the clearer square border. Appearance is remembered between sessions.
 - The party map window remembers its position, size, and pinned state, with recovery when your monitor arrangement changes.
-- Read complete GitHub release notes inside Tarkov Nexus from update prompts and Settings, with formatted content, saved offline copies, retry controls, and links to the matching published release.
+- Read complete GitHub release notes inside Tarkov Squad Companion from update prompts and Settings, with formatted content, saved offline copies, retry controls, and links to the matching published release.
 
 ### Fixed
 
@@ -66,7 +66,7 @@ summaries rather than copied private commit messages.
 
 ### Changed
 
-- Reworked tarkov.dev communication to use only supported protocol messages and to identify Tarkov Nexus traffic explicitly.
+- Reworked tarkov.dev communication to use only supported protocol messages and to identify Tarkov Squad Companion traffic explicitly.
 - Added fail-closed map-name validation and corrected map aliases before remote commands are sent.
 - Changed the local map proxy to preserve upstream security headers and stop modifying consent, branding, and saved map preferences beyond what is required to embed the map.
 - Changed updater downloads to install an exact release tag and require the matching SHA-256 checksum before installation.
@@ -169,7 +169,7 @@ summaries rather than copied private commit messages.
 
 ### Added
 
-- First public release of Tarkov Nexus.
+- First public release of Tarkov Squad Companion.
 - Real-time position synchronization with tarkov.dev maps.
 - Automatic map detection from Escape from Tarkov logs.
 - TarkovTracker quest synchronization.

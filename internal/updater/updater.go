@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 	"github.com/inconshreveable/go-update"
 	"golang.org/x/mod/semver"
-	"tarkov-screenshot-analyzer/internal/logger"
 )
 
 // Updater manages application updates
@@ -356,7 +356,7 @@ del "%%~f0"`, exePath)
 
 	// Get temp directory
 	tempDir := os.TempDir()
-	batchPath := filepath.Join(tempDir, "tarkov_nexus_restart.bat")
+	batchPath := filepath.Join(tempDir, "tarkov_squad_companion_restart.bat")
 
 	// Write batch script
 	if err := os.WriteFile(batchPath, []byte(batchContent), 0755); err != nil {
@@ -501,5 +501,5 @@ func (u *Updater) emit(event string, data interface{}) {
 
 // GetAssetName returns the expected archive base name for the current platform.
 func GetAssetName() string {
-	return fmt.Sprintf("Tarkov-Nexus_%s_%s", runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("TarkovSquadCompanion_%s_%s", runtime.GOOS, runtime.GOARCH)
 }

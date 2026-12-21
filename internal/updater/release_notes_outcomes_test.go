@@ -19,7 +19,7 @@ type notesOutcomeFixture struct {
 }
 
 func TestReleaseNotes_HTTPOutcomesPreserveIdentityAndSavedContent(t *testing.T) {
-	valid := `{"tag_name":"v1.2.3","draft":false,"body":"# Published notes","html_url":"https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/tag/v1.2.3","published_at":"2026-09-05T00:00:00Z"}`
+	valid := `{"tag_name":"v1.2.3","draft":false,"body":"# Published notes","html_url":"https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v1.2.3","published_at":"2026-09-05T00:00:00Z"}`
 	cases := []struct {
 		name    string
 		status  int
@@ -59,7 +59,7 @@ func TestReleaseNotes_HTTPOutcomesPreserveIdentityAndSavedContent(t *testing.T) 
 					}
 				})
 				defer closeServer()
-				client.owner, client.repo = "ObsidianNetwork", "Tarkov-Nexus"
+				client.owner, client.repo = "DaniHRE", "tarkov-squad-companion"
 				service := NewReleaseNotes(client, t.TempDir(), "1.2.3")
 				cachedBody := "# Saved notes\n\nPreviously fetched release text."
 				if cached == "empty" {
@@ -109,7 +109,7 @@ func TestReleaseNotes_HTTPOutcomesPreserveIdentityAndSavedContent(t *testing.T) 
 	t.Run("development version", func(t *testing.T) {
 		client, closeServer := releaseNotesTestClient(t, func(w http.ResponseWriter, r *http.Request) { t.Error("development version performed HTTP lookup") })
 		defer closeServer()
-		client.owner, client.repo = "ObsidianNetwork", "Tarkov-Nexus"
+		client.owner, client.repo = "DaniHRE", "tarkov-squad-companion"
 		service := NewReleaseNotes(client, t.TempDir(), "dev-build")
 		result := service.Refresh(context.Background(), "dev-build")
 		if result.Version != "dev-build" || result.Lookup != NoteMissing || result.Note != nil || result.ReleaseURL != client.notesURL("") {
@@ -136,7 +136,7 @@ func TestReleaseNotes_RetryDeadlineSuppressesAnotherRequest(t *testing.T) {
 		w.WriteHeader(http.StatusTooManyRequests)
 	})
 	defer closeServer()
-	client.owner, client.repo = "ObsidianNetwork", "Tarkov-Nexus"
+	client.owner, client.repo = "DaniHRE", "tarkov-squad-companion"
 	service := NewReleaseNotes(client, t.TempDir(), "1.2.3")
 
 	first := service.Refresh(context.Background(), "1.2.3")

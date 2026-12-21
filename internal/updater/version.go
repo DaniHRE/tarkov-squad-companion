@@ -11,7 +11,7 @@ import (
 // Version is the current application version.
 // Overridden at build time by release.yml via:
 //
-//	go build -ldflags "-X tarkov-screenshot-analyzer/internal/updater.Version=3.4.0"
+//	go build -ldflags "-X github.com/DaniHRE/tarkov-squad-companion/internal/updater.Version=3.4.0"
 //
 // Local builds use a semver-compatible sentinel, displayed as DEV in the sidebar.
 var Version = "0.0.0-dev"

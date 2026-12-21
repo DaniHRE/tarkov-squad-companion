@@ -175,7 +175,7 @@ export function Logs() {
             <Badge variant="info">{`Info: ${stats.info}`}</Badge>
             <Badge variant="warning">{`Warning: ${stats.warning}`}</Badge>
             <Badge variant="error">{`Error: ${stats.error}`}</Badge>
-            <Badge variant="default" className="bg-primary-purple/10 text-primary-purple border-primary-purple/20">{`Debug: ${stats.debug}`}</Badge>
+            <Badge variant="default" className="bg-brand-teal/10 text-brand-teal border-brand-teal/20">{`Debug: ${stats.debug}`}</Badge>
           </div>
         )}
 
@@ -184,7 +184,7 @@ export function Logs() {
           {/* Level Filter */}
           <div className="flex-shrink-0">
             <div className="flex items-center gap-3">
-              <FunnelIcon className="w-5 h-5 text-primary-purple" />
+              <FunnelIcon className="w-5 h-5 text-brand-teal" />
               <div className="flex gap-2">
                 {(['all', 'info', 'warning', 'error', 'debug'] as const).map((level) => (
                   <button
@@ -194,7 +194,7 @@ export function Logs() {
                       'px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-300 border',
                       selectedLevel === level
                         ? getLogLevelBadge(level)
-                        : 'glass-card text-text-muted hover:text-text-primary hover:border-primary-purple/50'
+                        : 'glass-card text-text-muted hover:text-text-primary hover:border-brand-teal/50'
                     )}
                   >
                     {level.charAt(0).toUpperCase() + level.slice(1)}
@@ -224,7 +224,7 @@ export function Logs() {
               type="checkbox"
               checked={autoScroll}
               onChange={(e) => setAutoScroll(e.target.checked)}
-              className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50 transition-all"
+              className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50 transition-all"
             />
             <span className="ml-3 text-text-secondary group-hover:text-text-primary text-sm transition-colors">Auto-scroll</span>
           </label>
@@ -236,7 +236,7 @@ export function Logs() {
         {isLoading ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-text-secondary text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-purple mx-auto mb-4"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-teal mx-auto mb-4"></div>
               <p className="text-sm">Loading logs...</p>
             </div>
           </div>
@@ -265,7 +265,7 @@ export function Logs() {
       <div className="px-6 py-3 border-t border-border-color/30 bg-bg-card/50">
         <div className="flex items-center justify-between text-sm text-text-muted">
           <span>
-            Showing <span className="text-primary-purple font-medium">{filteredLogs.length}</span> of <span className="text-primary-purple font-medium">{logs.length}</span> logs
+            Showing <span className="text-brand-teal font-medium">{filteredLogs.length}</span> of <span className="text-brand-teal font-medium">{logs.length}</span> logs
           </span>
           <span>Buffer: Last 500 entries</span>
         </div>

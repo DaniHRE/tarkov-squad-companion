@@ -13,10 +13,10 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     const baseStyles = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-medium border transition-all duration-300';
 
     const variantStyles = {
-      success: 'bg-neon-green/10 text-neon-green border-neon-green/20',
+      success: 'bg-brand-teal/10 text-brand-teal border-brand-teal/20',
       warning: 'bg-warning/10 text-warning border-warning/20',
       error: 'bg-error/10 text-error border-error/20',
-      info: 'bg-primary-purple/10 text-primary-purple border-primary-purple/20',
+      info: 'bg-brand-teal/10 text-brand-teal border-brand-teal/20',
       default: 'bg-text-muted/10 text-text-secondary border-border-color/20',
     };
 
@@ -34,10 +34,10 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
           <span
             className={cn(
               'flex h-2 w-2 rounded-full animate-pulse',
-              variant === 'success' && 'bg-neon-green',
+              variant === 'success' && 'bg-brand-teal',
               variant === 'warning' && 'bg-warning',
               variant === 'error' && 'bg-error',
-              variant === 'info' && 'bg-primary-purple',
+              variant === 'info' && 'bg-brand-teal',
               variant === 'default' && 'bg-text-muted'
             )}
           />

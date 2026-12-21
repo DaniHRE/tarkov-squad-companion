@@ -23,8 +23,8 @@ class NotesBoundary extends Component<{ readonly children: ReactNode; readonly b
   render() {
     return this.state.failed
       ? <div role="alert" className="text-text-secondary">
-        <p>Couldn’t display release notes. Read this release on GitHub or reload Tarkov Nexus to try the formatter again.</p>
-        <Button variant="secondary" className="mt-4 min-h-11 text-text-primary" onClick={() => window.location.reload()}>Reload Tarkov Nexus</Button>
+        <p>Couldn’t display release notes. Read this release on GitHub or reload Tarkov Squad Companion to try the formatter again.</p>
+        <Button variant="secondary" className="mt-4 min-h-11 text-text-primary" onClick={() => window.location.reload()}>Reload Tarkov Squad Companion</Button>
       </div>
       : this.props.children;
   }

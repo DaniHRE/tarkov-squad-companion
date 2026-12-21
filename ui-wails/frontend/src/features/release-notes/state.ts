@@ -1,7 +1,7 @@
 import type { updater } from '../../../wailsjs/go/models';
 import type { ReleaseNotesState } from './types';
 
-export const allReleasesURL = 'https://github.com/ObsidianNetwork/Tarkov-Nexus/releases';
+export const allReleasesURL = 'https://github.com/DaniHRE/tarkov-squad-companion/releases';
 
 export function loadingReleaseNotes(version: string | null): ReleaseNotesState {
   return { kind: 'loading', version, releaseUrl: version ? `${allReleasesURL}/tag/${encodeURIComponent(`v${version.replace(/^v/, '')}`)}` : '', publishedAt: null, retryAt: null, refreshing: true, retryable: false };

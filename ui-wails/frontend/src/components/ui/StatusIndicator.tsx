@@ -18,7 +18,7 @@ export const StatusIndicator = forwardRef<HTMLDivElement, StatusIndicatorProps>(
     };
 
     const statusStyles = {
-      success: 'bg-neon-green',
+      success: 'bg-brand-teal',
       warning: 'bg-warning',
       error: 'bg-error',
       offline: 'bg-text-muted',

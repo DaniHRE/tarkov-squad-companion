@@ -14,12 +14,12 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 )
 
 const (
 	// NoticeURL is the location of the maintainer-edited notice file.
-	NoticeURL = "https://raw.githubusercontent.com/ObsidianNetwork/Tarkov-Nexus/main/notices/status.json"
+	NoticeURL = "https://raw.githubusercontent.com/DaniHRE/tarkov-squad-companion/main/notices/status.json"
 
 	// DefaultInterval satisfies the "visible within one hour" product metric
 	// while staying a trivial request volume against the CDN.

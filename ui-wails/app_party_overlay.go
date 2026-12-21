@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tarkov-screenshot-analyzer/internal/overlay"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
 )
 
 var partyOverlayUserIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)

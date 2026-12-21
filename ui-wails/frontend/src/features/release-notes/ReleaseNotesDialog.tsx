@@ -41,7 +41,7 @@ function ReleaseNotesReader({ onClose }: Pick<ReleaseNotesDialogProps, 'onClose'
       <div className="fixed inset-0 bg-black/60" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6">
         <DialogPanel className="release-notes-panel rounded-2xl border border-border-color bg-bg-card shadow-2xl">
-          <header className="shrink-0 border-b border-border-color bg-gradient-to-r from-primary-purple/20 to-electric-purple/10 p-4 sm:p-6">
+          <header className="shrink-0 border-b border-border-color bg-gradient-to-r from-brand-teal/20 to-accent-amber/10 p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <DialogTitle className="text-xl font-bold text-text-primary">Release notes</DialogTitle>

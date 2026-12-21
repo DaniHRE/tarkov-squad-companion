@@ -7,16 +7,16 @@ const defaultPublishableKey = 'sb_publishable_XUqnnxgo7HTqZaNVEd7Znw_M8tWnnow';
 
 const secureWailsStorage: SupportedStorage = {
   async getItem(key) {
-    if (key !== 'tarkov-nexus-auth') return null;
+    if (key !== 'tarkov-squad-companion-auth') return null;
     const value = await LoadSupabaseSession();
     return value || null;
   },
   async setItem(key, value) {
-    if (key !== 'tarkov-nexus-auth') throw new Error('Unexpected Supabase storage key');
+    if (key !== 'tarkov-squad-companion-auth') throw new Error('Unexpected Supabase storage key');
     await SaveSupabaseSession(value);
   },
   async removeItem(key) {
-    if (key !== 'tarkov-nexus-auth') throw new Error('Unexpected Supabase storage key');
+    if (key !== 'tarkov-squad-companion-auth') throw new Error('Unexpected Supabase storage key');
     await ClearSupabaseSession();
   },
 };
@@ -35,7 +35,7 @@ export function getSupabaseClient() {
   client = createClient(url, key, {
     auth: {
       storage: secureWailsStorage,
-      storageKey: 'tarkov-nexus-auth',
+      storageKey: 'tarkov-squad-companion-auth',
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

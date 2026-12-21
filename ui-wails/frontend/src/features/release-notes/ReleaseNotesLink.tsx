@@ -36,7 +36,7 @@ export function ReleaseNotesLink({ href, children, id, anchorName, title, ariaLa
     <>
       <a id={id} data-note-anchor={anchorName} title={title} aria-label={ariaLabel} aria-describedby={ariaDescribedBy} href={destination}
         onClick={open} onAuxClick={open} onContextMenu={event => event.preventDefault()}
-        className="text-light-purple underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-purple">
+        className="text-brand-teal-light underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-teal">
         {children}
       </a>
       {failed && <span role="status" className="ml-2 text-sm text-text-secondary">Couldn’t open link</span>}

@@ -19,11 +19,11 @@ const threePartFleetNote = "tags are three-part semver; malformed tags must be s
 func testReleases() []ghRelease {
 	return []ghRelease{
 		{TagName: "v3.4.0-beta.2", Prerelease: true, PublishedAt: time.Now().Add(-1 * time.Hour),
-			Assets: []ghAsset{{Name: "Tarkov-Nexus_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b2.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b2.zip"}}},
 		{TagName: "v3.4.0-beta.1", Prerelease: true, PublishedAt: time.Now().Add(-48 * time.Hour),
-			Assets: []ghAsset{{Name: "Tarkov-Nexus_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b1.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b1.zip"}}},
 		{TagName: "v3.3.3", PublishedAt: time.Now().Add(-720 * time.Hour),
-			Assets: []ghAsset{{Name: "Tarkov-Nexus_windows_amd64.zip", BrowserDownloadURL: "https://example.com/s.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/s.zip"}}},
 		{TagName: "bad-tag", PublishedAt: time.Now(), Assets: []ghAsset{{Name: "x.zip"}}},
 	}
 }
@@ -90,13 +90,13 @@ func TestGetFromList_ExactTag(t *testing.T) {
 
 func TestPickUpdaterAsset(t *testing.T) {
 	// Match the release workflow convention independently of GetAssetName.
-	wantName := fmt.Sprintf("Tarkov-Nexus_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
+	wantName := fmt.Sprintf("TarkovSquadCompanion_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
 	for _, tag := range []string{"v3.3.4", "v3.3.4-beta.2"} {
 		t.Run(tag, func(t *testing.T) {
 			rel := &ghRelease{
 				TagName: tag,
 				Assets: []ghAsset{
-					{Name: fmt.Sprintf("TarkovNexus-%s-Windows-x64.zip", tag)},
+					{Name: fmt.Sprintf("TarkovSquadCompanion-%s-Windows-x64.zip", tag)},
 					{Name: "TarkovMapSync-windows-amd64.exe.zip"},
 					{Name: wantName + ".sha256"},
 					{Name: wantName, BrowserDownloadURL: "https://example.com/updater.zip", Size: 123},
@@ -122,7 +122,7 @@ func TestPickUpdaterAsset(t *testing.T) {
 
 func TestReleaseClient_List(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/repos/ObsidianNetwork/Tarkov-Nexus/releases" {
+		if r.URL.Path != "/repos/DaniHRE/tarkov-squad-companion/releases" {
 			http.NotFound(w, r)
 			return
 		}

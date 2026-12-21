@@ -1,20 +1,20 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
-  "name": "TarkovMapSync",
-  "outputfilename": "ui-wails",
+  "name": "TarkovSquadCompanion",
+  "outputfilename": "TarkovSquadCompanion",
   "frontend:install": "npm install",
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
   "author": {
-    "name": "Jordan",
-    "email": "support@obsidiannetwork.au"
+    "name": "DaniHRE",
+    "email": ""
   },
   "info": {
-    "companyName": "Obsidian Network",
-    "productName": "Tarkov Nexus",
+    "companyName": "Tarkov Squad Companion",
+    "productName": "Tarkov Squad Companion",
     "productVersion": "0.0.0-dev",
-    "copyright": "© 2025 Obsidian Network",
+    "copyright": "© 2026 Tarkov Squad Companion",
     "comments": "Real-time position tracking for Escape from Tarkov"
   }
 }

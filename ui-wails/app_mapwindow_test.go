@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tarkov-screenshot-analyzer/internal/mapwindow"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/mapwindow"
 )
 
 func TestMapWindow_AppearanceSnapshotResumesAfterReload(t *testing.T) {

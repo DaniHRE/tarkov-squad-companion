@@ -1,4 +1,4 @@
-// Obsidian UI Component Library
+// Tarkov Squad Companion UI Component Library
 export { Button } from './Button';
 export type { ButtonProps } from './Button';
 

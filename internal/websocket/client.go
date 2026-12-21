@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/updater"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 
 	"github.com/gorilla/websocket"
 )
@@ -18,7 +18,7 @@ import (
 // WebSocket handshake. tarkov.dev requires third-party clients to identify
 // themselves via the Origin header so their traffic can be attributed; an
 // unidentified client is indistinguishable from abuse and gets blocked.
-const clientName = "TarkovNexus"
+const clientName = "TarkovSquadCompanion"
 
 // maxReconnectBackoff caps the exponential reconnect delay.
 const maxReconnectBackoff = 5 * time.Minute
@@ -165,7 +165,7 @@ func (c *Client) Connect() error {
 	}
 
 	// Identify ourselves to the socket server. Both headers are required for
-	// tarkov.dev to attribute this traffic to Tarkov Nexus rather than to an
+	// tarkov.dev to attribute this traffic to Tarkov Squad Companion rather than to an
 	// anonymous client.
 	header := http.Header{}
 	header.Set("Origin", clientName)

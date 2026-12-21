@@ -8,30 +8,30 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Obsidian Primary Brand Colors
-        'primary-purple': '#5865F2',
-        'dark-purple': '#4752C4',
-        'light-purple': '#7289DA',
-        'electric-purple': '#8B5FBF',
+        // Tarkov Squad Companion brand colors
+        'brand-teal': '#13C6B2',
+        'brand-teal-dark': '#09877F',
+        'brand-teal-light': '#74E1D0',
+        'accent-amber': '#E8A53A',
 
         // Accent Colors
-        'neon-green': '#00D4AA',
-        'warning': '#FEE75C',
+        'brand-teal': '#13C6B2',
+        'warning': '#F2B64A',
         'error': '#ED4245',
 
         // Dark Theme Background System
-        'bg-dark': '#0C0E14',
-        'bg-darker': '#06080B',
-        'bg-card': '#1A1D26',
-        'bg-hover': '#232631',
+        'bg-dark': '#0B1217',
+        'bg-darker': '#060A0D',
+        'bg-card': '#111A20',
+        'bg-hover': '#18242A',
 
         // Text Colors
         'text-primary': '#FFFFFF',
-        'text-secondary': '#B9BBBE',
-        'text-muted': '#72767D',
+        'text-secondary': '#B8C7C9',
+        'text-muted': '#829397',
 
         // Border & Accent
-        'border-color': '#2A2D38',
+        'border-color': '#25343A',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -71,9 +71,9 @@ export default {
         xs: '2px',
       },
       boxShadow: {
-        'glow-sm': '0 0 10px rgba(88, 101, 242, 0.3)',
-        'glow-md': '0 0 20px rgba(88, 101, 242, 0.4)',
-        'glow-lg': '0 0 30px rgba(88, 101, 242, 0.5)',
+        'glow-sm': '0 0 10px rgba(19, 198, 178, 0.3)',
+        'glow-md': '0 0 20px rgba(19, 198, 178, 0.4)',
+        'glow-lg': '0 0 30px rgba(19, 198, 178, 0.5)',
         'glow-green': '0 0 20px rgba(0, 212, 170, 0.4)',
       },
     },

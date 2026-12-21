@@ -294,7 +294,7 @@ export function Dashboard() {
           {remoteId && (
             <div className="glass-card glass-card-static inline-flex items-center gap-2 px-4 py-2.5">
               <span className="text-xs text-text-muted uppercase tracking-wider">ID</span>
-              <span className="text-sm font-bold text-neon-green tracking-widest font-mono">{remoteId}</span>
+              <span className="text-sm font-bold text-brand-teal tracking-widest font-mono">{remoteId}</span>
             </div>
           )}
         </div>
@@ -308,14 +308,14 @@ export function Dashboard() {
             disabled={isStarting}
             className={cn(
               'group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300',
-              'bg-gradient-to-br from-neon-green/20 to-neon-green/5 border border-neon-green/30',
-              'hover:border-neon-green/60 hover:shadow-[0_0_30px_rgba(0,212,170,0.15)]',
+              'bg-gradient-to-br from-brand-teal/20 to-brand-teal/5 border border-brand-teal/30',
+              'hover:border-brand-teal/60 hover:shadow-[0_0_30px_rgba(0,212,170,0.15)]',
               isStarting && 'opacity-70 cursor-wait'
             )}
           >
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-neon-green/20 flex items-center justify-center group-hover:bg-neon-green/30 transition-colors">
-                <PlayIcon className="w-7 h-7 text-neon-green" />
+              <div className="w-14 h-14 rounded-xl bg-brand-teal/20 flex items-center justify-center group-hover:bg-brand-teal/30 transition-colors">
+                <PlayIcon className="w-7 h-7 text-brand-teal" />
               </div>
               <div>
                 <div className="text-xl font-bold text-text-primary">{isStarting ? 'Starting...' : 'Start Integration'}</div>
@@ -348,11 +348,11 @@ export function Dashboard() {
 
         <button
           onClick={handleOpenMapWindow}
-          className="group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300 bg-gradient-to-br from-primary-purple/20 to-primary-purple/5 border border-primary-purple/30 hover:border-primary-purple/60 hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]"
+          className="group relative overflow-hidden rounded-xl p-6 text-left transition-all duration-300 bg-gradient-to-br from-brand-teal/20 to-brand-teal/5 border border-brand-teal/30 hover:border-brand-teal/60 hover:shadow-[0_0_30px_rgba(139,92,246,0.15)]"
         >
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-xl bg-primary-purple/20 flex items-center justify-center group-hover:bg-primary-purple/30 transition-colors">
-              <MapIcon className="w-7 h-7 text-primary-purple" />
+            <div className="w-14 h-14 rounded-xl bg-brand-teal/20 flex items-center justify-center group-hover:bg-brand-teal/30 transition-colors">
+              <MapIcon className="w-7 h-7 text-brand-teal" />
             </div>
             <div>
               <div className="text-xl font-bold text-text-primary">Open Map</div>
@@ -368,7 +368,7 @@ export function Dashboard() {
           Open tarkov.dev in Browser
         </Button>
         {status?.manualMapOverride && (
-          <Button onClick={handleClearMap} variant="ghost" icon={<ArrowPathIcon className="w-4 h-4" />} size="sm" className="text-primary-purple">
+          <Button onClick={handleClearMap} variant="ghost" icon={<ArrowPathIcon className="w-4 h-4" />} size="sm" className="text-brand-teal">
             Clear Manual Map ({status.manualMapOverride})
           </Button>
         )}
@@ -401,17 +401,17 @@ export function Dashboard() {
 
       {/* Party Status Card */}
       {partySnapshot?.partyId && (
-        <Card className="mb-8 border-primary-purple/30 bg-primary-purple/5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+        <Card className="mb-8 border-brand-teal/30 bg-brand-teal/5 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-primary-purple/20 flex items-center justify-center">
-                <UserGroupIcon className="w-6 h-6 text-primary-purple" />
+              <div className="w-12 h-12 rounded-full bg-brand-teal/20 flex items-center justify-center">
+                <UserGroupIcon className="w-6 h-6 text-brand-teal" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-text-primary flex items-center gap-2">
                   Party Active
                   {partySnapshot.isLeader && (
-                    <Badge className="bg-neon-green/20 text-neon-green border-neon-green/30">
+                    <Badge className="bg-brand-teal/20 text-brand-teal border-brand-teal/30">
                       Host
                     </Badge>
                   )}
@@ -427,7 +427,7 @@ export function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => window.location.href = '#/party'}
-              className="text-primary-purple hover:bg-primary-purple/10"
+              className="text-brand-teal hover:bg-brand-teal/10"
             >
               Manage Party
             </Button>
@@ -532,7 +532,7 @@ export function Dashboard() {
           {/* Header with refresh button */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
-              <UserIcon className="w-6 h-6 text-primary-purple mr-2" />
+              <UserIcon className="w-6 h-6 text-brand-teal mr-2" />
               <h2 className="text-2xl font-bold gradient-text">Player Stats</h2>
             </div>
             {status?.questTracking?.configured && (
@@ -565,7 +565,7 @@ export function Dashboard() {
                       href="https://tarkovtracker.org"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary-purple hover:text-light-purple transition-colors duration-300"
+                      className="text-brand-teal hover:text-brand-teal-light transition-colors duration-300"
                     >
                       tarkovtracker.org
                     </a>{' '}
@@ -580,7 +580,7 @@ export function Dashboard() {
           {isLoadingTracker && !trackerProgress && (
             <Card>
               <div className="flex items-center justify-center py-4">
-                <ArrowPathIcon className="w-6 h-6 text-primary-purple animate-spin mr-3" />
+                <ArrowPathIcon className="w-6 h-6 text-brand-teal animate-spin mr-3" />
                 <span className="text-text-secondary">Loading player stats...</span>
               </div>
             </Card>
@@ -659,7 +659,7 @@ function StatCard({ icon: Icon, label, value }: { icon: React.ElementType; label
   return (
     <Card>
       <div className="flex items-center mb-3">
-        <Icon className="w-5 h-5 text-primary-purple mr-2" />
+        <Icon className="w-5 h-5 text-brand-teal mr-2" />
         <span className="text-sm text-text-muted uppercase tracking-wide">{label}</span>
       </div>
       <div className="text-2xl font-bold text-text-primary truncate">{value}</div>
@@ -688,7 +688,7 @@ function InfoPanel({
                 className={cn(
                   'font-medium',
                   item.status === 'success'
-                    ? 'text-neon-green'
+                    ? 'text-brand-teal'
                     : item.status === 'error'
                     ? 'text-error'
                     : 'text-text-primary'

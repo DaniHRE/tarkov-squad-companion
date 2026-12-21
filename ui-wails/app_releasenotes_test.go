@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/updater"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 )
 
 func TestReleaseNotes_RequiresApplicationContext(t *testing.T) {
@@ -47,7 +47,7 @@ func TestReleaseNotes_OfferedPayloadIsAvailableAfterRestart(t *testing.T) {
 	dir := t.TempDir()
 	app := NewApp(dir)
 	app.rememberOfferedRelease(&updater.UpdateInfo{
-		Version: "3.3.4", ReleaseURL: "https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/tag/v3.3.4",
+		Version: "3.3.4", ReleaseURL: "https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v3.3.4",
 		ReleaseDate: time.Date(2026, time.September, 5, 0, 0, 0, 0, time.UTC), ReleaseName: "Release", ReleaseBody: "# Offered notes",
 	})
 

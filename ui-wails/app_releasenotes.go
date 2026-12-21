@@ -9,7 +9,7 @@ import (
 	"unicode"
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
-	"tarkov-screenshot-analyzer/internal/updater"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 )
 
 func (a *App) RefreshReleaseNotes(version string) (updater.ReleaseNotesResult, error) {

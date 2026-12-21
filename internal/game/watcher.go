@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/maps"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/maps"
 )
 
 // RaidInfo represents current raid information

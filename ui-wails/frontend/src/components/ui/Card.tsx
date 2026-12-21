@@ -40,7 +40,7 @@ export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
     return (
       <div ref={ref} className={cn('flex items-center justify-between mb-4', className)} {...props}>
         <div className="flex items-center gap-3">
-          {icon && <div className="flex-shrink-0 text-primary-purple">{icon}</div>}
+          {icon && <div className="flex-shrink-0 text-brand-teal">{icon}</div>}
           {title && <h3 className="text-xl font-semibold text-text-primary">{title}</h3>}
           {children}
         </div>

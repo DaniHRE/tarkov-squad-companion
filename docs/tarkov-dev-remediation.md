@@ -1,11 +1,11 @@
 # tarkov.dev socket remediation — evidence
 
 Validation evidence for Linear **TAR-2** / **TAR-5**, and for Razzmatazzz's three
-conditions for unblocking Tarkov Nexus:
+conditions for unblocking Tarkov Squad Companion:
 
 > if you make it open source, fix the problems causing the errors, and have the
 > app more clearly identify itself to the socket server (e.g., setting the
-> `origin` header to something like "TarkovNexus"), then I can unblock it
+> `origin` header to something like "TarkovSquadCompanion"), then I can unblock it
 
 ## Source of truth
 
@@ -25,7 +25,7 @@ console.warn(`Unrecognized message type ${ws.sessionID} ${ws.remoteAddress}: ${s
 
 ## The exact failing messages
 
-Tarkov Nexus invented a fourth message type, `party`, to carry squad member
+Tarkov Squad Companion invented a fourth message type, `party`, to carry squad member
 positions. The server has no such type, so **every one of these messages fell
 through to the `Unrecognized message type` warning** and was logged in full.
 
@@ -61,7 +61,7 @@ console.info(`Client connected ${ws.sessionID} from ${req.headers.origin}`);
 ```
 
 The Go client dialled with `websocket.DefaultDialer.Dial(u.String(), nil)` — no
-headers. Go sends no `Origin` by default, so every Tarkov Nexus connection
+headers. Go sends no `Origin` by default, so every Tarkov Squad Companion connection
 logged `from undefined`, and the warnings above carried only a session ID and an
 IP. That is exactly why the traffic could not be attributed to an application.
 
@@ -104,13 +104,13 @@ Two conclusions follow.
 
 **The `Unrecognized message type` warning was added on 12 August.** Before that
 commit, an unknown message type fell through silently. `type:"party"` is the
-only message Tarkov Nexus sent that could reach that line, and the timing fits —
+only message Tarkov Squad Companion sent that could reach that line, and the timing fits —
 but the history shows *when* the warning appeared, not which client prompted it.
 Treat this as strong correlation plus a confirmed defect on our side, not as
 proof that our traffic was the sole cause.
 
 **The origin logging was added the same day, for the same reason.** For every
-Tarkov Nexus connection it printed `from undefined`. That is the whole of "we
+Tarkov Squad Companion connection it printed `from undefined`. That is the whole of "we
 couldn't readily identify the source of these clients," in one line of code.
 
 ### What this does *not* prove
@@ -251,7 +251,7 @@ TarkovMonitor is subject to the same one. Nothing to do.
 
 Recorded so nobody re-litigates settled points:
 
-- **The `pong` message was never a problem.** Tarkov Nexus sent
+- **The `pong` message was never a problem.** Tarkov Squad Companion sent
   `{"sessionID":"…","type":"pong"}` where the website sends a bare
   `{"type":"pong"}`. The server checks `message.type === 'pong'` *before* it
   looks at `sessionID`, so the extra field was ignored. It has been made bare
@@ -271,8 +271,8 @@ In `internal/websocket/client.go` unless noted.
 
 | Change | Why |
 |---|---|
-| `Origin: TarkovNexus` on the handshake | Condition 3. Makes every connection attributable in their logs; also satisfies `REQUIRE_ORIGIN`. |
-| `User-Agent: TarkovNexus/<version>` | Identifies the client version alongside the origin. |
+| `Origin: TarkovSquadCompanion` on the handshake | Condition 3. Makes every connection attributable in their logs; also satisfies `REQUIRE_ORIGIN`. |
+| `User-Agent: TarkovSquadCompanion/<version>` | Identifies the client version alongside the origin. |
 | Removed `SendPartyPositionUpdate` / `SendPartyMemberLeft` | Condition 2 — these were the messages producing the warnings. Also removed from `internal/integration/integration.go` and `ui-wails/app_party_central.go`. |
 | Party member departures now broadcast to the local overlay | Previously only sent to tarkov.dev, so the local marker never cleared. Fixing the first bug exposed and fixed this one. |
 | Bare `{"type":"pong"}` | Protocol fidelity; matches the website client. |
@@ -290,7 +290,7 @@ if (!req.headers.origin?.startsWith('http')) {
 }
 ```
 
-`Origin: TarkovNexus` does not start with `http`, so the server uses
+`Origin: TarkovSquadCompanion` does not start with `http`, so the server uses
 **protocol-level ping frames**. `gorilla/websocket` answers those automatically
 from its default ping handler while a read is in flight, and our read loop is
 always in a `ReadJSON`, so the heartbeat is satisfied. The JSON-`ping` branch in
@@ -305,7 +305,7 @@ always in a `ReadJSON`, so the heartbeat is satisfied. The JSON-`ping` branch in
 - **Live wire validation is still outstanding, and TAR-2 should not be closed
   without it.** Once access is restored, run one full raid with a squad and
   record on the issue: the connection is accepted and held for the raid; their
-  log shows `Client connected <id> from TarkovNexus` rather than `from
+  log shows `Client connected <id> from TarkovSquadCompanion` rather than `from
   undefined`; no `Unrecognized message type` warning appears for the session;
   and map navigation plus the position marker both work end to end.
 - Condition 1 (open source) is tracked separately.
@@ -323,7 +323,7 @@ settings and replaced `window.L.Map`.
 pass through unmodified, as does their CORS policy. The injected script no longer
 touches consent, branding, filters or their stored settings, and captures the map
 through `L.Map.addInitHook` with a self-restoring `addTo` fallback. Requests
-carry `X-Tarkov-Nexus-Version` and a truthful referer.
+carry `X-TarkovSquadCompanion-Version` and a truthful referer.
 
 Razzmatazzz never raised any of this and it was not a condition of unblocking.
 What remains is inherent to the design: the map window still loads the site

@@ -3,8 +3,8 @@ import { describe, test } from 'node:test';
 import { releaseNotesState, failedReleaseNotes, retryDelay } from '../src/features/release-notes/state.ts';
 
 const version = '1.2.3';
-const exact = 'https://github.com/ObsidianNetwork/Tarkov-Nexus/releases/tag/v1.2.3';
-const all = 'https://github.com/ObsidianNetwork/Tarkov-Nexus/releases';
+const exact = 'https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v1.2.3';
+const all = 'https://github.com/DaniHRE/tarkov-squad-companion/releases';
 const note = { tag: 'v1.2.3', name: 'Release', body: '', releaseUrl: exact, publishedAt: '2026-09-05T00:00:00Z' };
 const response = { version, tag: 'v1.2.3', note, lookup: 'published', saved: true, releaseUrl: exact, retryAt: null };
 

@@ -18,7 +18,7 @@ export interface ParticleBackgroundProps {
 
 const ParticleBackgroundComponent: React.FC<ParticleBackgroundProps> = ({
   particleCount = 50,
-  colors = ['#5865F2', '#8B5FBF', '#00D4AA'],
+  colors = ['#13C6B2', '#E8A53A', '#74E1D0'],
   className = '',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);

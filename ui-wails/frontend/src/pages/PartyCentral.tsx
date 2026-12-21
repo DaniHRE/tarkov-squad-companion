@@ -481,7 +481,7 @@ export default function PartyCentral() {
       <div className="p-6 max-w-xl mx-auto">
         <Card>
           <div className="flex items-center gap-3 mb-5">
-            <UserGroupIcon className="h-7 w-7 text-primary-purple" />
+            <UserGroupIcon className="h-7 w-7 text-brand-teal" />
             <div>
               <h1 className="text-2xl font-bold">Party account</h1>
               <p className="text-sm text-text-secondary">Sign in to connect with your squad.</p>
@@ -521,10 +521,10 @@ export default function PartyCentral() {
           </form>
 
           <p className="text-sm text-text-secondary mt-5 text-center">
-            {authMode === 'sign-in' ? 'New to Tarkov Nexus?' : 'Already have an account?'}{' '}
+            {authMode === 'sign-in' ? 'New to Tarkov Squad Companion?' : 'Already have an account?'}{' '}
             <button
               type="button"
-              className="text-primary-purple hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-brand-teal hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               onClick={() => { setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in'); setAuthError(''); setAuthNotice(''); }}
             >
               {authMode === 'sign-in' ? 'Create an account' : 'Sign in'}
@@ -602,7 +602,7 @@ export default function PartyCentral() {
           onClick={() => setActiveTab('party')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition ${
             activeTab === 'party'
-              ? 'bg-primary-purple text-white'
+              ? 'bg-brand-teal text-white'
               : 'text-text-muted hover:text-text-primary'
           }`}
         >
@@ -612,7 +612,7 @@ export default function PartyCentral() {
           onClick={() => setActiveTab('friends')}
           className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition ${
             activeTab === 'friends'
-              ? 'bg-primary-purple text-white'
+              ? 'bg-brand-teal text-white'
               : 'text-text-muted hover:text-text-primary'
           }`}
         >
@@ -678,7 +678,7 @@ export default function PartyCentral() {
                     <h2 className="text-lg font-semibold">
                       {status.isHost ? 'Your Party' : 'In Party'}
                     </h2>
-                    <span className="bg-neon-green/20 text-neon-green px-2 py-1 rounded text-sm">
+                    <span className="bg-brand-teal/20 text-brand-teal px-2 py-1 rounded text-sm">
                       {status.memberCount} / 5 members
                     </span>
                   </div>
@@ -687,11 +687,11 @@ export default function PartyCentral() {
                     <div className="glass-panel p-4 mb-4">
                       <div className="text-text-secondary text-sm mb-1">One-use invite code</div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="min-w-0 break-all text-sm font-mono font-bold text-primary-purple">
+                        <span className="min-w-0 break-all text-sm font-mono font-bold text-brand-teal">
                           {status.partyCode}
                         </span>
                         <Button size="sm" variant="secondary" onClick={handleCopyCode} title="Copy party invite code">
-                          {copied ? <><CheckIcon className="h-4 w-4 text-neon-green" />Copied!</> : <><ClipboardDocumentIcon className="h-4 w-4" />Copy</>}
+                          {copied ? <><CheckIcon className="h-4 w-4 text-brand-teal" />Copied!</> : <><ClipboardDocumentIcon className="h-4 w-4" />Copy</>}
                         </Button>
                       </div>
                     </div>
@@ -804,7 +804,7 @@ export default function PartyCentral() {
           {incomingFriendRequests.length > 0 && (
             <Card>
               <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <BellIcon className="h-5 w-5 text-primary-purple" />
+                <BellIcon className="h-5 w-5 text-brand-teal" />
                 Friend Requests ({incomingFriendRequests.length})
               </h2>
               <div className="space-y-3">
@@ -902,7 +902,7 @@ export default function PartyCentral() {
                         </div>
                         <span
                           className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-bg-card ${
-                            friend.online ? 'bg-neon-green' : 'bg-text-muted'
+                            friend.online ? 'bg-brand-teal' : 'bg-text-muted'
                           }`}
                         />
                       </div>

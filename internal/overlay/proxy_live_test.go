@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	livePort  = 44455 // deliberately not 44444: a running TarkovNexus.exe holds that
+	livePort  = 44455 // deliberately not 44444: a running TarkovSquadCompanion.exe holds that
 	livePath  = "/map/customs"
 	browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
 		"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -64,7 +64,7 @@ func TestLiveProxy(t *testing.T) {
 	// returns nil, so a port clash otherwise looks like a passing run against
 	// whatever process already owns the port.
 	probe, err := (&http.Client{Timeout: 2 * time.Second}).Get(
-		fmt.Sprintf("http://127.0.0.1:%d/nexus/state", livePort))
+		fmt.Sprintf("http://127.0.0.1:%d/squad-companion/state", livePort))
 	if err == nil {
 		probe.Body.Close()
 		t.Fatalf("port %d is already in use — stop that process first, "+
@@ -159,7 +159,7 @@ func TestLiveProxy(t *testing.T) {
 
 	// The page must actually carry our script, and that script must use the
 	// supported hook. The first is about the proxy, the second about the script.
-	if !strings.Contains(html, "_nexusPartyInjected") {
+	if !strings.Contains(html, "_squadCompanionPartyInjected") {
 		t.Error("proxied page is missing the party-marker script")
 	}
 	for _, needle := range []string{"addInitHook", "L.Layer.prototype.addTo"} {
@@ -172,16 +172,16 @@ func TestLiveProxy(t *testing.T) {
 		t.Error("injected script is missing fillMapAfterConsent: cookie-strip fill is not wired")
 	}
 
-	// ── /nexus/accept-cookies endpoint ─────────────────────────────────────
-	cookieReq, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/nexus/accept-cookies", livePort), nil)
-	cookieReq.Header.Set("X-Nexus-Accept-Cookies", "1")
+	// ── /squad-companion/accept-cookies endpoint ─────────────────────────────────────
+	cookieReq, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/squad-companion/accept-cookies", livePort), nil)
+	cookieReq.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
 	cookieResp, err := (&http.Client{Timeout: 5 * time.Second}).Do(cookieReq)
 	if err != nil {
-		t.Fatalf("/nexus/accept-cookies request failed: %v", err)
+		t.Fatalf("/squad-companion/accept-cookies request failed: %v", err)
 	}
 	cookieResp.Body.Close()
 	if cookieResp.StatusCode != http.StatusOK {
-		t.Errorf("/nexus/accept-cookies status %d, want 200", cookieResp.StatusCode)
+		t.Errorf("/squad-companion/accept-cookies status %d, want 200", cookieResp.StatusCode)
 	}
 	foundCookie := false
 	for _, c := range cookieResp.Cookies() {
@@ -190,6 +190,6 @@ func TestLiveProxy(t *testing.T) {
 		}
 	}
 	if !foundCookie {
-		t.Error("/nexus/accept-cookies did not return Set-Cookie: CookieConsent=true")
+		t.Error("/squad-companion/accept-cookies did not return Set-Cookie: CookieConsent=true")
 	}
 }

@@ -36,8 +36,8 @@ jobs:
         if: steps.check_token.outputs.ready == 'true'
         uses: vedantmgoyal9/winget-releaser@main
         with:
-          identifier: ObsidianNetwork.TarkovNexus
-          installers-regex: 'TarkovNexus-v.*-Windows-x64\.zip$'
+          identifier: DaniHRE.TarkovSquadCompanion
+          installers-regex: 'TarkovSquadCompanion_windows_amd64\.zip$'
           release-tag: ${{ inputs.tag || github.event.release.tag_name }}
-          fork-user: Jordanmuss99
+          fork-user: DaniHRE
           token: ${{ secrets.WINGET_TOKEN }}

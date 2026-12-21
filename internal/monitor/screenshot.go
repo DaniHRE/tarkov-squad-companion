@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
-	"tarkov-screenshot-analyzer/internal/logger"
-	"tarkov-screenshot-analyzer/internal/position"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
 )
 
 // FileInfo represents information about a detected file

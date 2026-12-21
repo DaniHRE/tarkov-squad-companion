@@ -20,7 +20,7 @@ func TestInjectScriptFillsMapAfterConsent(t *testing.T) {
 		"--display-height",
 		"invalidateSize",
 		"ticks >= 10",
-		"fetch('/nexus/accept-cookies'",
+		"fetch('/squad-companion/accept-cookies'",
 	}
 	for _, needle := range required {
 		if !strings.Contains(proxyInjectScript, needle) {

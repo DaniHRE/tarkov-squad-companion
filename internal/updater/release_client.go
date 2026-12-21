@@ -14,8 +14,8 @@ import (
 
 const (
 	// GitHub repository for releases
-	GitHubOwner = "ObsidianNetwork"
-	GitHubRepo  = "Tarkov-Nexus"
+	GitHubOwner = "DaniHRE"
+	GitHubRepo  = "tarkov-squad-companion"
 
 	defaultAPIBaseURL  = "https://api.github.com"
 	releasesListPath   = "/repos/%s/%s/releases?per_page=100"
@@ -183,7 +183,7 @@ func getFromList(releases []ghRelease, version string) (*ghRelease, error) {
 }
 
 // pickUpdaterAsset returns the asset matching the updater naming convention
-// (e.g. "Tarkov-Nexus_windows_amd64.zip") for the current platform.
+// (e.g. "TarkovSquadCompanion_windows_amd64.zip") for the current platform.
 func pickUpdaterAsset(rel *ghRelease) (*ghAsset, error) {
 	want := GetAssetName() + updaterAssetSuffix
 	for i := range rel.Assets {

@@ -127,7 +127,7 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 			s.SetCurrentMap("customs")
 		}(i)
 	}
-	// Overlap a second viewer connect (sendFullState) and /nexus/state with broadcasts.
+	// Overlap a second viewer connect (sendFullState) and /squad-companion/state with broadcasts.
 	go func() {
 		defer wg.Done()
 		url := fmt.Sprintf("ws://127.0.0.1:%d/ws", port)
@@ -141,7 +141,7 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 	}()
 	go func() {
 		defer wg.Done()
-		resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/nexus/state", port))
+		resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/squad-companion/state", port))
 		if err != nil {
 			return
 		}
@@ -244,13 +244,13 @@ func TestHandleAcceptCookies(t *testing.T) {
 	s.cookiesAccepted = false
 
 	getRec := httptest.NewRecorder()
-	s.handleAcceptCookies(getRec, httptest.NewRequest(http.MethodGet, "/nexus/accept-cookies", nil))
+	s.handleAcceptCookies(getRec, httptest.NewRequest(http.MethodGet, "/squad-companion/accept-cookies", nil))
 	if getRec.Result().StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("GET status %d, want 405", getRec.Result().StatusCode)
 	}
 
-	cross := httptest.NewRequest(http.MethodPost, "/nexus/accept-cookies", nil)
-	cross.Header.Set("X-Nexus-Accept-Cookies", "1")
+	cross := httptest.NewRequest(http.MethodPost, "/squad-companion/accept-cookies", nil)
+	cross.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
 	cross.Header.Set("Origin", "https://evil.example")
 	crossRec := httptest.NewRecorder()
 	s.handleAcceptCookies(crossRec, cross)
@@ -258,8 +258,8 @@ func TestHandleAcceptCookies(t *testing.T) {
 		t.Fatalf("cross-origin POST status %d, want 403", crossRec.Result().StatusCode)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/nexus/accept-cookies", nil)
-	req.Header.Set("X-Nexus-Accept-Cookies", "1")
+	req := httptest.NewRequest(http.MethodPost, "/squad-companion/accept-cookies", nil)
+	req.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
 	rec := httptest.NewRecorder()
 	s.handleAcceptCookies(rec, req)
 

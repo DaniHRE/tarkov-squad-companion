@@ -40,7 +40,7 @@ function Section({ title, icon, children }: { title: string; icon: React.ReactNo
   return (
     <div className="glass-card glass-card-static p-6 rounded-xl">
       <div className="flex items-center gap-3 mb-5">
-        <div className="text-primary-purple">{icon}</div>
+        <div className="text-brand-teal">{icon}</div>
         <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
       </div>
       <div className="space-y-5">{children}</div>
@@ -337,7 +337,7 @@ export function Settings() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold gradient-text mb-2">Settings</h1>
-          <p className="text-text-secondary">Configure your Tarkov Nexus integration</p>
+          <p className="text-text-secondary">Configure your Tarkov Squad Companion experience</p>
         </div>
         <div className="flex items-center gap-3">
           {saveMessage && (
@@ -346,7 +346,7 @@ export function Settings() {
               {saveMessage.text}
             </Badge>
           )}
-          <Button onClick={handleSave} disabled={isSaving} loading={isSaving} size="sm" className="bg-neon-green hover:bg-neon-green/90 hover:shadow-glow-green">
+          <Button onClick={handleSave} disabled={isSaving} loading={isSaving} size="sm" className="bg-brand-teal hover:bg-brand-teal/90 hover:shadow-glow-green">
             {isSaving ? 'Saving...' : 'Save'}
           </Button>
           <Button onClick={handleRerunWizard} variant="ghost" icon={<RocketLaunchIcon className="w-4 h-4" />} size="sm">
@@ -373,7 +373,7 @@ export function Settings() {
               type="checkbox"
               checked={config.autoConnect}
               onChange={(e) => setConfig({ ...config, autoConnect: e.target.checked })}
-              className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50"
+              className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
             />
             <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors">
               Automatically start integration on launch
@@ -435,7 +435,7 @@ export function Settings() {
               type="checkbox"
               checked={config.autoProcessExisting}
               onChange={(e) => setConfig({ ...config, autoProcessExisting: e.target.checked })}
-              className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50"
+              className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
             />
             <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors">
               Process existing screenshots on start
@@ -450,7 +450,7 @@ export function Settings() {
               type="checkbox"
               checked={config.enableQuestTracking}
               onChange={(e) => setConfig({ ...config, enableQuestTracking: e.target.checked })}
-              className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50"
+              className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
             />
             <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors">
               Sync quest progress to TarkovTracker
@@ -473,7 +473,7 @@ export function Settings() {
                   value={config.tarkovTrackerToken || ''}
                   onChange={(e) => setConfig({ ...config, tarkovTrackerToken: e.target.value })}
                   placeholder="Your TarkovTracker API token"
-                  helperText={<>Get your token from <a href="https://tarkovtracker.org/api" target="_blank" rel="noopener noreferrer" className="text-primary-purple hover:text-light-purple">TarkovTracker API</a></>}
+                  helperText={<>Get your token from <a href="https://tarkovtracker.org/api" target="_blank" rel="noopener noreferrer" className="text-brand-teal hover:text-brand-teal-light">TarkovTracker API</a></>}
                 />
                 <div className="flex items-center gap-3">
                   <Button onClick={handleValidateToken} disabled={!config.tarkovTrackerToken || isValidatingToken} loading={isValidatingToken} variant="secondary" size="sm">
@@ -539,7 +539,7 @@ export function Settings() {
               type="checkbox"
               checked={config.debugLogging}
               onChange={(e) => setConfig({ ...config, debugLogging: e.target.checked })}
-              className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50"
+              className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
             />
             <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors">
               Enable debug logging
@@ -573,14 +573,14 @@ export function Settings() {
           </div>
 
           {updateInfo && updateStatus?.updateAvailable && (
-            <div className="p-4 rounded-lg border border-primary-purple/30 bg-primary-purple/5">
+            <div className="p-4 rounded-lg border border-brand-teal/30 bg-brand-teal/5">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-semibold text-text-primary">v{updateInfo.version} available</span>
                 <Button onClick={() => OpenReleaseURL()} variant="ghost" size="sm">View Release</Button>
               </div>
               {updateStatus?.downloading && (
                 <div className="w-full bg-bg-dark rounded-full h-2 overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-primary-purple to-electric-purple transition-all" style={{ width: `${updateStatus.downloadProgress}%` }} />
+                  <div className="h-full bg-gradient-to-r from-brand-teal to-accent-amber transition-all" style={{ width: `${updateStatus.downloadProgress}%` }} />
                 </div>
               )}
             </div>
@@ -592,7 +592,7 @@ export function Settings() {
                 type="checkbox"
                 checked={config.updateSettings.enableAutoCheck}
                 onChange={(e) => handleAutoCheckToggle(e.target.checked)}
-                className="w-4 h-4 text-primary-purple bg-bg-card border-border-color rounded focus:ring-2 focus:ring-primary-purple/50"
+                className="w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
               />
               <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors text-sm">
                 Auto-check on startup
@@ -613,8 +613,8 @@ export function Settings() {
                   className={cn(
                     'glass-card p-4 text-left',
                     config.updateSettings.updateChannel === 'stable'
-                      ? 'glass-card-static border-neon-green/60 bg-neon-green/5'
-                      : 'hover:border-primary-purple/50'
+                      ? 'glass-card-static border-brand-teal/60 bg-brand-teal/5'
+                      : 'hover:border-brand-teal/50'
                   )}
                 >
                   <div className="flex items-center gap-2 mb-1">
@@ -630,7 +630,7 @@ export function Settings() {
                     'glass-card p-4 text-left',
                     config.updateSettings.updateChannel === 'beta'
                       ? 'glass-card-static border-warning/60 bg-warning/5'
-                      : 'hover:border-primary-purple/50'
+                      : 'hover:border-brand-teal/50'
                   )}
                 >
                   <div className="flex items-center gap-2 mb-1">

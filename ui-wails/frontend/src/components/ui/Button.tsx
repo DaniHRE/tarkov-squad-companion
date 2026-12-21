@@ -37,10 +37,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-gradient-to-r from-primary-purple to-dark-purple text-white hover:shadow-glow-md hover:-translate-y-0.5 focus:ring-primary-purple',
+        'bg-gradient-to-r from-brand-teal to-brand-teal-dark text-white hover:shadow-glow-md hover:-translate-y-0.5 focus:ring-brand-teal',
       secondary:
-        'bg-transparent border border-primary-purple text-primary-purple hover:bg-primary-purple/10 hover:-translate-y-0.5 hover:shadow-glow-sm focus:ring-primary-purple',
-      ghost: 'bg-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary focus:ring-primary-purple',
+        'bg-transparent border border-brand-teal text-brand-teal hover:bg-brand-teal/10 hover:-translate-y-0.5 hover:shadow-glow-sm focus:ring-brand-teal',
+      ghost: 'bg-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary focus:ring-brand-teal',
       danger:
         'bg-gradient-to-r from-error to-red-600 text-white hover:shadow-[0_0_20px_rgba(237,66,69,0.4)] hover:-translate-y-0.5 focus:ring-error',
     };

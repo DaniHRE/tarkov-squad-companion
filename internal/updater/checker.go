@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"tarkov-screenshot-analyzer/internal/logger"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 )
 
 // BackgroundChecker performs periodic update checks
