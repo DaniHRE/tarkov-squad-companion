@@ -253,12 +253,12 @@ jobs:
             (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'),
             (Join-Path $artifactDir 'BUILD-INFO.txt')
           )
-          $existing = gh release view $tag --json isDraft,isPrerelease 2>$null
+          $existing = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease 2>$null
           if ($LASTEXITCODE -eq 0) {
             $release = $existing | ConvertFrom-Json
             if ($release.isDraft -or !$release.isPrerelease) { throw 'Existing beta tag is not a published pre-release.' }
-            gh release upload $tag @assets --clobber
+            gh release upload $tag @assets --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $tag @assets --target $env:GITHUB_SHA --prerelease --generate-notes --title "Tarkov Squad Companion v$version"
+            gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --generate-notes --title "Tarkov Squad Companion v$version"
           }
           if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not publish the beta pre-release.' }
