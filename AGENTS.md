@@ -63,7 +63,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 
 ## Estado operacional atual
 
-- `dev` e `main` incluem a tag de commit `v1.0.0` e as capturas atuais do README. A versão Stable passou CI e build Windows e tem uma Draft Release criada; ainda não foi publicada. Revalidar refs e estado da release no início da próxima sessão.
+- `dev` e `main` incluem a tag de commit `v1.0.0` e as capturas atuais do README. A Stable `v1.0.0` passou CI/build Windows e foi publicada com ZIP Windows x64, SHA-256 e `BUILD-INFO.txt`. O repositório continua privado; usuários externos não conseguem baixar a release enquanto essa visibilidade não mudar. Revalidar refs e estado da release no início da próxima sessão.
 - As branches locais/remotas `docs/public-repository-cleanup` e `docs/stable-v1.0.0` foram confirmadas como ancestrais de `dev`/`main` e removidas depois da integração.
 - O histórico ainda contém referências anteriores ao nome atual do produto em commits antigos. A árvore atual foi limpa, mas o repositório permanece privado até qualquer decisão autorizada e validação de limpeza do histórico.
 - O plano de refatoração visual está em andamento por fatias; verificar `docs/plans/visual-design-refactor.md` para estado e próximos critérios.
