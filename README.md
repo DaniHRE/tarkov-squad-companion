@@ -7,12 +7,11 @@
 **See your position on [tarkov.dev](https://tarkov.dev) maps in real time.**
 
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-13C6B2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/RfsVFVCS5j)
-[![Latest Release](https://img.shields.io/github/v/release/DaniHRE/tarkov-squad-companion?style=flat-square)](https://github.com/DaniHRE/tarkov-squad-companion/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/DaniHRE/tarkov-squad-companion/total?style=flat-square)](https://github.com/DaniHRE/tarkov-squad-companion/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00D4AA?style=flat-square)](LICENSE)
 [![Built with Wails](https://img.shields.io/badge/built%20with-Wails-DF0000?style=flat-square)](https://wails.io)
 
-[Download](https://github.com/DaniHRE/tarkov-squad-companion/releases/latest) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Discord](https://discord.gg/RfsVFVCS5j) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-squad-companion/issues)
+[Download](https://github.com/DaniHRE/tarkov-squad-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Discord](https://discord.gg/RfsVFVCS5j) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-squad-companion/issues)
 
 </div>
 
@@ -86,7 +85,7 @@ coordinates, and sends the position to the configured map integration.
 
 ## Installation
 
-1. Download the latest `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-squad-companion/releases/latest).
+1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-squad-companion/releases). Until a stable release is published, choose the newest Beta pre-release.
 2. Extract the archive anywhere on your PC.
 3. Run `TarkovSquadCompanion.exe`.
 4. Follow the in-app setup wizard.
@@ -99,9 +98,8 @@ Each release also includes SHA-256 checksum files for download verification.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the reconstructed historical release notes
-and all releases going forward. New release entries are authored as reviewed
-public-safe change fragments before a release is tagged.
+See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history,
+starting with the current `v0.0.1-beta.5` release.
 
 ---
 

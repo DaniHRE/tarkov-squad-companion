@@ -17,7 +17,7 @@ Ready-to-paste copy and assets for promoting **Tarkov Squad Companion** (`https:
 Tarkov Squad Companion is a free, open-source live map tracker for Escape from Tarkov (PvP & PvE). Press PrintScreen in raid to see your real-time position on tarkov.dev maps, share live pins with your squad, and view a compact frameless map window.
 
 Download & Links:
-- Download: https://github.com/DaniHRE/tarkov-squad-companion/releases/latest
+- Download: https://github.com/DaniHRE/tarkov-squad-companion/releases
 - Safety & Anti-Cheat Breakdown: https://github.com/DaniHRE/tarkov-squad-companion/blob/main/README.md#safety-privacy--anti-cheat-faq
 - GitHub (MIT Open Source): https://github.com/DaniHRE/tarkov-squad-companion
 - Discord Community: https://discord.gg/RfsVFVCS5j
@@ -69,7 +69,7 @@ Chapters:
 If you're learning spawns, extracts, or playing with a squad, tabbing out to guess where you are on a static map gets old fast. [b]Tarkov Squad Companion[/b] is a free, MIT open-source Windows companion app that plots your live raid position onto [url=https://tarkov.dev]tarkov.dev[/url] interactive maps.
 
 [list]
-[*] [b]Download:[/b] [url=https://github.com/DaniHRE/tarkov-squad-companion/releases/latest]GitHub Releases[/url]
+[*] [b]Download:[/b] [url=https://github.com/DaniHRE/tarkov-squad-companion/releases]GitHub Releases[/url]
 [*] [b]Source Code (MIT):[/b] [url=https://github.com/DaniHRE/tarkov-squad-companion]github.com/DaniHRE/tarkov-squad-companion[/url]
 [*] [b]Safety & Anti-Cheat Breakdown:[/b] [url=https://github.com/DaniHRE/tarkov-squad-companion/blob/main/README.md#safety-privacy--anti-cheat-faq]README safety FAQ[/url]
 [*] [b]Discord Community:[/b] [url=https://discord.gg/RfsVFVCS5j]discord.gg/RfsVFVCS5j[/url]
@@ -94,7 +94,7 @@ Whenever you press [b]PrintScreen[/b] in Escape from Tarkov, the game itself wri
 
 [h1]Quick 3-Step Setup[/h1]
 [olist]
-[*] Download the latest Windows x64 zip from [url=https://github.com/DaniHRE/tarkov-squad-companion/releases/latest]GitHub Releases[/url] and extract [b]TarkovSquadCompanion.exe[/b].
+[*] Download the latest Windows x64 zip from [url=https://github.com/DaniHRE/tarkov-squad-companion/releases]GitHub Releases[/url] and extract [b]TarkovSquadCompanion.exe[/b].
 [*] Run the setup wizard to confirm your EFT screenshots/logs folders and connect your tarkov.dev Remote ID (or use the built-in compact map window).
 [*] Load into a raid and press [b]PrintScreen[/b] whenever you want to update your marker.
 [/olist]
@@ -173,7 +173,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 ## 4. AlternativeTo Submission Kit
 
 - **Name:** `Tarkov Squad Companion`
-- **Download:** `https://github.com/DaniHRE/tarkov-squad-companion/releases/latest`
+- **Download:** `https://github.com/DaniHRE/tarkov-squad-companion/releases`
 - **Source Code:** `https://github.com/DaniHRE/tarkov-squad-companion`
 - **License / Pricing:** `Open Source (MIT)` / `Free`
 - **Platforms:** `Windows`
@@ -206,7 +206,7 @@ Everyone in your group runs the lightweight Windows app, joins the same party co
 ### Product Hunt
 - **Name:** `Tarkov Squad Companion`
 - **Tagline (<= 60 chars):** `Free, open-source live map tracker for Escape from Tarkov`
-- **Links:** `https://github.com/DaniHRE/tarkov-squad-companion/releases/latest` / `https://github.com/DaniHRE/tarkov-squad-companion`
+- **Links:** `https://github.com/DaniHRE/tarkov-squad-companion/releases` / `https://github.com/DaniHRE/tarkov-squad-companion`
 - **Maker Comment:**
   > Hey Product Hunt! uBlue and I built Tarkov Squad Companion because existing live map trackers for Escape from Tarkov either gate squad sharing behind subscriptions or are closed source. Tarkov Squad Companion is a lightweight Go + Wails desktop app that watches local EFT screenshot filenames and logs (zero memory reading or injection) to sync your raid position to tarkov.dev, with free party rooms and a compact frameless map window. Everything is MIT-licensed on GitHub — feedback is welcome!
 
