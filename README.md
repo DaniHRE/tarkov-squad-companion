@@ -6,12 +6,11 @@
 
 **See your position on [tarkov.dev](https://tarkov.dev) maps in real time.**
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20Community-13C6B2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/RfsVFVCS5j)
 [![Downloads](https://img.shields.io/github/downloads/DaniHRE/tarkov-squad-companion/total?style=flat-square)](https://github.com/DaniHRE/tarkov-squad-companion/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00D4AA?style=flat-square)](LICENSE)
 [![Built with Wails](https://img.shields.io/badge/built%20with-Wails-DF0000?style=flat-square)](https://wails.io)
 
-[Download](https://github.com/DaniHRE/tarkov-squad-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Discord](https://discord.gg/RfsVFVCS5j) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-squad-companion/issues)
+[Download](https://github.com/DaniHRE/tarkov-squad-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-squad-companion/issues)
 
 </div>
 
