@@ -41,7 +41,7 @@ func NewDetector() *Detector {
 		tarkovMonitorPattern: regexp.MustCompile(`\d{4}-\d{2}-\d{2}\[\d{2}-\d{2}\]_(.+) \(\d\)\.png`),
 		
 		// Standard EFT format: EscapeFromTarkov_2024-01-15_14-30-25_123.45_67.89_180.0.png
-		standardPattern: regexp.MustCompile(`EscapeFromTarkov_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(-?\d+\.?\d*)`),
+		standardPattern: regexp.MustCompile(`(?i)EscapeFromTarkov_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(-?\d+\.?\d*)_(-?\d+\.?\d*)_(-?\d+\.?\d*)`),
 		
 		// Alternative format: screenshot_123.45x67.89r180.png
 		altPattern: regexp.MustCompile(`screenshot_(-?\d+\.?\d*)x(-?\d+\.?\d*)r(-?\d+\.?\d*)`),
