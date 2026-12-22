@@ -2,6 +2,13 @@
 
 All notable public changes to Tarkov Squad Companion are documented here.
 
+## [1.0.1] - 2026-12-22
+
+### Fixed
+
+- Party and dashboard views no longer fail when their shared Supabase Realtime subscriptions are initialized.
+- Standard EFT screenshot filenames are parsed consistently regardless of letter casing.
+
 ## [1.0.0] - 2026-12-22
 
 ### Changed
