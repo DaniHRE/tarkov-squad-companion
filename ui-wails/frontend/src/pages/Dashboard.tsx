@@ -131,7 +131,7 @@ export function Dashboard() {
       }
     };
     const setUser = (nextUserId: string) => {
-      if (userId === nextUserId) return;
+      if (!active || userId === nextUserId) return;
       userId = nextUserId;
       if (channel) void client.removeChannel(channel);
       if (interval) clearInterval(interval);
@@ -146,7 +146,9 @@ export function Dashboard() {
         .subscribe();
     };
 
-    void client.auth.getSession().then(({ data }) => setUser(data.session?.user.id ?? ''));
+    void client.auth.getSession().then(({ data }) => {
+      if (active) setUser(data.session?.user.id ?? '');
+    });
     const { data } = client.auth.onAuthStateChange((_event, session) => setUser(session?.user.id ?? ''));
     return () => {
       active = false;

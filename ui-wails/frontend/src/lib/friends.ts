@@ -132,6 +132,88 @@ export async function joinPartyViaFriend(client: SupabaseClient, friendId: strin
   if (error) throw new Error(error.message);
 }
 
+interface PresenceWatcher {
+  friendIds: Set<string>;
+  onPresence: (friendId: string, presence: { online: boolean; inParty: boolean }) => void;
+  onSocialChange: () => void;
+  nickname: string;
+  inParty: boolean;
+  active: boolean;
+}
+
+interface SharedFriendPresenceChannel {
+  channel: ReturnType<SupabaseClient['channel']>;
+  watchers: Set<PresenceWatcher>;
+}
+
+interface SharedPresenceSession {
+  userId: string;
+  watchers: Set<PresenceWatcher>;
+  ownChannel: ReturnType<SupabaseClient['channel']>;
+  ownChannelSubscribed: boolean;
+  socialChannel: ReturnType<SupabaseClient['channel']>;
+  friendChannels: Map<string, SharedFriendPresenceChannel>;
+}
+
+// Several mounted surfaces (the global notifications and Party page) observe
+// the same user through the same SupabaseClient. Supabase returns the existing
+// RealtimeChannel for a topic, so callbacks must be attached exactly once and
+// fanned out locally to all mounted consumers.
+const sharedPresenceSessions = new WeakMap<SupabaseClient, Map<string, SharedPresenceSession>>();
+
+function trackSharedPresence(session: SharedPresenceSession) {
+  if (!session.ownChannelSubscribed) return;
+  if (session.watchers.size === 0) {
+    void session.ownChannel.untrack();
+    return;
+  }
+  const watchers = [...session.watchers];
+  const nickname = watchers.find((watcher) => watcher.nickname)?.nickname ?? 'Player';
+  void session.ownChannel.track({
+    userId: session.userId,
+    nickname,
+    inParty: watchers.some((watcher) => watcher.inParty),
+  });
+}
+
+function getSharedPresenceSession(client: SupabaseClient, userId: string): SharedPresenceSession {
+  let userSessions = sharedPresenceSessions.get(client);
+  if (!userSessions) {
+    userSessions = new Map();
+    sharedPresenceSessions.set(client, userSessions);
+  }
+
+  const existing = userSessions.get(userId);
+  if (existing) return existing;
+
+  const session: SharedPresenceSession = {
+    userId,
+    watchers: new Set(),
+    ownChannel: client.channel(`friend-presence:${userId}`, {
+      config: { private: true, presence: { key: userId } },
+    }),
+    ownChannelSubscribed: false,
+    socialChannel: client.channel(`social-changes-${userId}`),
+    friendChannels: new Map(),
+  };
+  userSessions.set(userId, session);
+
+  session.ownChannel.subscribe((status) => {
+    if (status === 'SUBSCRIBED') {
+      session.ownChannelSubscribed = true;
+      trackSharedPresence(session);
+    }
+  });
+
+  for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
+    session.socialChannel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+      for (const watcher of session.watchers) watcher.onSocialChange();
+    });
+  }
+  session.socialChannel.subscribe();
+  return session;
+}
+
 export function watchFriendPresence(
   client: SupabaseClient,
   userId: string,
@@ -141,32 +223,43 @@ export function watchFriendPresence(
   onPresence: (friendId: string, state: { online: boolean; inParty: boolean }) => void,
   onSocialChange: () => void,
 ) {
-  const channels: Array<ReturnType<SupabaseClient['channel']>> = [];
-  const myChannel = client.channel(`friend-presence:${userId}`, {
-    config: { private: true, presence: { key: userId } },
-  });
-  myChannel.subscribe((status) => {
-    if (status === 'SUBSCRIBED') void myChannel.track({ userId, nickname, inParty });
-  });
-  channels.push(myChannel);
+  const session = getSharedPresenceSession(client, userId);
+  const watcher: PresenceWatcher = {
+    friendIds: new Set(friendIds),
+    onPresence,
+    onSocialChange,
+    nickname,
+    inParty,
+    active: true,
+  };
+  session.watchers.add(watcher);
 
-  for (const friendId of friendIds) {
-    const channel = client.channel(`friend-presence:${friendId}`, {
-      config: { private: true, presence: { key: userId } },
-    });
-    channel.on('presence', { event: 'sync' }, () => {
-      const states = Object.values(channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
-      onPresence(friendId, { online: states.length > 0, inParty: states.some((state) => state.inParty === true) });
-    }).subscribe();
-    channels.push(channel);
+  for (const friendId of watcher.friendIds) {
+    let shared = session.friendChannels.get(friendId);
+    if (!shared) {
+      const channel = client.channel(`friend-presence:${friendId}`, {
+        config: { private: true, presence: { key: userId } },
+      });
+      shared = { channel, watchers: new Set() };
+      session.friendChannels.set(friendId, shared);
+      channel.on('presence', { event: 'sync' }, () => {
+        const states = Object.values(channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
+        const presence = { online: states.length > 0, inParty: states.some((state) => state.inParty === true) };
+        for (const activeWatcher of shared!.watchers) activeWatcher.onPresence(friendId, presence);
+      });
+      channel.subscribe();
+    }
+    shared.watchers.add(watcher);
+    const states = Object.values(shared.channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
+    watcher.onPresence(friendId, { online: states.length > 0, inParty: states.some((state) => state.inParty === true) });
   }
 
-  const changes = client.channel(`social-changes-${userId}`);
-  for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
-    changes.on('postgres_changes', { event: '*', schema: 'public', table }, onSocialChange);
-  }
-  changes.subscribe();
-  channels.push(changes);
-
-  return () => { for (const channel of channels) void client.removeChannel(channel); };
+  trackSharedPresence(session);
+  return () => {
+    if (!watcher.active) return;
+    watcher.active = false;
+    session.watchers.delete(watcher);
+    for (const friendId of watcher.friendIds) session.friendChannels.get(friendId)?.watchers.delete(watcher);
+    trackSharedPresence(session);
+  };
 }
