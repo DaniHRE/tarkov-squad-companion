@@ -85,7 +85,7 @@ coordinates, and sends the position to the configured map integration.
 
 ## Installation
 
-1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-squad-companion/releases). Until a stable release is published, choose the newest Beta pre-release.
+1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-squad-companion/releases). Choose the latest Stable release, or select Beta in Settings to receive development updates.
 2. Extract the archive anywhere on your PC.
 3. Run `TarkovSquadCompanion.exe`.
 4. Follow the in-app setup wizard.
@@ -99,7 +99,7 @@ Each release also includes SHA-256 checksum files for download verification.
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history,
-starting with the current `v0.0.1-beta.5` release.
+starting with the current `v1.0.0` stable release.
 
 ---
 
