@@ -43,6 +43,8 @@
     #pin-btn.pinned { color: #facc15; background: rgba(250, 204, 21, 0.15); }
     #pin-btn.pinned:hover { background: rgba(250, 204, 21, 0.25); }
 
+    #refresh-btn[aria-busy="true"] { color: #facc15; }
+
     /* Shape button: lit while the map is a circle. Opacity button: lit while
        its popover is open. Same yellow as the pin so the pill has one accent. */
     #shape-btn.active, #opacity-btn.active { color: #facc15; background: rgba(250, 204, 21, 0.15); }
@@ -119,17 +121,24 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .logo { color: #facc15; font-size: 15px; font-weight: 800; letter-spacing: 1px; }
     .sub  { color: #c2cbd0; font-size: 12px; }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
   </style>
 </head>
 <body>
   <!-- Invisible drag area for moving the window -->
   <div id="titlebar-drag" data-wails-drag></div>
 
-  <!-- Minimal floating buttons: pin, shape, opacity, minimize, close -->
+  <!-- Minimal floating buttons: pin, refresh, shape, opacity, minimize, close -->
   <div id="titlebar">
     <button id="pin-btn" class="tb-btn" title="Pin on top (overlay)" onclick="togglePin()">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+      </svg>
+    </button>
+    <button id="refresh-btn" class="tb-btn" title="Refresh map" aria-label="Refresh map" aria-busy="false" onclick="refreshMap()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+        <path d="M15.5 3.5A9 9 0 0 0 3.5 9"/><path d="M3.5 4v5h5"/>
+        <path d="M8.5 20.5A9 9 0 0 0 20.5 15"/><path d="M20.5 20v-5h-5"/>
       </svg>
     </button>
     <button id="shape-btn" class="tb-btn" title="Shape: square (click for circle)" onclick="toggleShape()" aria-pressed="false">
@@ -166,15 +175,60 @@
   <!-- Map content (full window). Shape class and --map-opacity are applied
        from the saved appearance on load. -->
   <div id="content">
-    <div id="loading">
+    <div id="loading" role="status" aria-live="polite">
       <div class="spin"></div>
       <div class="logo">TARKOV SQUAD COMPANION</div>
       <div class="sub">Loading map...</div>
     </div>
-    <iframe id="map-frame" onload="document.getElementById('loading').style.display='none'"></iframe>
+    <iframe id="map-frame" title="Shared Tarkov map" aria-busy="true" onload="handleMapLoad()"></iframe>
   </div>
 
   <script>
+    let mapLoadTimeout = null;
+    let mapRefreshSequence = 0;
+
+    function showMapLoading(message) {
+      document.getElementById('loading').style.display = 'flex';
+      document.querySelector('#loading .sub').textContent = message;
+      document.querySelector('#loading .spin').style.display = 'block';
+      document.getElementById('map-frame').setAttribute('aria-busy', 'true');
+    }
+
+    function finishMapLoading() {
+      if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
+      mapLoadTimeout = null;
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('map-frame').setAttribute('aria-busy', 'false');
+      const button = document.getElementById('refresh-btn');
+      button.disabled = false;
+      button.setAttribute('aria-busy', 'false');
+    }
+
+    function handleMapLoad() {
+      const frame = document.getElementById('map-frame');
+      if (!frame.src || frame.src === 'about:blank') return;
+      finishMapLoading();
+    }
+
+    function refreshMap() {
+      const frame = document.getElementById('map-frame');
+      if (!frame.src || frame.src === 'about:blank') return;
+
+      const sequence = ++mapRefreshSequence;
+      const button = document.getElementById('refresh-btn');
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      showMapLoading('Refreshing map…');
+      if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
+      mapLoadTimeout = setTimeout(() => {
+        if (sequence !== mapRefreshSequence) return;
+        // Let the player see any content that did load and keep Refresh usable
+        // when the remote map does not finish its navigation.
+        finishMapLoading();
+      }, 15000);
+      frame.src = frame.src;
+    }
+
     async function togglePin() {
       try {
         const pinned = await window.go.main.MapWindowApp.ToggleAlwaysOnTop();

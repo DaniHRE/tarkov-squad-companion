@@ -2,6 +2,12 @@
 
 All notable public changes to Tarkov Squad Companion are documented here.
 
+## [1.0.3] - 2026-12-23
+
+### Added
+
+- Added a refresh control to the map overlay so the embedded map can be reloaded without restarting the overlay.
+
 ## [1.0.2] - 2026-12-22
 
 ### Added
