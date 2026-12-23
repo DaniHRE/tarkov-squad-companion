@@ -2,6 +2,15 @@
 
 All notable public changes to Tarkov Squad Companion are documented here.
 
+## [1.0.2] - 2026-12-22
+
+### Fixed
+
+- Squad position updates continue across app pages and are replayed after the remote connection reconnects.
+- Private Realtime subscriptions recover more reliably and no longer report a friend offline before presence has synced.
+- Repeated party refreshes reuse the current authenticated user ID instead of repeatedly querying the Auth user endpoint.
+- Reopening party views no longer recreates unchanged friend presence watchers or repeats the initial online notification.
+
 ## [1.0.1] - 2026-12-22
 
 ### Fixed
