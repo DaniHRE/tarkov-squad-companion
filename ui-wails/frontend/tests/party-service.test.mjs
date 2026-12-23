@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
+import { createParty, createPartyInviteForSession, getPartyProfile, getPartySnapshot, joinParty, normalizePartyMapId, savePartyProfile, updatePartyPosition } from '../src/lib/party.ts';
 import { getSocialSnapshot, requestFriend, watchFriendPresence } from '../src/lib/friends.ts';
 
 test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
@@ -54,6 +54,54 @@ test('party snapshots still verify the user when no authenticated id is supplied
   await getPartySnapshot(client);
   assert.equal(filteredUserId, 'verified-user');
   assert.equal(authCalls, 1);
+});
+
+test('party profile loads the saved account nickname without another Auth lookup', async () => {
+  let selectedUserId = '';
+  const client = {
+    from: (table) => {
+      assert.equal(table, 'profiles');
+      return {
+        select: (columns) => {
+          assert.equal(columns, 'nickname, color');
+          return {
+            eq: (_column, userId) => {
+              selectedUserId = userId;
+              return { maybeSingle: async () => ({ data: { nickname: 'Dino', color: '#123456' }, error: null }) };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  assert.deepEqual(await getPartyProfile(client, 'account-1'), { nickname: 'Dino', color: '#123456' });
+  assert.equal(selectedUserId, 'account-1');
+});
+
+test('party profile saves a trimmed nickname to the signed-in account row', async () => {
+  let saved = null;
+  const client = {
+    from: (table) => {
+      assert.equal(table, 'profiles');
+      return {
+        upsert: async (row, options) => {
+          saved = { row, options };
+          return { error: null };
+        },
+      };
+    },
+  };
+
+  assert.deepEqual(await savePartyProfile(client, 'account-1', '  Dino  ', '#123456'), {
+    nickname: 'Dino',
+    color: '#123456',
+  });
+  assert.deepEqual(saved, {
+    row: { user_id: 'account-1', nickname: 'Dino', color: '#123456' },
+    options: { onConflict: 'user_id' },
+  });
+  await assert.rejects(() => savePartyProfile(client, 'account-1', '   '), /1 to 24 characters/);
 });
 
 test('party invite redemption sends new short codes in the format accepted by the hosted RPC', async () => {

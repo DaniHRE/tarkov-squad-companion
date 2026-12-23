@@ -25,16 +25,47 @@ const emptySnapshot: SupabasePartySnapshot = {
   members: [],
 };
 
+export interface PartyProfile {
+  nickname: string;
+  color: string;
+}
+
+export async function getPartyProfile(client: SupabaseClient, userId: string): Promise<PartyProfile | null> {
+  const { data, error } = await client
+    .from('profiles')
+    .select('nickname, color')
+    .eq('user_id', userId)
+    .maybeSingle();
+  unwrap(data, error);
+  if (!data) return null;
+  return { nickname: data.nickname, color: data.color };
+}
+
+export async function savePartyProfile(
+  client: SupabaseClient,
+  userId: string,
+  nickname: string,
+  color = '#a3e635',
+): Promise<PartyProfile> {
+  const trimmedNickname = nickname.trim();
+  if (!userId) throw new Error('Sign in to save your squad nickname.');
+  if (!trimmedNickname || trimmedNickname.length > 24) {
+    throw new Error('Display name must contain 1 to 24 characters.');
+  }
+  const { error } = await client.from('profiles').upsert({
+    user_id: userId,
+    nickname: trimmedNickname,
+    color,
+  }, { onConflict: 'user_id' });
+  if (error) throw new Error(error.message);
+  return { nickname: trimmedNickname, color };
+}
+
 async function ensurePartyProfile(client: SupabaseClient, nickname: string, color: string) {
   const { data, error } = await client.auth.getUser();
   if (error) throw new Error(error.message);
   if (!data.user) throw new Error('Sign in to use party features.');
-  const { error: profileError } = await client.from('profiles').upsert({
-    user_id: data.user.id,
-    nickname,
-    color,
-  }, { onConflict: 'user_id' });
-  if (profileError) throw new Error(profileError.message);
+  await savePartyProfile(client, data.user.id, nickname, color);
 }
 
 function unwrap<T>(data: T, error: { message: string } | null): T {

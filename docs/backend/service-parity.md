@@ -16,6 +16,12 @@ Base de código: `main` em `3067b6d`, import descrito pelo Git como DaniHRE/tark
 | Site e pipelines | `website/` e workflow Pages removidos; CI do app e publicação Winget restantes | Sem site próprio ou serviço party privado; CI valida o desktop e Winget publica apenas após release explícita | O proprietário removeu o site Astro e o workflow GitHub Pages. O job do party-server saiu do CI com a aposentadoria do módulo. Nenhuma publicação foi acionada. |
 | Sessão Supabase Auth | `ui-wails/app.go`, `internal/authsession`, `ui-wails/frontend/src/lib/supabase.ts`, `PartyCentral.tsx` | Guardar JSON de sessão em arquivo DPAPI protegido por usuário Windows e autenticar email/password via Supabase JS | Implementado localmente: login/cadastro, restauração, refresh automático, saída com desconexão, limite/validação e teste Windows de criptografia/round-trip/overwrite/remoção. Não houve login hosted nem validação de confirmação de email/refresh com identidade autorizada. Party, amigos, notificações e resumo do Dashboard usam cliente Supabase. |
 
+## Nickname de conta da Party
+
+- `PartyCentral` carrega `profiles.nickname` para a conta autenticada e permite salvar alterações no mesmo perfil, para que criar, entrar por código ou aceitar convite usem o apelido já escolhido. A configuração local antiga só serve como fallback quando a conta ainda não tem perfil.
+- A tabela `profiles` e as políticas hosted foram verificadas em leitura: RLS está ativa, e SELECT/INSERT/UPDATE são limitados ao `auth.uid()` da própria conta. A leitura/escrita autenticada do novo fluxo ainda precisa de teste hosted com identidade autorizada.
+- Alterar o apelido da conta não renomeia a linha da party atual; o novo nome passa a valer para próximas entradas/criações.
+
 ## Gates de paridade para o party backend
 
 - Criação de party, líder, invite e sessão PvE ocorre numa transação `create_party_with_invite`; chamada frontend coberta por teste determinístico. Migration `20261221010519` aplicada e ACL verificada no Supabase hosted; falta teste de fluxo autenticado com identidade de teste autorizada.
