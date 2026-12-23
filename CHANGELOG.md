@@ -4,6 +4,10 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [1.0.2] - 2026-12-22
 
+### Added
+
+- Party members can save a squad nickname to their account and reuse it when creating or joining parties.
+
 ### Fixed
 
 - Squad position updates continue across app pages and are replayed after the remote connection reconnects.
