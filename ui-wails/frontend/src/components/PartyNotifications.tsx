@@ -12,8 +12,10 @@ import {
   type FriendRequestRecord,
   type SocialSnapshot,
 } from '../lib/friends';
-import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
+import { getPartySnapshot, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
 import { generateDisplayName } from '../utils';
+import type { Position } from '../types';
+import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { CheckIcon, XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 
 export function PartyNotifications() {
@@ -32,6 +34,10 @@ export function PartyNotifications() {
     let displayName = generateDisplayName();
     let stopPresence: (() => void) | undefined;
     let snapshotInterval: ReturnType<typeof setInterval> | undefined;
+    let lastPositionSendAt = 0;
+    let queuedPosition: { sessionId: string; point: Position & { map: string } } | undefined;
+    let publishingPosition = false;
+    let presenceConfigKey = '';
     let onlineByFriend = new Map<string, boolean>();
     let overlaySyncing = false;
     let overlaySyncAgain = false;
@@ -67,6 +73,52 @@ export function PartyNotifications() {
         overlaySyncing = false;
       }
     };
+
+    // Position publishing belongs to the persistent app shell. PartyCentral is
+    // only mounted while its route is active, so listening there silently
+    // stopped position sharing whenever the player switched to Dashboard,
+    // Settings, or Logs.
+    const publishQueuedPosition = async () => {
+      if (publishingPosition || stopped) return;
+      publishingPosition = true;
+      try {
+        while (queuedPosition && !stopped) {
+          const current = queuedPosition;
+          queuedPosition = undefined;
+          for (let attempt = 0; attempt < 3 && !stopped; attempt += 1) {
+            if (lastPartySnapshot?.sessionId !== current.sessionId) break;
+            try {
+              await updatePartyPosition(client, current.sessionId, current.point.map, current.point);
+              break;
+            } catch (error) {
+              if (attempt === 2) {
+                console.warn('Could not publish the latest squad map position:', error);
+              } else {
+                await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+              }
+            }
+          }
+          // A newer screenshot may have arrived while this request was in
+          // flight; the loop will publish that newer point next.
+        }
+      } finally {
+        publishingPosition = false;
+      }
+    };
+
+    const stopPositionEvents = EventsOn('integration:screenshotProcessed', (event: {
+      success?: boolean;
+      positionData?: Position & { map?: string };
+    }) => {
+      const point = event?.positionData;
+      const sessionId = lastPartySnapshot?.sessionId;
+      if (!event?.success || !point?.map || !sessionId) return;
+      const now = Date.now();
+      if (now - lastPositionSendAt < 750) return;
+      lastPositionSendAt = now;
+      queuedPosition = { sessionId, point: point as Position & { map: string } };
+      void publishQueuedPosition();
+    });
 
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;

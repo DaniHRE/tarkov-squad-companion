@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
-import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, leaveParty, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
+import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, leaveParty, type SupabasePartySnapshot } from '../lib/party';
 import {
   cancelFriendPartyInvite,
   cancelFriendRequest,
@@ -16,7 +16,6 @@ import {
   type FriendPartyInviteRecord,
 } from '../lib/friends';
 import { GetConfig } from '../../wailsjs/go/main/App';
-import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { Button, Card } from '../components/ui';
 import { generateDisplayName } from '../utils';
 import {
@@ -31,7 +30,7 @@ import {
   ArrowRightOnRectangleIcon,
   PlusIcon,
 } from '@heroicons/react/24/outline';
-import type { CentralPartyStatus, PartyMemberInfo, Friend, Position } from '../types';
+import type { CentralPartyStatus, PartyMemberInfo, Friend } from '../types';
 
 interface FriendRequest {
   clientId: string;
@@ -183,24 +182,12 @@ export default function PartyCentral() {
           ? { ...member, currentMap: row.map_id, position: { x: row.x!, y: row.y!, z: row.z!, rotation: row.rotation! } }
           : member));
       })
-      .subscribe();
+      .subscribe((status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('Party position Realtime subscription failed:', error);
+        }
+      });
     return () => { void authClient.removeChannel(channel); };
-  }, [authClient, partySnapshot?.sessionId]);
-
-  useEffect(() => {
-    if (!authClient || !partySnapshot?.sessionId) return;
-    const stop = EventsOn('integration:screenshotProcessed', (event: {
-      success?: boolean;
-      positionData?: Position;
-    } & { positionData?: Position & { map?: string } }) => {
-      const point = event?.positionData;
-      if (!event?.success || !point?.map) return;
-      const now = Date.now();
-      if (now - positionSendAt.current < 750) return;
-      positionSendAt.current = now;
-      void updatePartyPosition(authClient, partySnapshot.sessionId!, point.map, point).catch(() => {});
-    });
-    return () => { if (typeof stop === 'function') stop(); };
   }, [authClient, partySnapshot?.sessionId]);
 
   // Load display name from config

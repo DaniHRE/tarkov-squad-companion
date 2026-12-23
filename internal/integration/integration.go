@@ -172,6 +172,7 @@ func (i *Integration) setupEventHandlers() {
 	// WebSocket client events
 	i.wsClient.OnEvent("connected", func(data interface{}) {
 		i.logger.Info("✅ Connected to tarkov.dev remote control")
+		i.replayRemoteState()
 		i.emit("connected", data)
 	})
 
@@ -294,6 +295,45 @@ func (i *Integration) setupEventHandlers() {
 			i.handleQuestStatusChanged(questEvent)
 		}
 	})
+}
+
+// replayRemoteState restores the state that may have changed while the remote
+// socket was disconnected. The game-log watcher and screenshot monitor keep
+// running during a disconnect, so their latest map/position must be replayed
+// after the connection is re-established instead of waiting for another event.
+func (i *Integration) replayRemoteState() {
+	if i.wsClient == nil || !i.wsClient.IsConnected() {
+		return
+	}
+
+	i.stateMutex.RLock()
+	mapName := i.currentNormalizedMap
+	if i.lastPosition != nil && mapName == "" {
+		mapName = i.lastPosition.Map
+	}
+	var lastPosition *position.PositionData
+	if i.lastPosition != nil {
+		positionCopy := *i.lastPosition
+		lastPosition = &positionCopy
+	}
+	i.stateMutex.RUnlock()
+
+	if mapName != "" {
+		if err := i.wsClient.SendMapChange(mapName); err != nil {
+			i.logger.Warning(fmt.Sprintf("Failed to restore remote map after reconnect: %v", err))
+		}
+	}
+	if lastPosition != nil && (mapName == "" || lastPosition.Map == mapName) {
+		if err := i.wsClient.SendPositionUpdate(
+			lastPosition.X,
+			lastPosition.Y,
+			lastPosition.Z,
+			lastPosition.Rotation,
+			lastPosition.Map,
+		); err != nil {
+			i.logger.Warning(fmt.Sprintf("Failed to restore remote position after reconnect: %v", err))
+		}
+	}
 }
 
 // handleNewScreenshot processes a new screenshot
