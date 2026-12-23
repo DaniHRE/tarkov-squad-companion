@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../lib/supabase';
-import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, leaveParty, type SupabasePartySnapshot } from '../lib/party';
+import { createParty, createPartyInviteForSession, getPartyProfile, getPartySnapshot, joinParty, leaveParty, savePartyProfile, type SupabasePartySnapshot } from '../lib/party';
 import {
   cancelFriendPartyInvite,
   cancelFriendRequest,
@@ -64,6 +64,12 @@ export default function PartyCentral() {
   const [activeTab, setActiveTab] = useState<'party' | 'friends'>('party');
   const [sentInvites, setSentInvites] = useState<Set<string>>(new Set());
   const [displayName, setDisplayName] = useState('');
+  const [savedDisplayName, setSavedDisplayName] = useState('');
+  const [profileColor, setProfileColor] = useState('#a3e635');
+  const [isLoadingProfile, setIsLoadingProfile] = useState(false);
+  const [profileLoadFailed, setProfileLoadFailed] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
   const [authReady, setAuthReady] = useState(false);
   const [authClient, setAuthClient] = useState<ReturnType<typeof getSupabaseClient> | null>(null);
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -193,19 +199,53 @@ export default function PartyCentral() {
     return () => { void authClient.removeChannel(channel); };
   }, [authClient, partySnapshot?.sessionId]);
 
-  // Load display name from config
+  // Keep local config as a migration fallback, then prefer the nickname tied
+  // to this authenticated Supabase account across devices.
   useEffect(() => {
-    GetConfig().then((cfg: any) => {
-      const saved = cfg?.partySettings?.displayName;
-      if (saved && saved !== 'Player') {
-        setDisplayName(saved.slice(0, 16));
-      } else {
-        // Unset (or legacy "Player" default): prefill a random one so users
-        // don't all collide on "Player"
-        setDisplayName(generateDisplayName());
+    setIsLoadingProfile(Boolean(authClient && authUser));
+    setProfileLoadFailed(false);
+    let active = true;
+    const loadProfile = async () => {
+      let localName = '';
+      try {
+        const cfg = await GetConfig();
+        const saved = cfg?.partySettings?.displayName;
+        if (saved && saved !== 'Player') localName = saved.slice(0, 24);
+      } catch {
+        // Local settings are only a fallback when no account profile exists.
       }
-    }).catch(() => {});
-  }, []);
+
+      if (!active) return;
+      const fallbackName = localName || generateDisplayName();
+      setDisplayName(fallbackName);
+      setSavedDisplayName('');
+      setProfileMessage('');
+      if (!authClient || !authUser) {
+        setIsLoadingProfile(false);
+        return;
+      }
+
+      try {
+        const profile = await getPartyProfile(authClient, authUser.id);
+        if (!active) return;
+        if (profile) {
+          setDisplayName(profile.nickname);
+          setSavedDisplayName(profile.nickname);
+          setProfileColor(profile.color);
+        } else {
+          setProfileColor('#a3e635');
+        }
+      } catch (err) {
+        if (!active) return;
+        setProfileLoadFailed(true);
+        setProfileMessage(err instanceof Error ? `Could not load saved nickname: ${err.message}` : 'Could not load saved nickname.');
+      } finally {
+        if (active) setIsLoadingProfile(false);
+      }
+    };
+    void loadProfile();
+    return () => { active = false; };
+  }, [authClient, authUser]);
 
   useEffect(() => {
     let active = true;
@@ -293,12 +333,44 @@ export default function PartyCentral() {
     }
   };
 
+  const handleSaveProfile = async () => {
+    if (!authClient || !authUser || isLoadingProfile) return;
+    const nickname = displayName.trim();
+    if (!nickname || nickname.length > 24) {
+      setProfileMessage('Choose a nickname with 1 to 24 characters.');
+      return;
+    }
+    setIsSavingProfile(true);
+    setProfileMessage('');
+    try {
+      const profile = await savePartyProfile(authClient, authUser.id, nickname, profileColor);
+      setProfileLoadFailed(false);
+      setDisplayName(profile.nickname);
+      setSavedDisplayName(profile.nickname);
+      setProfileMessage(status.inParty
+        ? 'Nickname saved to your account. Your current party keeps its existing name until you join another party.'
+        : 'Nickname saved to your account and will be reused for your parties.');
+    } catch (err) {
+      setProfileMessage(err instanceof Error ? err.message : 'Could not save your nickname.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+
   const handleCreateParty = async () => {
     if (!authClient) return;
+    if (isLoadingProfile) return;
+    if (profileLoadFailed) {
+      setError('Save your account nickname before creating or joining a party.');
+      return;
+    }
     setIsLoading(true);
     setError('');
     try {
-      const created = await createParty(authClient, displayName.trim() || generateDisplayName());
+      const nickname = displayName.trim() || generateDisplayName();
+      const created = await createParty(authClient, nickname, profileColor);
+      setDisplayName(nickname);
+      setSavedDisplayName(nickname);
       setPartyInviteCode(created.inviteCode);
       await refreshStatus();
     } catch (err: any) {
@@ -311,6 +383,11 @@ export default function PartyCentral() {
 
   const handleJoinParty = async () => {
     if (!authClient) return;
+    if (isLoadingProfile) return;
+    if (profileLoadFailed) {
+      setError('Save your account nickname before creating or joining a party.');
+      return;
+    }
     if (!joinCode.trim()) {
       setError('Please enter a party code');
       return;
@@ -318,7 +395,10 @@ export default function PartyCentral() {
     setIsLoading(true);
     setError('');
     try {
-      await joinParty(authClient, joinCode, displayName.trim() || generateDisplayName());
+      const nickname = displayName.trim() || generateDisplayName();
+      await joinParty(authClient, joinCode, nickname, profileColor);
+      setDisplayName(nickname);
+      setSavedDisplayName(nickname);
       setPartyInviteCode('');
       setJoinCode('');
       await refreshStatus();
@@ -393,10 +473,19 @@ export default function PartyCentral() {
 
   const handleAcceptInvite = async (inviteId: string) => {
     if (!authClient) return;
+    if (isLoadingProfile) return;
+    if (profileLoadFailed) {
+      setError('Save your account nickname before accepting a party invite.');
+      setActiveTab('party');
+      return;
+    }
     setIsLoading(true);
     setError('');
     try {
-      await respondFriendPartyInvite(authClient, inviteId, true, displayName || generateDisplayName());
+      const nickname = displayName.trim() || generateDisplayName();
+      await respondFriendPartyInvite(authClient, inviteId, true, nickname, profileColor);
+      setDisplayName(nickname);
+      setSavedDisplayName(nickname);
       setPartyInviteCode('');
       setActiveTab('party');
       await refreshStatus();
@@ -570,7 +659,7 @@ export default function PartyCentral() {
                   <span className="text-text-secondary text-sm ml-2">invited you to party</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => handleAcceptInvite(invite.id)} disabled={isLoading} title="Accept party invite">
+                  <Button size="sm" onClick={() => handleAcceptInvite(invite.id)} disabled={isLoading || isLoadingProfile} title="Accept party invite">
                     <CheckIcon className="h-4 w-4" />
                     Accept
                   </Button>
@@ -616,6 +705,44 @@ export default function PartyCentral() {
       </div>
 
       {activeTab === 'party' && (
+        <>
+        <Card className="mb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg font-semibold">Squad nickname</h2>
+              <p className="mt-1 text-sm text-text-secondary">
+                Shown to your squad and friends, then reused whenever you create or join a party.
+              </p>
+            </div>
+            <Button
+              onClick={handleSaveProfile}
+              disabled={isLoadingProfile || isSavingProfile || isLoading || !displayName.trim() || displayName.trim() === savedDisplayName}
+              loading={isLoadingProfile || isSavingProfile}
+              variant="secondary"
+              size="sm"
+              icon={<CheckIcon className="h-4 w-4" />}
+            >
+              {isLoadingProfile ? 'Loading nickname…' : 'Save nickname'}
+            </Button>
+          </div>
+          <label className="mt-4 block text-sm font-medium text-text-secondary">
+            Account nickname
+            <input
+              type="text"
+              value={displayName}
+              maxLength={24}
+              autoComplete="nickname"
+              onChange={(event) => { setDisplayName(event.target.value.slice(0, 24)); setProfileMessage(''); }}
+              className="glass-input mt-2 w-full px-3 py-2 text-text-primary"
+            />
+          </label>
+          {status.inParty && (
+            <p className="mt-2 text-xs text-text-muted">
+              Your current party keeps its current name. This nickname is used the next time you join a party.
+            </p>
+          )}
+          {profileMessage && <p role="status" aria-live="polite" className="mt-2 text-sm text-text-secondary">{profileMessage}</p>}
+        </Card>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: Party Controls */}
           <div className="space-y-6">
@@ -627,17 +754,7 @@ export default function PartyCentral() {
                   <p className="text-text-secondary text-sm mb-4">
                     Create a new party and share the code with your squad.
                   </p>
-                  <label className="block text-sm font-medium text-text-secondary mb-4">
-                    Display name
-                    <input
-                      type="text"
-                      value={displayName}
-                      maxLength={24}
-                      onChange={(event) => setDisplayName(event.target.value.slice(0, 24))}
-                      className="glass-input w-full px-3 py-2 mt-2 text-text-primary"
-                    />
-                  </label>
-                  <Button onClick={handleCreateParty} disabled={isLoading} className="w-full">
+                  <Button onClick={handleCreateParty} disabled={isLoading || isLoadingProfile} className="w-full">
                     <PlusIcon className="h-5 w-5 mr-2" />
                     {isLoading ? 'Creating...' : 'Create Party'}
                   </Button>
@@ -658,7 +775,7 @@ export default function PartyCentral() {
                       placeholder="XXXX-XXXX-XXXX-XXXX invite code"
                       className="flex-1 glass-input px-3 py-2 text-white placeholder-text-muted"
                     />
-                    <Button onClick={handleJoinParty} disabled={isLoading || !joinCode.trim()}>
+                    <Button onClick={handleJoinParty} disabled={isLoading || isLoadingProfile || !joinCode.trim()}>
                       <ArrowRightOnRectangleIcon className="h-5 w-5" />
                       Join
                     </Button>
@@ -791,6 +908,7 @@ export default function PartyCentral() {
             )}
           </Card>
         </div>
+        </>
       )}
 
       {activeTab === 'friends' && !status.registered && (
@@ -953,10 +1071,19 @@ export default function PartyCentral() {
                         <Button
                           size="sm"
                           onClick={async () => {
+                            if (isLoadingProfile) return;
+                            if (profileLoadFailed) {
+                              setError('Save your account nickname before joining a party.');
+                              setActiveTab('party');
+                              return;
+                            }
                             setIsLoading(true);
                             setError('');
                             try {
-                              await joinPartyViaFriend(authClient!, friend.clientId, displayName || generateDisplayName());
+                              const nickname = displayName.trim() || generateDisplayName();
+                              await joinPartyViaFriend(authClient!, friend.clientId, nickname, profileColor);
+                              setDisplayName(nickname);
+                              setSavedDisplayName(nickname);
                               setActiveTab('party');
                               await refreshStatus();
                             } catch (err: any) {
@@ -965,7 +1092,7 @@ export default function PartyCentral() {
                               setIsLoading(false);
                             }
                           }}
-                          disabled={isLoading}
+                          disabled={isLoading || isLoadingProfile}
                           title="Join their party"
                         >
                           <ArrowRightOnRectangleIcon className="h-4 w-4" />
