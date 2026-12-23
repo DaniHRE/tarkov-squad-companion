@@ -9,6 +9,8 @@ let server;
 let frameServer;
 let origin;
 let frameOrigin;
+let frameLoadCount = 0;
+let frameResponseDelay = 0;
 
 async function listen(server) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -21,9 +23,11 @@ before(async () => {
     res.setHeader('Content-Type', 'text/html');
     res.end(html);
   });
-  frameServer = createServer((_req, res) => {
+  frameServer = createServer(async (_req, res) => {
+    const load = ++frameLoadCount;
+    if (frameResponseDelay) await new Promise(resolve => setTimeout(resolve, frameResponseDelay));
     res.setHeader('Content-Type', 'text/html');
-    res.end('<body style="margin:0;background:#182333;color:white"><button style="margin:100px">Map surface</button></body>');
+    res.end(`<body data-load="${load}" style="margin:0;background:#182333;color:white"><button style="margin:100px">Map surface</button></body>`);
   });
   origin = await listen(server);
   frameOrigin = await listen(frameServer);
@@ -88,6 +92,30 @@ test('appearance changes still save after the control pill reloads', async t => 
   await page.locator('#shape-btn').click();
   await page.waitForFunction(() => confirmed.shape === 'square');
   assert.equal(backend.state.shape, 'square');
+});
+
+test('refresh reloads only the embedded map and shows loading feedback', async t => {
+  const { page, backend } = await openWindow(t);
+  const mapBody = page.frameLocator('#map-frame').locator('body');
+  const initialLoad = Number(await mapBody.getAttribute('data-load'));
+
+  await page.locator('#shape-btn').click();
+  await page.waitForFunction(() => confirmed.shape === 'circle');
+  frameResponseDelay = 200;
+  try {
+    await page.getByRole('button', { name: 'Refresh map' }).click();
+    assert.equal(await page.locator('#loading').isVisible(), true);
+    assert.equal(await page.locator('#loading .sub').textContent(), 'Refreshing map…');
+    await page.frameLocator('#map-frame').locator(`body[data-load="${initialLoad + 1}"]`).waitFor();
+    await page.locator('#loading').waitFor({ state: 'hidden' });
+  } finally {
+    frameResponseDelay = 0;
+  }
+
+  assert.equal(await page.locator('#content').evaluate(el => el.classList.contains('circle')), true);
+  assert.equal(backend.state.shape, 'circle');
+  assert.equal(await page.locator('#shape-btn').isVisible(), true);
+  assert.equal(await page.locator('#refresh-btn').isEnabled(), true);
 });
 
 test('failed appearance save restores the last successful overlapping change', async t => {
