@@ -164,3 +164,47 @@ test('friend request RPC receives only the selected target user id', async () =>
   await requestFriend(client, 'friend-2');
   assert.deepEqual(args, { p_target_id: 'friend-2' });
 });
+
+test('friend presence waits for subscription before reporting offline and uses private channels', () => {
+  const channels = new Map();
+  const removedChannels = [];
+  const client = {
+    removeChannel: async (channel) => { removedChannels.push(channel.topic); return 'ok'; },
+    channel: (topic, options) => {
+      const channel = {
+        topic,
+        options,
+        handlers: [],
+        subscribeCallbacks: [],
+        state: {},
+        on(_type, _filter, callback) { this.handlers.push(callback); return this; },
+        subscribe(callback) { if (callback) this.subscribeCallbacks.push(callback); return this; },
+        presenceState() { return this.state; },
+        track: async () => 'ok',
+        untrack: async () => 'ok',
+      };
+      channels.set(topic, channel);
+      return channel;
+    },
+  };
+  const observations = [];
+  const stop = watchFriendPresence(client, 'self-id', 'Player', false, ['friend-id'], (_id, presence) => {
+    observations.push(presence);
+  }, () => {});
+
+  const ownChannel = channels.get('friend-presence:self-id');
+  const socialChannel = channels.get('social-changes-self-id');
+  const friendChannel = channels.get('friend-presence:friend-id');
+  assert.equal(ownChannel.options.config.private, true);
+  assert.equal(socialChannel.options.config.private, true);
+  assert.equal(friendChannel.options.config.private, true);
+  assert.deepEqual(observations, [], 'an unready channel must not establish a false offline baseline');
+
+  friendChannel.subscribeCallbacks[0]('SUBSCRIBED');
+  assert.deepEqual(observations, [{ online: false, inParty: false }]);
+  friendChannel.state = { 'friend-id': [{ inParty: true }] };
+  friendChannel.handlers[0]();
+  assert.deepEqual(observations.at(-1), { online: true, inParty: true });
+  stop();
+  assert.deepEqual(new Set(removedChannels), new Set(['friend-presence:self-id', 'social-changes-self-id', 'friend-presence:friend-id']));
+});

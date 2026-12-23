@@ -267,6 +267,7 @@ export function PartyNotifications() {
       onlineByFriend.clear();
       stopPresence?.();
       stopPresence = undefined;
+      presenceConfigKey = '';
       if (snapshotInterval) clearInterval(snapshotInterval);
       snapshotInterval = undefined;
       if (channel) void client.removeChannel(channel);
@@ -278,35 +279,46 @@ export function PartyNotifications() {
 
       const refreshPresence = () => {
         if (!currentUserId || stopped || !lastSnapshot) return;
+        const friendIds = (lastSnapshot.friends ?? []).map((friend) => friend.clientId).sort();
+        const inParty = Boolean(lastPartySnapshot?.partyId);
+        const nextConfigKey = JSON.stringify([displayName, inParty, friendIds]);
+        if (stopPresence && nextConfigKey === presenceConfigKey) return;
         stopPresence?.();
         if (!currentUserId || stopped) return;
-        const friendIds = (lastSnapshot?.friends ?? []).map((friend) => friend.clientId);
+        presenceConfigKey = nextConfigKey;
         stopPresence = watchFriendPresence(client, currentUserId, displayName, Boolean(lastPartySnapshot?.partyId), friendIds, (friendId, state) => {
-          const wasOnline = onlineByFriend.get(friendId) ?? false;
+          const wasOnline = onlineByFriend.get(friendId);
           onlineByFriend.set(friendId, state.online);
-          if (!wasOnline && state.online) {
+          // The first presence observation establishes a baseline. It is not
+          // an online transition and should not emit a popup on every remount.
+          if (wasOnline === false && state.online) {
             const friend = lastSnapshot?.friends.find((item) => item.clientId === friendId);
             if (friend) addToast({ type: 'info', title: 'Friend online', message: `${friend.displayName} is now online.`, duration: 4000 });
           }
         }, () => { void sync(true); });
       };
 
-      void sync(false).then(() => {
-        if (!currentUserId || stopped) return;
-        refreshPresence();
-        channel = client.channel(`social-notifications-${currentUserId}`);
-        for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
-          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
+      // Start the recovery poll and Realtime channel independently of the
+      // first snapshot. A temporary Auth/REST failure during initial sync must
+      // not leave this app shell permanently without party refreshes.
+      channel = client.channel(`social-notifications-${currentUserId}`, { config: { private: true } });
+      for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
+      }
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void syncOverlay(); });
+      channel.subscribe((status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('Party/social Realtime subscription failed:', error);
         }
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void syncOverlay(); });
-        channel.subscribe();
-        snapshotInterval = setInterval(() => { void sync(false); }, 5000);
       });
+      snapshotInterval = setInterval(() => { void sync(false).then(refreshPresence); }, 5000);
+      void sync(false).then(refreshPresence);
     });
 
     return () => {
       stopped = true;
+      if (typeof stopPositionEvents === 'function') stopPositionEvents();
       data.subscription.unsubscribe();
       stopPresence?.();
       if (snapshotInterval) clearInterval(snapshotInterval);

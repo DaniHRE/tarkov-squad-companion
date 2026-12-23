@@ -120,14 +120,18 @@ export default function PartyCentral() {
     if (!authClient || !partySnapshot?.partyId) return;
     const partyId = partySnapshot.partyId;
     const channel = authClient
-      .channel(`party-roster-${partyId}`)
+      .channel(`party-roster-${partyId}`, { config: { private: true } })
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'party_members', filter: `party_id=eq.${partyId}`,
       }, () => { void refreshStatus(); })
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'raid_sessions', filter: `party_id=eq.${partyId}`,
       }, () => { void refreshStatus(); })
-      .subscribe();
+      .subscribe((status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('Party roster Realtime subscription failed:', error);
+        }
+      });
     return () => { void authClient.removeChannel(channel); };
   }, [authClient, partySnapshot?.partyId, refreshStatus]);
 
@@ -154,7 +158,7 @@ export default function PartyCentral() {
     if (!authClient || !partySnapshot?.sessionId) return;
     const sessionId = partySnapshot.sessionId;
     const channel = authClient
-      .channel(`party-positions-${sessionId}`)
+      .channel(`party-positions-${sessionId}`, { config: { private: true } })
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
