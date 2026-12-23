@@ -42,19 +42,24 @@ function unwrap<T>(data: T, error: { message: string } | null): T {
   return data;
 }
 
-async function requireUser(client: SupabaseClient) {
+async function requireUserId(client: SupabaseClient, knownUserId?: string) {
+  // Snapshot callers receive this ID from Supabase Auth state. It is only used
+  // to scope client queries; RLS still authorizes every database request with
+  // auth.uid(). Avoid calling /auth/v1/user on every polling refresh.
+  if (knownUserId) return knownUserId;
+
   const { data, error } = await client.auth.getUser();
   if (error) throw new Error(error.message);
   if (!data.user) throw new Error('Sign in to use party features.');
-  return data.user;
+  return data.user.id;
 }
 
-export async function getPartySnapshot(client: SupabaseClient): Promise<SupabasePartySnapshot> {
-  const user = await requireUser(client);
+export async function getPartySnapshot(client: SupabaseClient, knownUserId?: string): Promise<SupabasePartySnapshot> {
+  const userId = await requireUserId(client, knownUserId);
   const { data: membership, error: membershipError } = await client
     .from('party_members')
     .select('party_id, role')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .maybeSingle();
   unwrap(membership, membershipError);
   if (!membership) return emptySnapshot;

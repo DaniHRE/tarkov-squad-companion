@@ -74,13 +74,12 @@ export default function PartyCentral() {
   const [authNotice, setAuthNotice] = useState('');
   const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
   const [partyInviteCode, setPartyInviteCode] = useState('');
-  const positionSendAt = useRef(0);
 
   const refreshStatus = useCallback(async () => {
     if (!authClient || !authUser) return;
     try {
       const [snapshot, social] = await Promise.all([
-        getPartySnapshot(authClient),
+        getPartySnapshot(authClient, authUser.id),
         getSocialSnapshot(authClient),
       ]);
       setPartySnapshot(snapshot);

@@ -52,7 +52,7 @@ export function PartyNotifications() {
       try {
         do {
           overlaySyncAgain = false;
-          const snapshot = await getPartySnapshot(getSupabaseClient());
+          const snapshot = await getPartySnapshot(getSupabaseClient(), currentUserId);
           if (stopped) return;
           const overlayMembers = snapshot.members
             .filter((member) => member.userId !== currentUserId && member.currentMap && member.position)
@@ -136,7 +136,7 @@ export function PartyNotifications() {
           pendingNotify = false;
           const [snapshot, partySnapshot] = await Promise.all([
             getSocialSnapshot(getSupabaseClient()),
-            getPartySnapshot(getSupabaseClient()),
+            getPartySnapshot(getSupabaseClient(), currentUserId),
           ]);
           if (stopped) return;
           const overlayMembers = partySnapshot.members

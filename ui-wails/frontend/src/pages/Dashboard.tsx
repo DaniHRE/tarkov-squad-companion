@@ -124,7 +124,7 @@ export function Dashboard() {
         return;
       }
       try {
-        const snapshot = await getPartySnapshot(client);
+        const snapshot = await getPartySnapshot(client, userId);
         if (active) setPartySnapshot(snapshot);
       } catch {
         if (active) setPartySnapshot(null);

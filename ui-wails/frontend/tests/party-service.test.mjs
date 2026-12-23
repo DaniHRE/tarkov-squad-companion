@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createParty, createPartyInviteForSession, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
-import { getSocialSnapshot, requestFriend } from '../src/lib/friends.ts';
+import { createParty, createPartyInviteForSession, getPartySnapshot, joinParty, normalizePartyMapId, updatePartyPosition } from '../src/lib/party.ts';
+import { getSocialSnapshot, requestFriend, watchFriendPresence } from '../src/lib/friends.ts';
 
 test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
   assert.equal(normalizePartyMapId('bigmap'), 'customs');
@@ -10,6 +10,50 @@ test('normalizes existing Tarkov map identifiers to the hosted map ids', () => {
   assert.equal(normalizePartyMapId('groundzero'), 'ground-zero');
   assert.equal(normalizePartyMapId(''), null);
   assert.equal(normalizePartyMapId('Invalid/Map'), null);
+});
+
+test('party snapshots use the authenticated user id supplied by the app without calling Auth', async () => {
+  let authCalls = 0;
+  let filteredUserId = '';
+  const client = {
+    auth: { getUser: async () => { authCalls += 1; return { data: { user: { id: 'server-user' } }, error: null }; } },
+    from: (table) => {
+      assert.equal(table, 'party_members');
+      return {
+        select: () => ({
+          eq: (_column, value) => {
+            filteredUserId = value;
+            return { maybeSingle: async () => ({ data: null, error: null }) };
+          },
+        }),
+      };
+    },
+  };
+
+  const snapshot = await getPartySnapshot(client, 'session-user');
+  assert.equal(snapshot.partyId, null);
+  assert.equal(filteredUserId, 'session-user');
+  assert.equal(authCalls, 0);
+});
+
+test('party snapshots still verify the user when no authenticated id is supplied', async () => {
+  let authCalls = 0;
+  let filteredUserId = '';
+  const client = {
+    auth: { getUser: async () => { authCalls += 1; return { data: { user: { id: 'verified-user' } }, error: null }; } },
+    from: () => ({
+      select: () => ({
+        eq: (_column, value) => {
+          filteredUserId = value;
+          return { maybeSingle: async () => ({ data: null, error: null }) };
+        },
+      }),
+    }),
+  };
+
+  await getPartySnapshot(client);
+  assert.equal(filteredUserId, 'verified-user');
+  assert.equal(authCalls, 1);
 });
 
 test('party invite redemption sends new short codes in the format accepted by the hosted RPC', async () => {
