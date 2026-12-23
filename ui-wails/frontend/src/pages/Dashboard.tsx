@@ -124,7 +124,7 @@ export function Dashboard() {
         return;
       }
       try {
-        const snapshot = await getPartySnapshot(client);
+        const snapshot = await getPartySnapshot(client, userId);
         if (active) setPartySnapshot(snapshot);
       } catch {
         if (active) setPartySnapshot(null);
@@ -140,10 +140,14 @@ export function Dashboard() {
       if (!userId) return;
       void refresh();
       interval = setInterval(() => { void refresh(); }, 5000);
-      channel = client.channel(`dashboard-party-${userId}`)
+      channel = client.channel(`dashboard-party-${userId}`, { config: { private: true } })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void refresh(); })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'raid_sessions' }, () => { void refresh(); })
-        .subscribe();
+        .subscribe((status, error) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            console.error('Dashboard party Realtime subscription failed:', error);
+          }
+        });
     };
 
     void client.auth.getSession().then(({ data }) => {

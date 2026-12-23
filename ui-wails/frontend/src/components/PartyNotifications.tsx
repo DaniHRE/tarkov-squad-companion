@@ -12,8 +12,10 @@ import {
   type FriendRequestRecord,
   type SocialSnapshot,
 } from '../lib/friends';
-import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
+import { getPartySnapshot, updatePartyPosition, type SupabasePartySnapshot } from '../lib/party';
 import { generateDisplayName } from '../utils';
+import type { Position } from '../types';
+import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { CheckIcon, XMarkIcon, ArrowRightOnRectangleIcon } from '@heroicons/react/24/outline';
 
 export function PartyNotifications() {
@@ -32,6 +34,10 @@ export function PartyNotifications() {
     let displayName = generateDisplayName();
     let stopPresence: (() => void) | undefined;
     let snapshotInterval: ReturnType<typeof setInterval> | undefined;
+    let lastPositionSendAt = 0;
+    let queuedPosition: { sessionId: string; point: Position & { map: string } } | undefined;
+    let publishingPosition = false;
+    let presenceConfigKey = '';
     let onlineByFriend = new Map<string, boolean>();
     let overlaySyncing = false;
     let overlaySyncAgain = false;
@@ -46,7 +52,7 @@ export function PartyNotifications() {
       try {
         do {
           overlaySyncAgain = false;
-          const snapshot = await getPartySnapshot(getSupabaseClient());
+          const snapshot = await getPartySnapshot(getSupabaseClient(), currentUserId);
           if (stopped) return;
           const overlayMembers = snapshot.members
             .filter((member) => member.userId !== currentUserId && member.currentMap && member.position)
@@ -68,6 +74,52 @@ export function PartyNotifications() {
       }
     };
 
+    // Position publishing belongs to the persistent app shell. PartyCentral is
+    // only mounted while its route is active, so listening there silently
+    // stopped position sharing whenever the player switched to Dashboard,
+    // Settings, or Logs.
+    const publishQueuedPosition = async () => {
+      if (publishingPosition || stopped) return;
+      publishingPosition = true;
+      try {
+        while (queuedPosition && !stopped) {
+          const current = queuedPosition;
+          queuedPosition = undefined;
+          for (let attempt = 0; attempt < 3 && !stopped; attempt += 1) {
+            if (lastPartySnapshot?.sessionId !== current.sessionId) break;
+            try {
+              await updatePartyPosition(client, current.sessionId, current.point.map, current.point);
+              break;
+            } catch (error) {
+              if (attempt === 2) {
+                console.warn('Could not publish the latest squad map position:', error);
+              } else {
+                await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+              }
+            }
+          }
+          // A newer screenshot may have arrived while this request was in
+          // flight; the loop will publish that newer point next.
+        }
+      } finally {
+        publishingPosition = false;
+      }
+    };
+
+    const stopPositionEvents = EventsOn('integration:screenshotProcessed', (event: {
+      success?: boolean;
+      positionData?: Position & { map?: string };
+    }) => {
+      const point = event?.positionData;
+      const sessionId = lastPartySnapshot?.sessionId;
+      if (!event?.success || !point?.map || !sessionId) return;
+      const now = Date.now();
+      if (now - lastPositionSendAt < 750) return;
+      lastPositionSendAt = now;
+      queuedPosition = { sessionId, point: point as Position & { map: string } };
+      void publishQueuedPosition();
+    });
+
     const sync = async (notify: boolean) => {
       if (!currentUserId || stopped) return;
       if (syncing) {
@@ -84,7 +136,7 @@ export function PartyNotifications() {
           pendingNotify = false;
           const [snapshot, partySnapshot] = await Promise.all([
             getSocialSnapshot(getSupabaseClient()),
-            getPartySnapshot(getSupabaseClient()),
+            getPartySnapshot(getSupabaseClient(), currentUserId),
           ]);
           if (stopped) return;
           const overlayMembers = partySnapshot.members
@@ -215,6 +267,7 @@ export function PartyNotifications() {
       onlineByFriend.clear();
       stopPresence?.();
       stopPresence = undefined;
+      presenceConfigKey = '';
       if (snapshotInterval) clearInterval(snapshotInterval);
       snapshotInterval = undefined;
       if (channel) void client.removeChannel(channel);
@@ -226,35 +279,46 @@ export function PartyNotifications() {
 
       const refreshPresence = () => {
         if (!currentUserId || stopped || !lastSnapshot) return;
+        const friendIds = (lastSnapshot.friends ?? []).map((friend) => friend.clientId).sort();
+        const inParty = Boolean(lastPartySnapshot?.partyId);
+        const nextConfigKey = JSON.stringify([displayName, inParty, friendIds]);
+        if (stopPresence && nextConfigKey === presenceConfigKey) return;
         stopPresence?.();
         if (!currentUserId || stopped) return;
-        const friendIds = (lastSnapshot?.friends ?? []).map((friend) => friend.clientId);
+        presenceConfigKey = nextConfigKey;
         stopPresence = watchFriendPresence(client, currentUserId, displayName, Boolean(lastPartySnapshot?.partyId), friendIds, (friendId, state) => {
-          const wasOnline = onlineByFriend.get(friendId) ?? false;
+          const wasOnline = onlineByFriend.get(friendId);
           onlineByFriend.set(friendId, state.online);
-          if (!wasOnline && state.online) {
+          // The first presence observation establishes a baseline. It is not
+          // an online transition and should not emit a popup on every remount.
+          if (wasOnline === false && state.online) {
             const friend = lastSnapshot?.friends.find((item) => item.clientId === friendId);
             if (friend) addToast({ type: 'info', title: 'Friend online', message: `${friend.displayName} is now online.`, duration: 4000 });
           }
         }, () => { void sync(true); });
       };
 
-      void sync(false).then(() => {
-        if (!currentUserId || stopped) return;
-        refreshPresence();
-        channel = client.channel(`social-notifications-${currentUserId}`);
-        for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
-          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
+      // Start the recovery poll and Realtime channel independently of the
+      // first snapshot. A temporary Auth/REST failure during initial sync must
+      // not leave this app shell permanently without party refreshes.
+      channel = client.channel(`social-notifications-${currentUserId}`, { config: { private: true } });
+      for (const table of ['friend_requests', 'friendships', 'friend_party_invites']) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { void sync(true).then(refreshPresence); });
+      }
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void syncOverlay(); });
+      channel.subscribe((status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('Party/social Realtime subscription failed:', error);
         }
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void sync(true).then(refreshPresence); });
-        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'party_positions' }, () => { void syncOverlay(); });
-        channel.subscribe();
-        snapshotInterval = setInterval(() => { void sync(false); }, 5000);
       });
+      snapshotInterval = setInterval(() => { void sync(false).then(refreshPresence); }, 5000);
+      void sync(false).then(refreshPresence);
     });
 
     return () => {
       stopped = true;
+      if (typeof stopPositionEvents === 'function') stopPositionEvents();
       data.subscription.unsubscribe();
       stopPresence?.();
       if (snapshotInterval) clearInterval(snapshotInterval);

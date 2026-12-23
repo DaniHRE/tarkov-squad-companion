@@ -144,6 +144,7 @@ interface PresenceWatcher {
 interface SharedFriendPresenceChannel {
   channel: ReturnType<SupabaseClient['channel']>;
   watchers: Set<PresenceWatcher>;
+  ready: boolean;
 }
 
 interface SharedPresenceSession {
@@ -164,7 +165,9 @@ const sharedPresenceSessions = new WeakMap<SupabaseClient, Map<string, SharedPre
 function trackSharedPresence(session: SharedPresenceSession) {
   if (!session.ownChannelSubscribed) return;
   if (session.watchers.size === 0) {
-    void session.ownChannel.untrack();
+    void session.ownChannel.untrack().catch((error) => {
+      console.warn('Could not untrack friend presence:', error);
+    });
     return;
   }
   const watchers = [...session.watchers];
@@ -173,6 +176,8 @@ function trackSharedPresence(session: SharedPresenceSession) {
     userId: session.userId,
     nickname,
     inParty: watchers.some((watcher) => watcher.inParty),
+  }).catch((error) => {
+    console.warn('Could not publish friend presence:', error);
   });
 }
 
@@ -193,7 +198,7 @@ function getSharedPresenceSession(client: SupabaseClient, userId: string): Share
       config: { private: true, presence: { key: userId } },
     }),
     ownChannelSubscribed: false,
-    socialChannel: client.channel(`social-changes-${userId}`),
+    socialChannel: client.channel(`social-changes-${userId}`, { config: { private: true } }),
     friendChannels: new Map(),
   };
   userSessions.set(userId, session);
@@ -202,6 +207,8 @@ function getSharedPresenceSession(client: SupabaseClient, userId: string): Share
     if (status === 'SUBSCRIBED') {
       session.ownChannelSubscribed = true;
       trackSharedPresence(session);
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      console.error('Own friend presence subscription failed:', status);
     }
   });
 
@@ -210,7 +217,11 @@ function getSharedPresenceSession(client: SupabaseClient, userId: string): Share
       for (const watcher of session.watchers) watcher.onSocialChange();
     });
   }
-  session.socialChannel.subscribe();
+  session.socialChannel.subscribe((status, error) => {
+    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      console.error('Social Realtime subscription failed:', error);
+    }
+  });
   return session;
 }
 
@@ -240,18 +251,27 @@ export function watchFriendPresence(
       const channel = client.channel(`friend-presence:${friendId}`, {
         config: { private: true, presence: { key: userId } },
       });
-      shared = { channel, watchers: new Set() };
-      session.friendChannels.set(friendId, shared);
-      channel.on('presence', { event: 'sync' }, () => {
+      shared = { channel, watchers: new Set(), ready: false };
+      const publishPresence = () => {
+        shared!.ready = true;
         const states = Object.values(channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
         const presence = { online: states.length > 0, inParty: states.some((state) => state.inParty === true) };
         for (const activeWatcher of shared!.watchers) activeWatcher.onPresence(friendId, presence);
+      };
+      session.friendChannels.set(friendId, shared);
+      channel.on('presence', { event: 'sync' }, publishPresence);
+      channel.subscribe((status, error) => {
+        if (status === 'SUBSCRIBED') publishPresence();
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn(`Friend presence channel ${friendId} failed to subscribe:`, error);
+        }
       });
-      channel.subscribe();
     }
     shared.watchers.add(watcher);
-    const states = Object.values(shared.channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
-    watcher.onPresence(friendId, { online: states.length > 0, inParty: states.some((state) => state.inParty === true) });
+    if (shared.ready) {
+      const states = Object.values(shared.channel.presenceState()).flat() as Array<{ inParty?: boolean }>;
+      watcher.onPresence(friendId, { online: states.length > 0, inParty: states.some((state) => state.inParty === true) });
+    }
   }
 
   trackSharedPresence(session);
@@ -259,7 +279,29 @@ export function watchFriendPresence(
     if (!watcher.active) return;
     watcher.active = false;
     session.watchers.delete(watcher);
-    for (const friendId of watcher.friendIds) session.friendChannels.get(friendId)?.watchers.delete(watcher);
-    trackSharedPresence(session);
+    for (const friendId of watcher.friendIds) {
+      const shared = session.friendChannels.get(friendId);
+      shared?.watchers.delete(watcher);
+      if (shared && shared.watchers.size === 0) {
+        session.friendChannels.delete(friendId);
+        void client.removeChannel(shared.channel).catch((error) => {
+          console.warn(`Could not remove friend presence channel ${friendId}:`, error);
+        });
+      }
+    }
+
+    if (session.watchers.size > 0) {
+      trackSharedPresence(session);
+      return;
+    }
+
+    const userSessions = sharedPresenceSessions.get(client);
+    userSessions?.delete(userId);
+    if (userSessions?.size === 0) sharedPresenceSessions.delete(client);
+    for (const channel of [session.ownChannel, session.socialChannel]) {
+      void client.removeChannel(channel).catch((error) => {
+        console.warn('Could not remove friend presence session channel:', error);
+      });
+    }
   };
 }
