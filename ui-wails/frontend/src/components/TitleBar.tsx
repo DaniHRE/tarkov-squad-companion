@@ -43,7 +43,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onOpenMap }) => {
           >
             <Menu.Items className="title-menu-panel absolute left-0 top-full mt-1 w-48 rounded-sm border border-shell-border bg-shell-panel p-1 shadow-xl focus:outline-none">
               <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/')}>Dashboard</button>}</Menu.Item>
-              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/party')}>Party</button>}</Menu.Item>
               <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/settings')}>Settings</button>}</Menu.Item>
               <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/logs')}>Logs</button>}</Menu.Item>
               <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={() => navigate('/setup')}>Setup</button>}</Menu.Item>
@@ -67,7 +66,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onOpenMap }) => {
             <Menu.Items className="title-menu-panel absolute left-0 top-full mt-1 w-48 rounded-sm border border-shell-border bg-shell-panel p-1 shadow-xl focus:outline-none">
               {onOpenMap && (
                 <Menu.Item>
-                  {({ active }) => <button className={menuItemClass({ active })} onClick={() => { void onOpenMap(); }}>Open shared map</button>}
+                  {({ active }) => <button className={menuItemClass({ active })} onClick={() => { void onOpenMap(); }}>Open map</button>}
                 </Menu.Item>
               )}
               <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={Quit}>Quit Tarkov Squad Companion</button>}</Menu.Item>

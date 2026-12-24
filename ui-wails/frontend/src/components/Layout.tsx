@@ -4,20 +4,17 @@ import {
   HomeIcon,
   Cog6ToothIcon,
   DocumentTextIcon,
-  UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import { useApp } from '../context/AppContext';
 import { cn } from '../utils';
 import { StatusIndicator } from './ui';
 import { TitleBar } from './TitleBar';
-import { PartyNotifications } from './PartyNotifications';
 import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
 import { GetVersion, OpenMapWindow } from '../../wailsjs/go/main/App';
 import { Badge } from './ui';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: HomeIcon },
-  { name: 'Party', href: '/party', icon: UserGroupIcon },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
   { name: 'Logs', href: '/logs', icon: DocumentTextIcon },
 ];
@@ -35,7 +32,7 @@ export function Layout() {
     try {
       await OpenMapWindow();
     } catch (error) {
-      console.error('Failed to open the shared map:', error);
+      console.error('Failed to open the map:', error);
     }
   };
 
@@ -55,7 +52,7 @@ export function Layout() {
             <img src={SquadCompanionLogo} alt="" aria-hidden="true" className="w-9 h-9 flex-shrink-0" />
             <div className="flex flex-col">
               <h1 className="text-sm font-semibold text-shell-text leading-tight">Tarkov Squad Companion</h1>
-              <span className="text-xs text-shell-muted leading-tight">Squad session</span>
+              <span className="text-xs text-shell-muted leading-tight">Solo map session</span>
             </div>
           </div>
 
@@ -132,8 +129,6 @@ export function Layout() {
       </div>
     </div>
 
-    {/* Global party notifications */}
-    <PartyNotifications />
     </div>
   );
 }

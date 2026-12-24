@@ -86,8 +86,7 @@ func drain(conn *websocket.Conn) {
 	}
 }
 
-// TestConcurrentBroadcastDoesNotPanic is the party-map crash: two members
-// send position updates (or a map change overlaps a position broadcast)
+// TestConcurrentBroadcastDoesNotPanic exercises concurrent local map updates
 // while the overlay viewer is connected. gorilla/websocket panics on
 // concurrent WriteMessage; an unrecovered panic in a broadcast goroutine
 // takes down the whole desktop app.
@@ -114,16 +113,6 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 	for i := 0; i < goroutines; i++ {
 		go func(i int) {
 			defer wg.Done()
-			s.Broadcast(map[string]interface{}{
-				"type": "partyPosition",
-				"data": map[string]interface{}{
-					"remoteId":    fmt.Sprintf("p%d", i),
-					"displayName": "Player",
-					"position":    map[string]interface{}{"x": float64(i), "y": 0.0, "z": 1.0},
-					"rotation":    0.0,
-					"map":         "customs",
-				},
-			})
 			s.SetCurrentMap("customs")
 		}(i)
 	}
@@ -148,64 +137,6 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 		_ = resp.Body.Close()
 	}()
 	wg.Wait()
-}
-
-func TestBroadcastUpdatesPartyState(t *testing.T) {
-	s, _ := startOverlay(t)
-
-	s.Broadcast(map[string]interface{}{
-		"type": "partyPosition",
-		"data": map[string]interface{}{
-			"remoteId":    "abc",
-			"displayName": "Alice",
-			"position":    map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0},
-			"rotation":    45.0,
-			"map":         "customs",
-		},
-	})
-
-	s.stateMu.RLock()
-	pp := s.partyPositions["abc"]
-	s.stateMu.RUnlock()
-	if pp == nil {
-		t.Fatal("expected party position for abc to be stored")
-	}
-	if pp.DisplayName != "Alice" {
-		t.Errorf("DisplayName = %q, want Alice", pp.DisplayName)
-	}
-
-	s.Broadcast(map[string]interface{}{
-		"type": "partyMemberLeft",
-		"data": map[string]interface{}{"remoteId": "abc"},
-	})
-
-	s.stateMu.RLock()
-	_, exists := s.partyPositions["abc"]
-	s.stateMu.RUnlock()
-	if exists {
-		t.Error("party position for abc should be removed after partyMemberLeft")
-	}
-}
-
-func TestReplacePartyPositionsRemovesStaleMembers(t *testing.T) {
-	s, _ := startOverlay(t)
-	s.ReplacePartyPositions([]PartyPosition{{
-		RemoteID: "old-user", DisplayName: "Old", Map: "customs",
-		Position: map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0}, Rotation: 45,
-	}})
-	s.ReplacePartyPositions([]PartyPosition{{
-		RemoteID: "new-user", DisplayName: "New", Map: "woods",
-		Position: map[string]interface{}{"x": 4.0, "y": 5.0, "z": 6.0}, Rotation: 90,
-	}})
-
-	s.stateMu.RLock()
-	defer s.stateMu.RUnlock()
-	if _, exists := s.partyPositions["old-user"]; exists {
-		t.Fatal("stale member was not removed")
-	}
-	if current := s.partyPositions["new-user"]; current == nil || current.DisplayName != "New" {
-		t.Fatal("current member was not stored")
-	}
 }
 
 // TestAcceptsGzip covers the cases a substring check gets wrong. "gzip;q=0"

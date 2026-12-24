@@ -1,17 +1,5 @@
 export namespace config {
 
-	export class PartySettings {
-	    displayName: string;
-
-	    static createFrom(source: any = {}) {
-	        return new PartySettings(source);
-	    }
-
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.displayName = source["displayName"];
-	    }
-	}
 	export class UpdateSettings {
 	    enableAutoCheck: boolean;
 	    checkIntervalHours: number;
@@ -72,7 +60,6 @@ export namespace config {
 	    monitorOptions: MonitorOptions;
 	    reconnectOptions: ReconnectOptions;
 	    updateSettings: UpdateSettings;
-	    partySettings: PartySettings;
 	    dismissedNotices: string[];
 	    setupComplete: boolean;
 
@@ -97,7 +84,6 @@ export namespace config {
 	        this.monitorOptions = this.convertValues(source["monitorOptions"], MonitorOptions);
 	        this.reconnectOptions = this.convertValues(source["reconnectOptions"], ReconnectOptions);
 	        this.updateSettings = this.convertValues(source["updateSettings"], UpdateSettings);
-	        this.partySettings = this.convertValues(source["partySettings"], PartySettings);
 	        this.dismissedNotices = source["dismissedNotices"];
 	        this.setupComplete = source["setupComplete"];
 	    }
@@ -123,7 +109,6 @@ export namespace config {
 
 
 
-
 }
 
 export namespace main {
@@ -142,30 +127,6 @@ export namespace main {
 	        this.timestamp = source["timestamp"];
 	        this.level = source["level"];
 	        this.message = source["message"];
-	    }
-	}
-	export class PartyOverlayMember {
-	    userId: string;
-	    displayName: string;
-	    map: string;
-	    x: number;
-	    y: number;
-	    z: number;
-	    rotation: number;
-
-	    static createFrom(source: any = {}) {
-	        return new PartyOverlayMember(source);
-	    }
-
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.userId = source["userId"];
-	        this.displayName = source["displayName"];
-	        this.map = source["map"];
-	        this.x = source["x"];
-	        this.y = source["y"];
-	        this.z = source["z"];
-	        this.rotation = source["rotation"];
 	    }
 	}
 

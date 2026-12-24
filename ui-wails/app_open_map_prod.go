@@ -12,8 +12,7 @@ import (
 // OpenMapWindow — production build.
 //
 // Spawns a second instance of this executable with --map-window, which opens
-// a standalone Tarkov Squad Companion window that loads tarkov.dev and auto-injects the
-// party markers script.  No browser, no Tampermonkey.
+// a standalone Tarkov Squad Companion window that loads tarkov.dev in the app.
 //
 // Only one map window is allowed at a time. If one is already running, the
 // call is a no-op (logged as info).
@@ -76,6 +75,6 @@ func (a *App) OpenMapWindow() error {
 		a.mapWindowMu.Unlock()
 	}()
 
-	a.logInfo("Opened party map window")
+	a.logInfo("Opened map window")
 	return nil
 }
