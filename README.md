@@ -128,3 +128,6 @@ feature, please [open an issue](https://github.com/DaniHRE/tarkov-squad-companio
 Tarkov Squad Companion is a community-made tool and is **not affiliated with Battlestate
 Games** or the official Escape from Tarkov product. All trademarks belong to
 their respective owners.
+
+Map artwork attribution and third-party asset licenses are listed in
+[`docs/third-party-assets.md`](docs/third-party-assets.md).

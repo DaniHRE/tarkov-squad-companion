@@ -176,6 +176,14 @@ export function Dashboard() {
     return () => { unsub(); };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    GetAvailableMaps()
+      .then((maps) => { if (active) setAvailableMaps(maps as unknown as MapInfo[]); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   // Load status notices published via notices/status.json (no release needed)
   useEffect(() => {
     GetActiveNotices()
@@ -275,7 +283,10 @@ export function Dashboard() {
 
   const isRunning = status?.isRunning || false;
   const isConnected = status?.connected || false;
-  const currentMap = status?.currentMap || status?.currentNormalizedMap || status?.manualMapOverride || 'None';
+  const currentMapId = normalizeMapKey(status?.currentNormalizedMap || status?.manualMapOverride || status?.currentMap || '');
+  const currentMap = currentMapId
+    ? availableMaps.find((map) => map.id === currentMapId)?.displayName ?? formatMapLabel(currentMapId)
+    : 'None';
 
   return (
     <main className="min-h-full px-5 py-5 text-shell-text md:px-7 md:py-6">
@@ -306,10 +317,15 @@ export function Dashboard() {
             </div>
             <MapIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-shell-focus" />
           </div>
-          <div className="my-5 flex flex-1 items-center border-y border-shell-border/70 py-4">
+          <div className="my-5 grid min-h-[170px] flex-1 grid-cols-1 items-center gap-4 border-y border-shell-border/70 py-4 sm:grid-cols-[minmax(0,1.05fr)_minmax(10rem,0.95fr)]">
+            {currentMapId ? (
+              <MapPreview mapId={currentMapId} mapName={currentMap} />
+            ) : (
+              <div className="flex min-h-36 items-center justify-center bg-shell-bg text-sm text-shell-muted">No map image available yet</div>
+            )}
             <div>
               <p className="text-sm font-medium text-shell-text">
-                {currentMap === 'None' ? 'Map state will appear here' : `Session map: ${currentMap}`}
+                {currentMapId ? `Session map: ${currentMap}` : 'Map state will appear here'}
               </p>
               <p className="mt-1 max-w-[54ch] text-sm text-shell-muted">
                 {isConnected
@@ -318,6 +334,7 @@ export function Dashboard() {
                     ? 'Waiting for the map connection. You can still open the map or select a map manually.'
                     : 'Start tracking to share session state, or open the map window to prepare your squad.'}
               </p>
+              {currentMapId && <p className="mt-2 text-xs text-shell-muted">Map artwork by The Hideout contributors</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -584,6 +601,53 @@ export function Dashboard() {
         </Card>
       )}
     </main>
+  );
+}
+
+function formatMapLabel(mapId: string): string {
+  if (mapId === 'ground-zero') return 'Ground Zero';
+  return mapId
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function normalizeMapKey(mapId: string): string {
+  const normalized = mapId.trim().toLowerCase().replace(/\s+/g, '-');
+  const aliases: Record<string, string> = {
+    bigmap: 'customs',
+    rezervbase: 'reserve',
+    rezerv_base: 'reserve',
+    tarkovstreets: 'streets-of-tarkov',
+    streets: 'streets-of-tarkov',
+    laboratory: 'the-lab',
+    labs: 'the-lab',
+    groundzero: 'ground-zero',
+    sandbox: 'ground-zero',
+    sandbox_high: 'ground-zero',
+  };
+  const aliased = aliases[normalized] ?? normalized;
+  return aliased.startsWith('factory') ? 'factory' : aliased;
+}
+
+function MapPreview({ mapId, mapName }: { mapId: string; mapName: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [mapId]);
+
+  if (failed) {
+    return <div className="flex min-h-36 items-center justify-center bg-shell-bg text-sm text-shell-muted">Map preview unavailable</div>;
+  }
+
+  return (
+    <div className="flex min-h-36 items-center justify-center overflow-hidden bg-shell-bg p-2">
+      <img
+        src={`/map-previews/${encodeURIComponent(mapId)}.svg`}
+        alt={`${mapName} top-down map preview`}
+        className="max-h-40 w-full object-contain"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </div>
   );
 }
 

@@ -1303,6 +1303,16 @@ func (a *App) setupIntegrationEventHandlers() {
 		a.emitEvent("integration:mapDetected", data)
 	})
 
+	for _, eventName := range []string{"raidEnded", "raidExited"} {
+		name := eventName
+		a.integration.OnEvent(name, func(data interface{}) {
+			if a.overlayServer != nil {
+				a.overlayServer.SetCurrentMap("")
+			}
+			a.emitEvent("integration:"+name, data)
+		})
+	}
+
 	a.integration.OnEvent("screenshotProcessed", func(data interface{}) {
 		if mapData, ok := data.(map[string]interface{}); ok {
 			if success, ok := mapData["success"].(bool); ok && success {
