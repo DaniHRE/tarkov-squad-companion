@@ -2,6 +2,13 @@
 
 All notable public changes to Tarkov Squad Companion are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Removed party, friends, account login, and Supabase requests; map position is now solo.
+- Settings are stored on the local device and the map window no longer opens a separate party-position channel.
+
 ## [1.0.3] - 2026-12-23
 
 ### Added

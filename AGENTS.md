@@ -5,8 +5,8 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 ## Produto e stack
 
 - Produto: aplicativo desktop Windows **Tarkov Squad Companion**. O site Astro foi removido por decisão do proprietário; não recrie site, Pages ou publicação web sem pedido novo.
-- Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. Supabase fornece os serviços gerenciados de conta e party.
-- Preserve os fluxos e a capacidade já existentes: setup, dashboard, mapa e minimap, screenshots/logs, quests e providers, party/social, notices e updater. Uma refatoração visual não pode remover ou alterar silenciosamente comportamento de produto.
+- Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. O mapa é solo e usa tarkov.dev para a posição do próprio jogador; não há party, amigos ou integração Supabase ativa no desktop.
+- Preserve os fluxos e a capacidade existentes: setup, dashboard, mapa e minimap, screenshots/logs locais, quests e providers, notices e updater. O produto é solo; não reintroduza party, amigos ou chamadas Supabase sem pedido explícito do proprietário.
 - O padrão do produto é Tarkov PvE: toda seleção de modo Tarkov deve iniciar em PvE quando não houver uma preferência explícita salva. Manter essa escolha consistente entre setup, quests/providers e superfícies que venham a expor o modo; não voltar silenciosamente para PvP.
 - A paleta escura com teal/âmbar e o estilo atual são referências do estado existente, não uma decisão final para o redesign planejado. Não escolher uma nova direção visual antes da etapa de descoberta e aprovação descrita em [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md).
 
@@ -15,10 +15,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 - `ui-wails/` é o shell desktop. Go/Wails mantém filesystem, watchers, screenshot/log parsing, janelas Windows, storage local, updater e integrações locais.
 - `ui-wails/frontend/` é a interface React/TypeScript. Use tipos estritos, componentes funcionais e APIs Wails específicas. Não exponha filesystem, tokens ou APIs genéricas ao renderer.
 - Mantenha bindings Wails estreitos. Arquivos em `ui-wails/frontend/wailsjs/` são gerados; altere o código Go e regenere bindings com Wails quando necessário, nunca edite o gerado como fonte de verdade.
-- Não adicionar Electron, outro servidor próprio de party ou serviço gerenciado próprio. Não duplicar no Go protocolos que já foram migrados para o cliente autenticado Supabase.
-- Supabase é o backend próprio autorizado: ref `vsxqrdmtnzimxnmrnsxk`, projeto `tarkov-squad-companion`, região `sa-east-1`, URL `https://vsxqrdmtnzimxnmrnsxk.supabase.co`.
-- Nunca incluir `service_role`, secret keys, credenciais de banco ou tokens administrativos no cliente. RLS e grants são a fronteira de autorização; IDs fornecidos pelo cliente nunca bastam para autorizar membership ou party.
-- Antes de alterar DDL, RLS, Auth, Realtime ou Storage, confira projeto/ref, leia documentação Supabase atual, registre migration versionada no repo, inspecione o diff e rode verificações/advisors depois da aplicação. Não resetar banco hosted como atalho.
+- Não adicionar Electron, servidor próprio de party ou integração Supabase para party/social sem pedido explícito. A posição solo continua usando a integração externa tarkov.dev e não deve publicar posição em outro backend.
 - Tarkov.dev, TarkovTracker, GitHub Releases e notices são providers externos independentes. Não criar proxies próprios para eles nem mudar seus contratos como parte de uma tarefa visual.
 - Não ler/modificar memória do jogo, injetar no processo, interceptar tráfego ou ampliar as integrações além do que o app atual usa.
 
@@ -62,7 +59,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 - Go, na raiz: `go test ./...` e `go vet ./...`. O frontend precisa ser compilado antes porque `ui-wails/main.go` embute `frontend/dist`.
 - Desktop Windows: `wails dev` para desenvolvimento e `wails build -platform windows/amd64` para validar packaging. Verifique `wails --help` se a versão local mudar antes de usar flags.
 - Para cada comportamento alterado, valide estado normal, vazio/loading, erro/desconexão, foco/teclado e limites de tamanho aplicáveis. Visual deve ser inspecionado em janela mínima 800×600 e baseline 1280×800; acrescente DPI/tamanhos que exponham problemas.
-- Teste local/mocks provam lógica determinística, não segurança hosted. Fluxos Supabase multiusuário só podem ser chamados de verificados hosted quando identidades autorizadas realmente os executarem.
+- Testes locais validam apenas o comportamento local; não declarar comportamento de providers externos como verificado hosted sem evidência real.
 - Não declarar compatibilidade, release ou CI prontos sem o comando e resultado observados. Registre bloqueios com estado, impacto e próxima ação necessária.
 
 ## Estado operacional atual

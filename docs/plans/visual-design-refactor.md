@@ -1,5 +1,9 @@
 # Plano de refatoração visual do aplicativo
 
+> Atualização de escopo: party, amigos, login e chamadas Supabase foram
+> removidos por decisão posterior do proprietário. O produto atual é solo; o
+> inventário histórico abaixo não deve reintroduzir essas superfícies.
+
 **Estado:** shell, Setup e Dashboard/mapa integrados em `dev`; o workflow de artefato Windows também foi integrado. A inspeção do Dashboard em 800×600 continua pendente.
 **Alvo:** aplicativo desktop Windows Wails/React atual. O site Astro foi removido; “site” nesta solicitação foi interpretado como a interface do aplicativo.
 
