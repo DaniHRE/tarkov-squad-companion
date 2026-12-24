@@ -95,7 +95,7 @@ Each release also includes SHA-256 checksum files for download verification.
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history,
-starting with the current `v1.0.0` stable release.
+starting with the current `v1.0.4` stable release.
 
 ---
 
