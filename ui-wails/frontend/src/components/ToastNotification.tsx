@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import { Transition } from '@headlessui/react';
 import {
-  UserPlusIcon,
-  UserGroupIcon,
   CheckIcon,
   XMarkIcon,
   BellIcon,
@@ -12,7 +10,7 @@ import {
 import { Button } from './ui';
 
 // Sound utility using Web Audio API
-const createNotificationSound = (type: 'friendRequest' | 'partyInvite' | 'success' | 'info') => {
+const createNotificationSound = (type: 'success' | 'info') => {
   try {
     const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
     const oscillator = audioContext.createOscillator();
@@ -23,27 +21,6 @@ const createNotificationSound = (type: 'friendRequest' | 'partyInvite' | 'succes
 
     // Different sounds for different notification types
     switch (type) {
-      case 'friendRequest':
-        // Two-tone ascending - friendly notification
-        oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
-        oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
-        oscillator.type = 'sine';
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.3);
-        break;
-      case 'partyInvite':
-        // Three-tone chord - attention grabbing
-        oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4
-        oscillator.frequency.setValueAtTime(554.37, audioContext.currentTime + 0.1); // C#5
-        oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.2); // E5
-        oscillator.type = 'sine';
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.4);
-        break;
       case 'success':
         // Quick ascending ding
         oscillator.frequency.setValueAtTime(880, audioContext.currentTime); // A5
@@ -68,7 +45,7 @@ const createNotificationSound = (type: 'friendRequest' | 'partyInvite' | 'succes
   }
 };
 
-export type ToastType = 'friendRequest' | 'partyInvite' | 'success' | 'error' | 'info';
+export type ToastType = 'success' | 'error' | 'info';
 
 export interface ToastAction {
   label: string;
@@ -84,7 +61,6 @@ export interface Toast {
   message?: string;
   actions?: ToastAction[];
   duration?: number; // 0 = persistent until dismissed
-  data?: any; // Additional data (e.g., clientId for friend requests)
 }
 
 interface ToastContextType {
@@ -185,10 +161,6 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
   const getIcon = () => {
     switch (toast.type) {
-      case 'friendRequest':
-        return <UserPlusIcon className="h-6 w-6 text-brand-teal" />;
-      case 'partyInvite':
-        return <UserGroupIcon className="h-6 w-6 text-blue-400" />;
       case 'success':
         return <CheckIcon className="h-6 w-6 text-brand-teal" />;
       case 'error':
@@ -200,10 +172,6 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
   const getBorderColor = () => {
     switch (toast.type) {
-      case 'friendRequest':
-        return 'border-brand-teal/50';
-      case 'partyInvite':
-        return 'border-blue-500/50';
       case 'success':
         return 'border-brand-teal/50';
       case 'error':
@@ -215,10 +183,6 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
   const getGlowColor = () => {
     switch (toast.type) {
-      case 'friendRequest':
-        return 'shadow-brand-teal/20';
-      case 'partyInvite':
-        return 'shadow-blue-500/20';
       case 'success':
         return 'shadow-brand-teal/20';
       case 'error':
@@ -252,7 +216,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
         {toast.duration !== 0 && (
           <div className="h-0.5 bg-bg-hover overflow-hidden">
             <div
-              className={`h-full ${toast.type === 'error' ? 'bg-error' : toast.type === 'friendRequest' ? 'bg-brand-teal' : toast.type === 'partyInvite' ? 'bg-blue-500' : 'bg-brand-teal'}`}
+              className={`h-full ${toast.type === 'error' ? 'bg-error' : 'bg-brand-teal'}`}
               style={{
                 animation: `shrink ${toast.duration || (toast.actions ? 8000 : 5000)}ms linear forwards`,
               }}

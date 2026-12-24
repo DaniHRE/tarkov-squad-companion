@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/authsession"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/integration"
@@ -169,6 +168,11 @@ func (a *App) startup(ctx context.Context) {
 	a.logInfo("Application started")
 	if a.dataDir != "" {
 		a.logInfo(fmt.Sprintf("Data directory: %s", a.dataDir))
+		// Remove the obsolete local Supabase Auth session when upgrading from
+		// a build that included party/social features.
+		if err := os.Remove(filepath.Join(a.dataDir, "supabase-session.dat")); err != nil && !os.IsNotExist(err) {
+			a.logWarning(fmt.Sprintf("Could not remove obsolete account session file: %v", err))
+		}
 	}
 
 	// Load configuration
@@ -199,11 +203,6 @@ func (a *App) startup(ctx context.Context) {
 	if err := a.overlayServer.Start(); err != nil {
 		a.logError(fmt.Sprintf("Failed to start overlay server: %v", err))
 	}
-	// Tell the map viewer which Remote ID is "self" so it can highlight the player's own marker
-	if a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here" {
-		a.overlayServer.SetSelfRemoteID(a.config.RemoteID)
-	}
-
 	// When the map window reports a session ID, update the config automatically
 	a.overlayServer.OnRemoteIDCaptured(func(remoteID string) {
 		a.stateMutex.Lock()
@@ -213,7 +212,6 @@ func (a *App) startup(ctx context.Context) {
 
 		if old != remoteID {
 			a.logInfo(fmt.Sprintf("Remote ID updated from map: %s", remoteID))
-			a.overlayServer.SetSelfRemoteID(remoteID)
 			// Persist to disk
 			if err := a.SaveConfig(a.config); err != nil {
 				a.logError(fmt.Sprintf("Failed to save captured Remote ID: %v", err))
@@ -290,42 +288,6 @@ func (a *App) GetDataDir() string {
 	return a.dataDir
 }
 
-func (a *App) supabaseSessionPath() string {
-	if a.dataDir == "" {
-		return "supabase-session.dat"
-	}
-	return filepath.Join(a.dataDir, "supabase-session.dat")
-}
-
-// LoadSupabaseSession returns the locally protected Supabase Auth session.
-func (a *App) LoadSupabaseSession() (string, error) {
-	data, err := authsession.Load(a.supabaseSessionPath())
-	if os.IsNotExist(err) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	if !json.Valid(data) {
-		_ = authsession.Clear(a.supabaseSessionPath())
-		return "", fmt.Errorf("stored Supabase session is invalid")
-	}
-	return string(data), nil
-}
-
-// SaveSupabaseSession stores a serialized Supabase Auth session using Windows DPAPI.
-func (a *App) SaveSupabaseSession(session string) error {
-	if len(session) == 0 || len(session) > 64*1024 || !json.Valid([]byte(session)) {
-		return fmt.Errorf("Supabase session payload is invalid")
-	}
-	return authsession.Save(a.supabaseSessionPath(), []byte(session))
-}
-
-// ClearSupabaseSession removes the locally protected Supabase Auth session.
-func (a *App) ClearSupabaseSession() error {
-	return authsession.Clear(a.supabaseSessionPath())
-}
-
 // SaveConfig saves the configuration to disk
 func (a *App) SaveConfig(cfg *config.Config) error {
 	a.stateMutex.Lock()
@@ -347,10 +309,6 @@ func (a *App) SaveConfig(cfg *config.Config) error {
 
 	a.logInfo("Configuration saved successfully")
 
-	// Keep map viewer aware of the self Remote ID in case it changed
-	if a.overlayServer != nil && cfg.RemoteID != "" && cfg.RemoteID != "your_remote_id_here" {
-		a.overlayServer.SetSelfRemoteID(cfg.RemoteID)
-	}
 	return nil
 }
 

@@ -8,12 +8,9 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   UserIcon,
-  UserGroupIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import { useApp } from '../context/AppContext';
-import { getSupabaseClient } from '../lib/supabase';
-import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
 import {
   StartIntegration,
   StopIntegration,
@@ -45,7 +42,6 @@ export function Dashboard() {
   const [trackerProgress, setTrackerProgress] = useState<TarkovTrackerProgress | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
-  const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
   const [remoteId, setRemoteId] = useState<string>('');
 
   // Helper: Get game edition name from number
@@ -109,58 +105,6 @@ export function Dashboard() {
       loadTrackerProgress();
     }
   }, [status?.questTracking?.enabled, status?.questTracking?.configured]);
-
-  // Load authenticated party state from Supabase; the legacy local party service is not authoritative.
-  useEffect(() => {
-    const client = getSupabaseClient();
-    let active = true;
-    let userId = '';
-    let interval: ReturnType<typeof setInterval> | undefined;
-    let channel: ReturnType<typeof client.channel> | undefined;
-
-    const refresh = async () => {
-      if (!userId || !active) {
-        if (active) setPartySnapshot(null);
-        return;
-      }
-      try {
-        const snapshot = await getPartySnapshot(client, userId);
-        if (active) setPartySnapshot(snapshot);
-      } catch {
-        if (active) setPartySnapshot(null);
-      }
-    };
-    const setUser = (nextUserId: string) => {
-      if (!active || userId === nextUserId) return;
-      userId = nextUserId;
-      if (channel) void client.removeChannel(channel);
-      if (interval) clearInterval(interval);
-      channel = undefined;
-      setPartySnapshot(null);
-      if (!userId) return;
-      void refresh();
-      interval = setInterval(() => { void refresh(); }, 5000);
-      channel = client.channel(`dashboard-party-${userId}`, { config: { private: true } })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void refresh(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'raid_sessions' }, () => { void refresh(); })
-        .subscribe((status, error) => {
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            console.error('Dashboard party Realtime subscription failed:', error);
-          }
-        });
-    };
-
-    void client.auth.getSession().then(({ data }) => {
-      if (active) setUser(data.session?.user.id ?? '');
-    });
-    const { data } = client.auth.onAuthStateChange((_event, session) => setUser(session?.user.id ?? ''));
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-      if (interval) clearInterval(interval);
-      if (channel) void client.removeChannel(channel);
-    };
-  }, []);
 
   // Load remote ID from config, and update live when captured from map
   useEffect(() => {
@@ -293,7 +237,7 @@ export function Dashboard() {
       <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-shell-text">Dashboard</h1>
-          <p className="mt-1 text-sm text-shell-muted">Shared map and squad session</p>
+          <p className="mt-1 text-sm text-shell-muted">Your map and live position</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex min-h-9 items-center border border-shell-border bg-shell-panel px-3">
@@ -329,17 +273,17 @@ export function Dashboard() {
               </p>
               <p className="mt-1 max-w-[54ch] text-sm text-shell-muted">
                 {isConnected
-                  ? 'Position tracking is connected. Open the shared map to view the live session.'
+                  ? 'Position tracking is connected. Open your map to view your live position.'
                   : isRunning
                     ? 'Waiting for the map connection. You can still open the map or select a map manually.'
-                    : 'Start tracking to share session state, or open the map window to prepare your squad.'}
+                    : 'Start tracking to connect your live position, or open the map window to choose a map.'}
               </p>
               {currentMapId && <p className="mt-2 text-xs text-shell-muted">Map artwork by The Hideout contributors</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={handleOpenMapWindow} className="dashboard-map-action">
-              <MapIcon aria-hidden="true" className="h-4 w-4" /> Open shared map
+              <MapIcon aria-hidden="true" className="h-4 w-4" /> Open map
             </button>
             <Button onClick={handleOpenBrowser} variant="ghost" size="sm" icon={<GlobeAltIcon className="h-4 w-4" />}>
               tarkov.dev
@@ -397,20 +341,6 @@ export function Dashboard() {
             <dt className="text-shell-muted">Screenshots</dt><dd className="text-right text-shell-text">{status?.screenshot?.processedCount?.toString() || '0'} processed</dd>
             <dt className="text-shell-muted">Last update</dt><dd className="text-right text-shell-text">{status?.lastUpdate ? formatTimestamp(status.lastUpdate) : 'Never'}</dd>
           </dl>
-          {partySnapshot?.partyId && (
-            <div className="mt-5 border-t border-shell-border pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-shell-text">
-                    <UserGroupIcon aria-hidden="true" className="h-4 w-4 text-shell-focus" /> Squad active
-                    {partySnapshot.isLeader && <Badge>Host</Badge>}
-                  </h3>
-                  <p className="mt-1 text-sm text-shell-muted">{partySnapshot.members.length} {partySnapshot.members.length === 1 ? 'member' : 'members'}</p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => window.location.href = '#/party'}>Manage</Button>
-              </div>
-            </div>
-          )}
           {status?.questTracking?.enabled && (
             <div className="mt-5 border-t border-shell-border pt-4">
               <div className="flex items-center justify-between gap-3">

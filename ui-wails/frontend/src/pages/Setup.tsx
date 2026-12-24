@@ -20,7 +20,7 @@ import { TitleBar } from '../components/TitleBar';
 import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
 
 const STEPS = [
-  { id: 1, title: 'Overview', description: 'Your squad workspace' },
+  { id: 1, title: 'Overview', description: 'Your solo map workspace' },
   { id: 2, title: 'Connect', description: 'Find local game files' },
   { id: 3, title: 'Ready', description: 'Review setup' },
 ];
@@ -157,12 +157,12 @@ export function Setup() {
           {currentStep === 1 && (
             <section className="grid flex-1 content-center gap-8 md:grid-cols-[minmax(0,1.05fr)_minmax(250px,0.8fr)] md:gap-14">
               <div className="max-w-xl">
-                <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Squad workspace · Setup</p>
+                <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Solo map · Setup</p>
                 <h1 ref={stepHeadingRef} tabIndex={-1} className="max-w-lg text-3xl font-semibold leading-tight tracking-tight text-shell-text outline-none sm:text-4xl">
-                  Coordinate the raid from one shared map.
+                  Keep your live position and raid tools in one place.
                 </h1>
                 <p className="mt-4 max-w-lg text-sm leading-6 text-shell-muted sm:text-base">
-                  Keep your squad together, follow quest progress, and see where everyone is while you play.
+                  Track your position on Tarkov maps and follow quest progress while you play.
                 </p>
                 <button type="button" onClick={() => setCurrentStep(2)} className="setup-primary-action mt-7">
                   Set up your workspace <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
@@ -173,8 +173,8 @@ export function Setup() {
                 <div className="flex gap-3 border-b border-shell-border py-4">
                   <MapIcon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-shell-focus" />
                   <div>
-                    <h2 className="text-sm font-semibold">A shared map for the squad</h2>
-                    <p className="mt-1 text-xs leading-5 text-shell-muted">Bring party markers and map context into one live view.</p>
+                    <h2 className="text-sm font-semibold">Your live map</h2>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Keep your own position and map context in one live view.</p>
                   </div>
                 </div>
                 <div className="flex gap-3 border-b border-shell-border py-4">
@@ -238,15 +238,15 @@ export function Setup() {
                   )}
                 </section>
 
-                <aside className="border-y border-shell-border" aria-label="Shared map connection">
+                <aside className="border-y border-shell-border" aria-label="Map connection">
                   <div className="border-b border-shell-border py-3">
                     <p className="text-xs font-medium text-shell-muted">Your Remote ID</p>
                     <p className="mt-1 break-all font-mono text-lg font-semibold tracking-wider text-shell-text">{config.remoteId}</p>
-                    <p className="mt-1 text-xs leading-5 text-shell-muted">Use this ID to connect your squad to the shared map.</p>
+                    <p className="mt-1 text-xs leading-5 text-shell-muted">Use this ID to connect your player marker to the map.</p>
                   </div>
                   <div className="py-3">
                     <button type="button" onClick={() => void handleOpenMap()} className="setup-secondary-action w-full justify-center">
-                      <MapIcon aria-hidden="true" className="h-4 w-4" /> Open shared map
+                      <MapIcon aria-hidden="true" className="h-4 w-4" /> Open map
                     </button>
                     {mapOpened && (
                       <p role="status" className="mt-2 flex items-start gap-2 text-xs leading-5 text-shell-muted">
@@ -272,14 +272,14 @@ export function Setup() {
             <section className="flex flex-1 flex-col" aria-labelledby="ready-heading">
               <div className="mb-7">
                 <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.16em] text-shell-focus">Step 03 · Ready</p>
-                <h1 ref={stepHeadingRef} id="ready-heading" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">Your squad workspace is ready.</h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-shell-muted">Your shared map and local tracking are ready to use. Review the setup before opening the dashboard.</p>
+                <h1 ref={stepHeadingRef} id="ready-heading" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">Your solo map is ready.</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-shell-muted">Your map and local tracking are ready. Review the setup before opening the dashboard.</p>
               </div>
 
               <div className="max-w-2xl border-y border-shell-border">
                 <dl className="divide-y divide-shell-border">
                   <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">
-                    <dt className="text-xs font-medium text-shell-muted">Shared map ID</dt>
+                    <dt className="text-xs font-medium text-shell-muted">Map Remote ID</dt>
                     <dd className="break-all font-mono text-sm text-shell-text">{config.remoteId}</dd>
                   </div>
                   <div className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-5">

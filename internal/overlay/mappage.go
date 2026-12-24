@@ -1,13 +1,13 @@
 package overlay
 
-// mapPageHTML is the self-contained HTML for the party map viewer window.
+// mapPageHTML is the self-contained HTML for the standalone map viewer window.
 // Served at GET /map by the overlay HTTP server.
 const mapPageHTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tarkov Party Map – Tarkov Squad Companion</title>
+  <title>Tarkov Map – Tarkov Squad Companion</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
@@ -74,24 +74,6 @@ const mapPageHTML = `<!DOCTYPE html>
       background-position: right 8px center;
     }
     #mapSelect:focus { outline: none; border-color: #facc15; }
-
-    .party-badge {
-      background: #052e16;
-      color: #4ade80;
-      border: 1px solid #166534;
-      border-radius: 20px;
-      padding: 3px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      min-width: 70px;
-      text-align: center;
-    }
-
-    .party-badge.offline {
-      background: #1f2937;
-      color: #6b7280;
-      border-color: #374151;
-    }
 
     /* ---- Status bar ---- */
     #status-bar {
@@ -161,62 +143,6 @@ const mapPageHTML = `<!DOCTYPE html>
     .leaflet-container { background: #111827 !important; cursor: crosshair !important; }
     .leaflet-control-attribution { display: none !important; }
 
-    /* ---- Party markers ---- */
-    .pm-wrap {
-      position: relative;
-      width: 32px;
-      height: 32px;
-      pointer-events: auto;
-    }
-    .pm-circle {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 40% 35%, #34d399, #059669 70%, #047857);
-      border: 2px solid #6ee7b7;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 10px rgba(52, 211, 153, 0.45), inset 0 1px 0 rgba(255,255,255,0.15);
-      transition: transform 0.15s;
-    }
-    .pm-circle:hover { transform: scale(1.15); }
-
-    .pm-arrow {
-      width: 0;
-      height: 0;
-      border-left: 5px solid transparent;
-      border-right: 5px solid transparent;
-      border-bottom: 10px solid rgba(255,255,255,0.9);
-      transform-origin: 5px 10px;
-      transition: transform 0.2s;
-    }
-
-    .pm-name {
-      position: absolute;
-      top: -22px;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-      background: rgba(0,0,0,0.82);
-      color: #4ade80;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid #059669;
-      pointer-events: none;
-      letter-spacing: 0.3px;
-    }
-
-    /* Self marker – golden */
-    .pm-self .pm-circle {
-      background: radial-gradient(circle at 40% 35%, #fde68a, #d97706 70%, #b45309);
-      border-color: #fbbf24;
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255,255,255,0.15);
-    }
-    .pm-self .pm-name { color: #fbbf24; border-color: #d97706; }
-
     /* ---- Grid lines ---- */
     .grid-line { pointer-events: none; }
 
@@ -270,7 +196,7 @@ const mapPageHTML = `<!DOCTYPE html>
 </div>
 
 <div id="toolbar">
-  <span class="toolbar-logo">⚔ Tarkov Party Map</span>
+  <span class="toolbar-logo">⚔ Tarkov Map</span>
   <div class="toolbar-sep"></div>
   <select id="mapSelect">
     <option value="">— Select Map —</option>
@@ -286,8 +212,6 @@ const mapPageHTML = `<!DOCTYPE html>
     <option value="the-lab">The Lab</option>
     <option value="ground-zero">Ground Zero</option>
   </select>
-  <div class="toolbar-sep"></div>
-  <span class="party-badge offline" id="partyBadge">0 online</span>
 </div>
 
 <button id="btn-fit" title="Fit map to view (F)">⊡ Fit</button>
@@ -394,14 +318,11 @@ const MAPS = {
 // ── State ──────────────────────────────────────────────────────────────────
 
 let leaflet       = null;
-let partyLayer    = null;
 let gridLayer     = null;
-let members       = {};   // remoteId → { marker, arrowEl }
 let currentMap    = '';
 let currentCfg    = null;
 let ws            = null;
 let connected     = false;
-let selfRemoteId  = null; // set from API state if available
 
 // ── Init ───────────────────────────────────────────────────────────────────
 
@@ -423,7 +344,6 @@ function initLeaflet() {
     zoomDelta: 0.5,
   });
 
-  partyLayer = L.layerGroup().addTo(leaflet);
   gridLayer  = L.layerGroup().addTo(leaflet);
 
   leaflet.on('mousemove', (e) => {
@@ -451,7 +371,7 @@ function loadMap(mapKey) {
   currentCfg = cfg;
 
   document.getElementById('mapSelect').value = mapKey;
-  document.title = cfg.name + ' – Tarkov Party Map';
+  document.title = cfg.name + ' – Tarkov Map';
 
   // Clear grid
   gridLayer.clearLayers();
@@ -462,12 +382,6 @@ function loadMap(mapKey) {
 
   fitMap();
 
-  // Remove markers from members on other maps (keep those on this map)
-  Object.keys(members).forEach(id => {
-    if (members[id].mapKey && members[id].mapKey !== mapKey) {
-      removeMember(id);
-    }
-  });
 }
 
 function tryLoadMapImage(mapKey, bounds) {
@@ -539,85 +453,6 @@ function fitMap() {
   leaflet.fitBounds(currentCfg.bounds, { padding: [50, 50], animate: true });
 }
 
-// ── Party markers ──────────────────────────────────────────────────────────
-
-function updateMember(data) {
-  const { remoteId, displayName, position, rotation, map: memberMap } = data;
-  if (!remoteId || !position) return;
-
-  // If on a different map, remove them
-  if (memberMap && currentMap && memberMap !== currentMap) {
-    removeMember(remoteId);
-    return;
-  }
-
-  const isSelf = (remoteId === selfRemoteId);
-
-  if (!members[remoteId]) {
-    createMarker(remoteId, displayName, isSelf);
-  }
-
-  const entry = members[remoteId];
-  if (!entry) return;
-
-  // Game coords: lat=Z, lng=X
-  entry.marker.setLatLng(L.latLng(position.z, position.x));
-  entry.mapKey = memberMap || currentMap;
-
-  // Rotate arrow to face direction of travel
-  if (entry.arrowEl && typeof rotation === 'number') {
-    const mapRot = (currentCfg && currentCfg.rotation) || 0;
-    entry.arrowEl.style.transform = 'rotate(' + (rotation + mapRot) + 'deg)';
-    entry.arrowEl.style.transformOrigin = '5px 5px';
-  }
-
-  updateBadge();
-}
-
-function createMarker(remoteId, displayName, isSelf) {
-  const safeId   = remoteId.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const selfCls  = isSelf ? ' pm-self' : '';
-  const safeHtml = escHtml(displayName);
-
-  const html = '<div class="pm-wrap' + selfCls + '">' +
-    '<div class="pm-name">' + safeHtml + '</div>' +
-    '<div class="pm-circle"><div class="pm-arrow" id="arr-' + safeId + '"></div></div>' +
-  '</div>';
-
-  const icon = L.divIcon({ className: 'party-marker', html, iconSize: [32, 32], iconAnchor: [16, 16] });
-  const marker = L.marker([0, 0], { icon, zIndexOffset: isSelf ? 1000 : 900, title: displayName })
-    .addTo(partyLayer);
-
-  marker.bindPopup('<b>' + safeHtml + '</b>' + (isSelf ? '<br><i style="color:#facc15">You</i>' : ''));
-
-  members[remoteId] = {
-    marker,
-    arrowEl: null, // resolved on next tick after DOM insertion
-    mapKey: currentMap,
-  };
-
-  // Arrow element is in the marker's DOM - resolve after Leaflet renders it
-  requestAnimationFrame(() => {
-    const el = document.getElementById('arr-' + safeId);
-    if (el && members[remoteId]) members[remoteId].arrowEl = el;
-  });
-}
-
-function removeMember(remoteId) {
-  const entry = members[remoteId];
-  if (!entry) return;
-  partyLayer.removeLayer(entry.marker);
-  delete members[remoteId];
-  updateBadge();
-}
-
-function updateBadge() {
-  const count = Object.keys(members).length;
-  const badge = document.getElementById('partyBadge');
-  badge.textContent = count + (count === 1 ? ' online' : ' online');
-  badge.className = 'party-badge' + (count > 0 ? '' : ' offline');
-}
-
 // ── WebSocket ──────────────────────────────────────────────────────────────
 
 function connectWS() {
@@ -645,21 +480,11 @@ function connectWS() {
 
 function handleMessage(msg) {
   switch (msg.type) {
-    case 'partyPosition':
-      if (msg.data) updateMember(msg.data);
-      break;
-    case 'partyMemberLeft':
-      if (msg.data && msg.data.remoteId) removeMember(msg.data.remoteId);
-      break;
     case 'mapChange':
       if (msg.map && msg.map !== currentMap) loadMap(msg.map);
       break;
     case 'fullState':
       if (msg.currentMap) loadMap(msg.currentMap);
-      if (msg.selfRemoteId) selfRemoteId = msg.selfRemoteId;
-      if (msg.partyPositions) {
-        Object.values(msg.partyPositions).forEach(p => updateMember(p));
-      }
       break;
   }
 }
@@ -670,12 +495,8 @@ function loadInitialState() {
   fetch(API_URL)
     .then(r => r.json())
     .then(state => {
-      if (state.selfRemoteId) selfRemoteId = state.selfRemoteId;
       const map = state.currentMap || 'customs';
       loadMap(map);
-      if (state.partyPositions) {
-        Object.values(state.partyPositions).forEach(p => updateMember(p));
-      }
     })
     .catch(() => {
       loadMap('customs');

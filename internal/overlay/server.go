@@ -14,23 +14,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
 
 	"github.com/gorilla/websocket"
 )
-
-// PartyPosition holds the last known state for a party member.
-type PartyPosition struct {
-	RemoteID    string                 `json:"remoteId"`
-	DisplayName string                 `json:"displayName"`
-	Position    map[string]interface{} `json:"position"`
-	Rotation    float64                `json:"rotation"`
-	Map         string                 `json:"map"`
-	LastUpdate  time.Time              `json:"lastUpdate"`
-}
 
 // Server represents the local overlay HTTP + WebSocket server.
 // It serves:
@@ -51,8 +40,6 @@ type Server struct {
 
 	// Shared state (for sending to new WS clients and the /api/state endpoint)
 	currentMap     string
-	selfRemoteID   string
-	partyPositions map[string]*PartyPosition
 	stateMu        sync.RWMutex
 
 	server *http.Server
@@ -78,7 +65,6 @@ func NewServer(port int, log logger.Logger) *Server {
 			CheckOrigin: func(r *http.Request) bool { return true },
 		},
 		clients:        make(map[*websocket.Conn]bool),
-		partyPositions: make(map[string]*PartyPosition),
 		consentFile:    defaultConsentFile(),
 	}
 	s.cookiesAccepted = fileExists(s.consentFile)
@@ -173,64 +159,17 @@ func (s *Server) SetCurrentMap(mapName string) {
 	})
 }
 
-// SetSelfRemoteID stores the local player's tarkov.dev Remote ID so the map
-// page can highlight the player's own marker differently.
-func (s *Server) SetSelfRemoteID(remoteID string) {
-	s.stateMu.Lock()
-	s.selfRemoteID = remoteID
-	s.stateMu.Unlock()
-}
-
 // OnRemoteIDCaptured registers a callback that fires when the map page
 // reports its tarkov.dev session ID back to the server.
 func (s *Server) OnRemoteIDCaptured(fn func(remoteID string)) {
 	s.onRemoteIDCaptured = fn
 }
 
-// Broadcast sends a message to all connected clients and updates internal state
-// when the message is a partyPosition or partyMemberLeft event.
+// Broadcast sends a message to all connected map clients and updates map state.
 func (s *Server) Broadcast(message interface{}) {
 	// Update internal state so new clients get current data
 	s.updateStateFromMessage(message)
 	s.broadcastRaw(message)
-}
-
-// ReplacePartyPositions replaces the ephemeral party markers shown by the local map.
-// The caller must pass only the current authenticated party roster.
-func (s *Server) ReplacePartyPositions(positions []PartyPosition) {
-	next := make(map[string]*PartyPosition, len(positions))
-	for i := range positions {
-		position := positions[i]
-		if position.RemoteID == "" || position.Map == "" || position.Position == nil {
-			continue
-		}
-		position.LastUpdate = time.Now()
-		copy := position
-		next[position.RemoteID] = &copy
-	}
-
-	s.stateMu.Lock()
-	previous := s.partyPositions
-	s.partyPositions = next
-	s.stateMu.Unlock()
-
-	for remoteID := range previous {
-		if _, exists := next[remoteID]; !exists {
-			s.broadcastRaw(map[string]interface{}{
-				"type": "partyMemberLeft",
-				"data": map[string]interface{}{"remoteId": remoteID},
-			})
-		}
-	}
-	for _, position := range next {
-		s.broadcastRaw(map[string]interface{}{
-			"type": "partyPosition",
-			"data": map[string]interface{}{
-				"remoteId": position.RemoteID, "displayName": position.DisplayName,
-				"position": position.Position, "rotation": position.Rotation, "map": position.Map,
-			},
-		})
-	}
 }
 
 // broadcastRaw marshals and sends message to every connected client.
@@ -265,7 +204,7 @@ func (s *Server) writeMessage(conn *websocket.Conn, data []byte) error {
 	return conn.WriteMessage(websocket.TextMessage, data)
 }
 
-// updateStateFromMessage inspects message and maintains partyPositions / currentMap.
+// updateStateFromMessage tracks map selection sent by the local map viewer.
 func (s *Server) updateStateFromMessage(message interface{}) {
 	msgMap, ok := message.(map[string]interface{})
 	if !ok {
@@ -274,45 +213,6 @@ func (s *Server) updateStateFromMessage(message interface{}) {
 
 	msgType, _ := msgMap["type"].(string)
 	switch msgType {
-	case "partyPosition":
-		dataRaw, ok := msgMap["data"].(map[string]interface{})
-		if !ok {
-			return
-		}
-		remoteID, _ := dataRaw["remoteId"].(string)
-		if remoteID == "" {
-			return
-		}
-		pp := &PartyPosition{
-			RemoteID:   remoteID,
-			LastUpdate: time.Now(),
-		}
-		if v, ok := dataRaw["displayName"].(string); ok {
-			pp.DisplayName = v
-		}
-		if v, ok := dataRaw["position"].(map[string]interface{}); ok {
-			pp.Position = v
-		}
-		if v, ok := dataRaw["rotation"].(float64); ok {
-			pp.Rotation = v
-		}
-		if v, ok := dataRaw["map"].(string); ok {
-			pp.Map = v
-		}
-		s.stateMu.Lock()
-		s.partyPositions[remoteID] = pp
-		s.stateMu.Unlock()
-
-	case "partyMemberLeft":
-		dataRaw, _ := msgMap["data"].(map[string]interface{})
-		if dataRaw != nil {
-			if remoteID, ok := dataRaw["remoteId"].(string); ok && remoteID != "" {
-				s.stateMu.Lock()
-				delete(s.partyPositions, remoteID)
-				s.stateMu.Unlock()
-			}
-		}
-
 	case "mapChange":
 		if m, ok := msgMap["map"].(string); ok && m != "" {
 			s.stateMu.Lock()
@@ -484,20 +384,13 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	}()
 }
 
-// snapshotState copies overlay state so JSON encoding cannot race with
-// updateStateFromMessage replacing partyPositions entries.
+// snapshotState copies the current map state for a newly connected viewer.
 func (s *Server) snapshotState() map[string]interface{} {
 	s.stateMu.RLock()
 	defer s.stateMu.RUnlock()
 
-	positions := make(map[string]*PartyPosition, len(s.partyPositions))
-	for id, pp := range s.partyPositions {
-		positions[id] = pp
-	}
 	return map[string]interface{}{
-		"currentMap":     s.currentMap,
-		"selfRemoteId":   s.selfRemoteID,
-		"partyPositions": positions,
+		"currentMap":   s.currentMap,
 	}
 }
 
@@ -608,7 +501,7 @@ func rewriteLocalReferer(ref string) string {
 // For HTML responses the proxy:
 //   - Strips X-Frame-Options and Content-Security-Policy so the page can be
 //     loaded inside an iframe served from localhost.
-//   - Injects the party-markers script so markers appear without Tampermonkey.
+//   - Injects the map integration script for local map selection and session ID capture.
 //
 // Because the ENTIRE origin proxies tarkov.dev, no <base href> rewrite is
 // needed — all relative and absolute paths resolve against localhost:44444
@@ -663,7 +556,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// directive, so dropping this single header is all that embedding
 		// requires. Their CSP and X-Content-Type-Options are left intact —
 		// deleting those downgraded the user's security for no functional
-		// gain. The CSP allows 'unsafe-inline' scripts, so the party-marker
+		// gain. The CSP allows 'unsafe-inline' scripts, so the map integration
 		// script below still runs under it, and it declares no connect-src, so
 		// the local WebSocket connection is unaffected.
 		//
@@ -734,7 +627,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// silently overrode the user's settings on someone else's site; map
 		// filters are theirs to set.
 
-		// Inject party-markers script before </body>
+		// Inject map integration script before </body>
 		script := "<script>" + proxyInjectScript + "</script>"
 		if idx := strings.LastIndex(html, "</body>"); idx != -1 {
 			html = html[:idx] + script + html[idx:]

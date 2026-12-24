@@ -14,10 +14,6 @@ export function ClearManualMapOverride() {
   return window['go']['main']['App']['ClearManualMapOverride']();
 }
 
-export function ClearSupabaseSession() {
-  return window['go']['main']['App']['ClearSupabaseSession']();
-}
-
 export function Debug(arg1) {
   return window['go']['main']['App']['Debug'](arg1);
 }
@@ -110,10 +106,6 @@ export function ListBetaVersions() {
   return window['go']['main']['App']['ListBetaVersions']();
 }
 
-export function LoadSupabaseSession() {
-  return window['go']['main']['App']['LoadSupabaseSession']();
-}
-
 export function OpenMapWindow() {
   return window['go']['main']['App']['OpenMapWindow']();
 }
@@ -146,10 +138,6 @@ export function SaveConfig(arg1) {
   return window['go']['main']['App']['SaveConfig'](arg1);
 }
 
-export function SaveSupabaseSession(arg1) {
-  return window['go']['main']['App']['SaveSupabaseSession'](arg1);
-}
-
 export function SelectLogsDirectory() {
   return window['go']['main']['App']['SelectLogsDirectory']();
 }
@@ -176,10 +164,6 @@ export function StartIntegration() {
 
 export function StopIntegration() {
   return window['go']['main']['App']['StopIntegration']();
-}
-
-export function SyncPartyOverlay(arg1) {
-  return window['go']['main']['App']['SyncPartyOverlay'](arg1);
 }
 
 export function TestConnection() {

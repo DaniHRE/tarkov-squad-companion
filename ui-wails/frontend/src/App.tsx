@@ -7,7 +7,6 @@ import { Dashboard } from './pages/Dashboard';
 import { Settings } from './pages/Settings';
 import { Logs } from './pages/Logs';
 import { Setup } from './pages/Setup';
-import PartyCentral from './pages/PartyCentral';
 import { GetConfig } from '../wailsjs/go/main/App';
 
 function App() {
@@ -35,7 +34,6 @@ function App() {
               <Route index element={setupDone ? <Dashboard /> : <Navigate to="/setup" replace />} />
               <Route path="settings" element={<Settings />} />
               <Route path="logs" element={<Logs />} />
-              <Route path="party" element={<PartyCentral />} />
             </Route>
           </Routes>
         </BrowserRouter>
