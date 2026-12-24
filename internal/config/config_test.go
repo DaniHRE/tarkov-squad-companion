@@ -38,6 +38,7 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 
 	raw := map[string]interface{}{
 		"remoteId":           "your_remote_id_here",
+		"manualMapOverride":  "streets-of-tarkov",
 		"screenshotDir":      filepath.Join(dir, "screenshots"),
 		"logsDir":            filepath.Join(dir, "logs"),
 		"tarkovTrackerToken": "tracker-secret",
@@ -59,6 +60,9 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	}
 	if cfg.TarkovTrackerToken != "tracker-secret" {
 		t.Errorf("TarkovTrackerToken = %q, want tracker-secret", cfg.TarkovTrackerToken)
+	}
+	if cfg.ManualMapOverride != "streets-of-tarkov" {
+		t.Errorf("ManualMapOverride = %q, want streets-of-tarkov", cfg.ManualMapOverride)
 	}
 	if cfg.AutoConnect {
 		t.Error("AutoConnect = true, want false when omitted so first-run does not auto-start")

@@ -12,6 +12,7 @@ import (
 // Config represents the application configuration
 type Config struct {
 	RemoteID                 string           `json:"remoteId"`
+	ManualMapOverride        string           `json:"manualMapOverride"`
 	ScreenshotDir            string           `json:"screenshotDir"`
 	LogsDir                  string           `json:"logsDir"`
 	AutoConnect              bool             `json:"autoConnect"`
