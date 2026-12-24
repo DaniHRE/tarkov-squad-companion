@@ -121,6 +121,10 @@ export function Dashboard() {
   }, []);
 
   useEffect(() => {
+    setSelectedMap(status?.manualMapOverride ?? '');
+  }, [status?.manualMapOverride]);
+
+  useEffect(() => {
     let active = true;
     GetAvailableMaps()
       .then((maps) => { if (active) setAvailableMaps(maps as unknown as MapInfo[]); })
@@ -227,7 +231,7 @@ export function Dashboard() {
 
   const isRunning = status?.isRunning || false;
   const isConnected = status?.connected || false;
-  const currentMapId = normalizeMapKey(status?.currentNormalizedMap || status?.manualMapOverride || status?.currentMap || '');
+  const currentMapId = normalizeMapKey(status?.manualMapOverride || status?.currentNormalizedMap || status?.currentMap || '');
   const currentMap = currentMapId
     ? availableMaps.find((map) => map.id === currentMapId)?.displayName ?? formatMapLabel(currentMapId)
     : 'None';
@@ -294,30 +298,28 @@ export function Dashboard() {
               </Button>
             )}
           </div>
-          {isRunning && !status?.currentNormalizedMap && (
-            <div className="mt-4 border-t border-shell-border pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-shell-muted">Automatic map detection is unavailable. Choose a map manually for offline/local play.</p>
-                {!showMapSelector && <Button onClick={handleOpenMapSelector} variant="secondary" size="sm">Select map</Button>}
-              </div>
-              {!isConnected && <p className="mt-2 text-sm text-error">Map changes will not reach tarkov.dev until the connection is active.</p>}
-              {showMapSelector && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Select a map"
-                    value={selectedMap}
-                    onChange={(e) => handleSetMap(e.target.value)}
-                    className="glass-input min-h-9 min-w-48 px-3 py-1.5 text-sm text-text-primary focus:ring-2 focus:ring-warning/50"
-                  >
-                    <option value="">Select a map...</option>
-                    {availableMaps.map((map) => <option key={map.id} value={map.id}>{map.displayName}</option>)}
-                  </select>
-                  {selectedMap && <Button onClick={handleClearMap} variant="ghost" size="sm">Clear selection</Button>}
-                  {mapError && <span role="alert" className="text-sm text-error">{mapError}</span>}
-                </div>
-              )}
+          <div className="mt-4 border-t border-shell-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-shell-muted">Choose a map manually if automatic detection is unavailable or incorrect.</p>
+              {!showMapSelector && <Button onClick={handleOpenMapSelector} variant="secondary" size="sm">Change map</Button>}
             </div>
-          )}
+            {!isConnected && isRunning && <p className="mt-2 text-sm text-error">The selected map will be sent when the tarkov.dev connection is active.</p>}
+            {showMapSelector && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Select a map"
+                  value={selectedMap}
+                  onChange={(e) => handleSetMap(e.target.value)}
+                  className="glass-input min-h-9 min-w-48 px-3 py-1.5 text-sm text-text-primary focus:ring-2 focus:ring-warning/50"
+                >
+                  <option value="">Select a map...</option>
+                  {availableMaps.map((map) => <option key={map.id} value={map.id}>{map.displayName}</option>)}
+                </select>
+                {selectedMap && <Button onClick={handleClearMap} variant="ghost" size="sm">Clear selection</Button>}
+                {mapError && <span role="alert" className="text-sm text-error">{mapError}</span>}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col border border-shell-border bg-shell-panel p-5">
