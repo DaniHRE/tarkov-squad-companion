@@ -334,7 +334,7 @@ export function Dashboard() {
                     ? 'Waiting for the map connection. You can still open the map or select a map manually.'
                     : 'Start tracking to share session state, or open the map window to prepare your squad.'}
               </p>
-              {currentMapId && <p className="mt-2 text-xs text-shell-muted">Map image from tarkov.dev</p>}
+              {currentMapId && <p className="mt-2 text-xs text-shell-muted">Map artwork by The Hideout contributors</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -614,31 +614,38 @@ function formatMapLabel(mapId: string): string {
 
 function normalizeMapKey(mapId: string): string {
   const normalized = mapId.trim().toLowerCase().replace(/\s+/g, '-');
-  if (normalized === 'sandbox' || normalized === 'sandbox_high') return 'ground-zero';
-  return normalized;
+  const aliases: Record<string, string> = {
+    bigmap: 'customs',
+    rezervbase: 'reserve',
+    rezerv_base: 'reserve',
+    tarkovstreets: 'streets-of-tarkov',
+    streets: 'streets-of-tarkov',
+    laboratory: 'the-lab',
+    labs: 'the-lab',
+    groundzero: 'ground-zero',
+    sandbox: 'ground-zero',
+    sandbox_high: 'ground-zero',
+  };
+  const aliased = aliases[normalized] ?? normalized;
+  return aliased.startsWith('factory') ? 'factory' : aliased;
 }
 
 function MapPreview({ mapId, mapName }: { mapId: string; mapName: string }) {
-  const imageCandidates = [
-    `https://assets.tarkov.dev/maps/${encodeURIComponent(mapId)}/svg`,
-    `https://assets.tarkov.dev/${encodeURIComponent(mapId)}-map.jpg`,
-    `https://assets.tarkov.dev/${encodeURIComponent(mapId)}.jpg`,
-  ];
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  useEffect(() => setCandidateIndex(0), [mapId]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [mapId]);
 
-  if (candidateIndex >= imageCandidates.length) {
+  if (failed) {
     return <div className="flex min-h-36 items-center justify-center bg-shell-bg text-sm text-shell-muted">Map preview unavailable</div>;
   }
 
   return (
     <div className="flex min-h-36 items-center justify-center overflow-hidden bg-shell-bg p-2">
       <img
-        src={imageCandidates[candidateIndex]}
+        src={`/map-previews/${encodeURIComponent(mapId)}.svg`}
         alt={`${mapName} top-down map preview`}
         className="max-h-40 w-full object-contain"
         loading="lazy"
-        onError={() => setCandidateIndex((index) => index + 1)}
+        onError={() => setFailed(true)}
       />
     </div>
   );
