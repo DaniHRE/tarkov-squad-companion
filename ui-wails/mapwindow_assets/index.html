@@ -204,13 +204,24 @@
       button.setAttribute('aria-busy', 'false');
     }
 
+    function failMapRefresh(message) {
+      if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
+      mapLoadTimeout = null;
+      document.querySelector('#loading .sub').textContent = message;
+      document.querySelector('#loading .spin').style.display = 'none';
+      document.getElementById('map-frame').setAttribute('aria-busy', 'false');
+      const button = document.getElementById('refresh-btn');
+      button.disabled = false;
+      button.setAttribute('aria-busy', 'false');
+    }
+
     function handleMapLoad() {
       const frame = document.getElementById('map-frame');
       if (!frame.src || frame.src === 'about:blank') return;
       finishMapLoading();
     }
 
-    function refreshMap() {
+    async function refreshMap() {
       const frame = document.getElementById('map-frame');
       if (!frame.src || frame.src === 'about:blank') return;
 
@@ -222,11 +233,34 @@
       if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
       mapLoadTimeout = setTimeout(() => {
         if (sequence !== mapRefreshSequence) return;
-        // Let the player see any content that did load and keep Refresh usable
-        // when the remote map does not finish its navigation.
-        finishMapLoading();
+        failMapRefresh('The map did not respond. Try refresh again.');
       }, 15000);
-      frame.src = frame.src;
+
+      try {
+        // The parent app may have captured a newer Remote ID or map since this
+        // child window opened. Read the local source of truth before reloading
+        // the provider so a recovery cannot reconnect to stale session state.
+        const currentURL = new URL(frame.src);
+        const response = await fetch(`${currentURL.origin}/squad-companion/state`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`state request returned ${response.status}`);
+        const state = await response.json();
+        if (sequence !== mapRefreshSequence) return;
+
+        const mapName = typeof state.currentMap === 'string' ? state.currentMap.trim() : '';
+        if (mapName && /^[a-z0-9_-]+$/i.test(mapName)) {
+          currentURL.pathname = `/map/${mapName}`;
+        }
+        currentURL.searchParams.delete('connection');
+        if (typeof state.selfRemoteId === 'string' && /^[a-z0-9_-]{2,10}$/i.test(state.selfRemoteId.trim())) {
+          currentURL.searchParams.set('connection', state.selfRemoteId.trim());
+        }
+        currentURL.searchParams.set('sc_refresh', String(sequence));
+        frame.src = currentURL.toString();
+      } catch (error) {
+        if (sequence !== mapRefreshSequence) return;
+        console.error('Failed to refresh shared map:', error);
+        failMapRefresh('Could not read the latest squad session. Try refresh again.');
+      }
     }
 
     async function togglePin() {

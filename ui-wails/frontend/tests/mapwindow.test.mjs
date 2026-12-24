@@ -11,6 +11,7 @@ let origin;
 let frameOrigin;
 let frameLoadCount = 0;
 let frameResponseDelay = 0;
+const sessionState = { currentMap: 'customs', selfRemoteId: 'OLD123' };
 
 async function listen(server) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -23,11 +24,18 @@ before(async () => {
     res.setHeader('Content-Type', 'text/html');
     res.end(html);
   });
-  frameServer = createServer(async (_req, res) => {
+  frameServer = createServer(async (req, res) => {
+    if (req.url?.startsWith('/squad-companion/state')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(sessionState));
+      return;
+    }
     const load = ++frameLoadCount;
     if (frameResponseDelay) await new Promise(resolve => setTimeout(resolve, frameResponseDelay));
     res.setHeader('Content-Type', 'text/html');
-    res.end(`<body data-load="${load}" style="margin:0;background:#182333;color:white"><button style="margin:100px">Map surface</button></body>`);
+    res.end(`<body data-load="${load}" data-url="${req.url}" style="margin:0;background:#182333;color:white"><button style="margin:100px">Map surface</button></body>`);
   });
   origin = await listen(server);
   frameOrigin = await listen(frameServer);
@@ -102,11 +110,17 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
   await page.locator('#shape-btn').click();
   await page.waitForFunction(() => confirmed.shape === 'circle');
   frameResponseDelay = 200;
+  sessionState.currentMap = 'interchange';
+  sessionState.selfRemoteId = 'NEW456';
   try {
     await page.getByRole('button', { name: 'Refresh map' }).click();
     assert.equal(await page.locator('#loading').isVisible(), true);
     assert.equal(await page.locator('#loading .sub').textContent(), 'Refreshing map…');
     await page.frameLocator('#map-frame').locator(`body[data-load="${initialLoad + 1}"]`).waitFor();
+    const refreshedURL = await mapBody.getAttribute('data-url');
+    assert.match(refreshedURL, /^\/map\/interchange\?/);
+    assert.match(refreshedURL, /connection=NEW456/);
+    assert.match(refreshedURL, /sc_refresh=1/);
     await page.locator('#loading').waitFor({ state: 'hidden' });
   } finally {
     frameResponseDelay = 0;
@@ -116,6 +130,14 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
   assert.equal(backend.state.shape, 'circle');
   assert.equal(await page.locator('#shape-btn').isVisible(), true);
   assert.equal(await page.locator('#refresh-btn').isEnabled(), true);
+});
+
+test('refresh reports a local session read failure and leaves retry available', async t => {
+  const { page } = await openWindow(t);
+  await page.route('**/squad-companion/state', route => route.fulfill({ status: 503, body: 'unavailable' }));
+  await page.getByRole('button', { name: 'Refresh map' }).click();
+  await page.getByText('Could not read the latest squad session. Try refresh again.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Refresh map' }).isEnabled(), true);
 });
 
 test('failed appearance save restores the last successful overlapping change', async t => {
