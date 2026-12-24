@@ -21,7 +21,7 @@ Players use the Windows desktop app alongside Escape from Tarkov during preparat
 ## Capabilities and Constraints
 
 - The application uses Go 1.25, Wails v2, React 18, TypeScript, Vite, and Tailwind.
-- The desktop app has no Supabase account, party, or social integration. The solo position connection uses tarkov.dev.
+- Player position is sent to the player's own tarkov.dev map session.
 - Filesystem access, local watchers, screenshot and log processing, window control, local storage, and updater behavior remain in Go/Wails.
 - Tarkov.dev, TarkovTracker, GitHub Releases, and notices remain independent external providers; do not add custom proxies for them.
 - When no explicit Tarkov mode preference is saved, PvE is the default. An explicit saved user preference is preserved.

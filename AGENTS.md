@@ -5,8 +5,8 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 ## Produto e stack
 
 - Produto: aplicativo desktop Windows **Tarkov Squad Companion**. O site Astro foi removido por decisão do proprietário; não recrie site, Pages ou publicação web sem pedido novo.
-- Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. O mapa é solo e usa tarkov.dev para a posição do próprio jogador; não há party, amigos ou integração Supabase ativa no desktop.
-- Preserve os fluxos e a capacidade existentes: setup, dashboard, mapa e minimap, screenshots/logs locais, quests e providers, notices e updater. O produto é solo; não reintroduza party, amigos ou chamadas Supabase sem pedido explícito do proprietário.
+- Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. O mapa é solo e usa tarkov.dev para a posição do próprio jogador.
+- Preserve os fluxos e a capacidade existentes: setup, dashboard, mapa e minimap, screenshots/logs locais, quests e providers, notices e updater. O produto é solo.
 - O padrão do produto é Tarkov PvE: toda seleção de modo Tarkov deve iniciar em PvE quando não houver uma preferência explícita salva. Manter essa escolha consistente entre setup, quests/providers e superfícies que venham a expor o modo; não voltar silenciosamente para PvP.
 - A paleta escura com teal/âmbar e o estilo atual são referências do estado existente, não uma decisão final para o redesign planejado. Não escolher uma nova direção visual antes da etapa de descoberta e aprovação descrita em [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md).
 
@@ -15,7 +15,7 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 - `ui-wails/` é o shell desktop. Go/Wails mantém filesystem, watchers, screenshot/log parsing, janelas Windows, storage local, updater e integrações locais.
 - `ui-wails/frontend/` é a interface React/TypeScript. Use tipos estritos, componentes funcionais e APIs Wails específicas. Não exponha filesystem, tokens ou APIs genéricas ao renderer.
 - Mantenha bindings Wails estreitos. Arquivos em `ui-wails/frontend/wailsjs/` são gerados; altere o código Go e regenere bindings com Wails quando necessário, nunca edite o gerado como fonte de verdade.
-- Não adicionar Electron, servidor próprio de party ou integração Supabase para party/social sem pedido explícito. A posição solo continua usando a integração externa tarkov.dev e não deve publicar posição em outro backend.
+- Não adicionar Electron, backend próprio ou serviço de posição compartilhada. A posição solo usa tarkov.dev.
 - Tarkov.dev, TarkovTracker, GitHub Releases e notices são providers externos independentes. Não criar proxies próprios para eles nem mudar seus contratos como parte de uma tarefa visual.
 - Não ler/modificar memória do jogo, injetar no processo, interceptar tráfego ou ampliar as integrações além do que o app atual usa.
 
@@ -69,4 +69,3 @@ Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções
 - O histórico ainda contém referências anteriores ao nome atual do produto em commits antigos. A árvore atual foi limpa, mas o repositório permanece privado até qualquer decisão autorizada e validação de limpeza do histórico.
 - O plano de refatoração visual está em andamento por fatias; verificar `docs/plans/visual-design-refactor.md` para estado e próximos critérios.
 - A remoção do antigo diretório local de configuração foi concluída e confirmada ausente neste workstation.
-- A validação hosted Auth/RLS/Realtime entre duas identidades segue sem evidência por falta de contas de teste autorizadas; esse limite está documentado em `docs/backend/service-parity.md`.
