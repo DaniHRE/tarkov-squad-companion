@@ -4,6 +4,21 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-24
+
+### Added
+
+- Bundled interactive map previews so the dashboard can show map imagery without fetching preview assets at runtime.
+
+### Changed
+
+- Map sessions are now solo. Party, friends, and their Supabase integrations have been removed.
+
+### Fixed
+
+- Wait for a confirmed game scene before replacing the selected map, preventing false `Sandbox` detections.
+- Restart updated Windows installations safely when their paths contain accents, spaces, or shell characters.
+
 ## [1.0.3] - 2026-12-23
 
 ### Added
