@@ -44,6 +44,17 @@ export function Dashboard() {
   const [trackerError, setTrackerError] = useState<string | null>(null);
   const [remoteId, setRemoteId] = useState<string>('');
 
+  const [localClock, setLocalClock] = useState(Date.now());
+
+  useEffect(() => {
+    if (!status?.connected || !status.websocket?.connectionStartTime) return;
+    const timer = window.setInterval(() => setLocalClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [status?.connected, status?.websocket?.connectionStartTime]);
+
+  const connectionUptime = status?.websocket?.connectionStartTime
+    ? formatDuration(String(Math.max(0, Math.floor((localClock - Date.parse(status.websocket.connectionStartTime)) / 1000))) + 's')
+    : status?.websocket?.connectionUptime ? formatDuration(status.websocket.connectionUptime) : '—';
   // Helper: Get game edition name from number
   const getEditionName = (edition: number): string => {
     const editions: Record<number, string> = {
@@ -339,7 +350,7 @@ export function Dashboard() {
           )}
           <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-shell-border pt-4 text-sm">
             <dt className="text-shell-muted">Connection</dt><dd className="text-right text-shell-text">{isConnected ? 'Connected' : isRunning ? 'Connecting' : 'Stopped'}</dd>
-            <dt className="text-shell-muted">Uptime</dt><dd className="text-right text-shell-text">{status?.websocket?.connectionUptime ? formatDuration(status.websocket.connectionUptime) : '—'}</dd>
+            <dt className="text-shell-muted">Uptime</dt><dd className="text-right text-shell-text">{connectionUptime}</dd>
             <dt className="text-shell-muted">Screenshots</dt><dd className="text-right text-shell-text">{status?.screenshot?.processedCount?.toString() || '0'} processed</dd>
             <dt className="text-shell-muted">Last update</dt><dd className="text-right text-shell-text">{status?.lastUpdate ? formatTimestamp(status.lastUpdate) : 'Never'}</dd>
           </dl>

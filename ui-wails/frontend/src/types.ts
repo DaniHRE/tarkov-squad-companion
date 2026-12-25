@@ -52,6 +52,7 @@ export interface Status {
     totalReconnects: number;
     lastPingTime: string;
     connectionUptime: string;
+    connectionStartTime?: string;
   };
   questTracking: {
     enabled: boolean;
