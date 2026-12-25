@@ -1,6 +1,8 @@
 package integration
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -72,6 +74,30 @@ func (l *capturingLogger) dump(t *testing.T) {
 func newTestIntegration() (*Integration, *capturingLogger) {
 	logs := &capturingLogger{}
 	return New(&config.Config{}, logs), logs
+}
+
+func TestInitializeFailureRollsBackStartedComponents(t *testing.T) {
+	i, logs := newTestIntegration()
+	logsDir := t.TempDir()
+	i.config.LogsDir = logsDir
+	i.config.ScreenshotDir = filepath.Join(t.TempDir(), "missing-screenshots")
+	if err := os.MkdirAll(logsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	err := i.Initialize()
+	if err == nil {
+		t.Fatal("Initialize() succeeded with a missing screenshot directory")
+	}
+	if i.isInitialized {
+		t.Fatal("integration remained initialized after startup failure")
+	}
+	if !logs.has("ERROR", "rolling back started components") {
+		t.Fatal("startup rollback was not recorded in the diagnostic log")
+	}
+	if err := i.Shutdown(); err != nil {
+		t.Fatalf("Shutdown() after rollback failed: %v", err)
+	}
 }
 
 // TestSetManualMapOverrideRejectsInvalidMap pins the validation guard in
