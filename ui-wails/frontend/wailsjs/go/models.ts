@@ -46,6 +46,7 @@ export namespace config {
 	}
 	export class Config {
 	    remoteId: string;
+	    manualMapOverride: string;
 	    screenshotDir: string;
 	    logsDir: string;
 	    autoConnect: boolean;
@@ -70,6 +71,7 @@ export namespace config {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.remoteId = source["remoteId"];
+	        this.manualMapOverride = source["manualMapOverride"];
 	        this.screenshotDir = source["screenshotDir"];
 	        this.logsDir = source["logsDir"];
 	        this.autoConnect = source["autoConnect"];

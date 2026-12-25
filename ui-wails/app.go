@@ -616,10 +616,11 @@ func (a *App) GetStatus() map[string]interface{} {
 	defer a.stateMutex.RUnlock()
 
 	status := map[string]interface{}{
-		"isRunning":        a.isRunning,
-		"isConfigured":     a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here",
-		"hasScreenshotDir": a.config.ScreenshotDir != "",
-		"hasLogsDir":       a.config.LogsDir != "",
+		"isRunning":         a.isRunning,
+		"isConfigured":      a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here",
+		"manualMapOverride": a.config.ManualMapOverride,
+		"hasScreenshotDir":  a.config.ScreenshotDir != "",
+		"hasLogsDir":        a.config.LogsDir != "",
 	}
 
 	// If integration is running, get detailed status
@@ -726,30 +727,53 @@ func (a *App) GetAvailableMaps() []map[string]string {
 
 // SetManualMapOverride sets a manual map override
 func (a *App) SetManualMapOverride(mapName string) error {
-	a.stateMutex.RLock()
-	defer a.stateMutex.RUnlock()
-
-	if !a.isRunning || a.integration == nil {
-		return fmt.Errorf("integration is not running")
+	normalized := game.NewMapResolver().GetNormalizedName(mapName)
+	if normalized == "" {
+		return fmt.Errorf("unknown map: %s", mapName)
 	}
 
-	a.integration.SetManualMapOverride(mapName)
-	a.logInfo(fmt.Sprintf("Manual map override set to: %s", mapName))
-	a.emitEvent("map:manualOverride", map[string]string{"map": mapName})
+	a.stateMutex.Lock()
+	a.config.ManualMapOverride = normalized
+	cfg := a.config
+	if a.integration != nil {
+		a.integration.SetManualMapOverride(normalized)
+	}
+	a.stateMutex.Unlock()
+
+	if err := a.SaveConfig(cfg); err != nil {
+		return err
+	}
+	if a.overlayServer != nil {
+		a.overlayServer.SetCurrentMap(normalized)
+	}
+	a.logInfo(fmt.Sprintf("Manual map override saved: %s", normalized))
+	a.emitEvent("map:manualOverride", map[string]string{"map": normalized})
 
 	return nil
 }
 
 // ClearManualMapOverride clears the manual map override
 func (a *App) ClearManualMapOverride() error {
-	a.stateMutex.RLock()
-	defer a.stateMutex.RUnlock()
-
-	if !a.isRunning || a.integration == nil {
-		return fmt.Errorf("integration is not running")
+	a.stateMutex.Lock()
+	a.config.ManualMapOverride = ""
+	cfg := a.config
+	if a.integration != nil {
+		a.integration.SetManualMapOverride("")
 	}
+	a.stateMutex.Unlock()
 
-	a.integration.SetManualMapOverride("")
+	if err := a.SaveConfig(cfg); err != nil {
+		return err
+	}
+	if a.overlayServer != nil {
+		currentMap := ""
+		if a.integration != nil {
+			if status := a.integration.GetStatus(); status != nil {
+				currentMap, _ = status["currentNormalizedMap"].(string)
+			}
+		}
+		a.overlayServer.SetCurrentMap(currentMap)
+	}
 	a.logDebug("Manual map override cleared")
 	a.emitEvent("map:manualOverride", map[string]string{"map": ""})
 
@@ -940,7 +964,9 @@ func (a *App) openTarkovDevMap() error {
 	if a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here" {
 		status := a.GetStatus()
 		mapPath := ""
-		if m, ok := status["currentNormalizedMap"].(string); ok && m != "" {
+		if m, ok := status["manualMapOverride"].(string); ok && m != "" {
+			mapPath = m
+		} else if m, ok := status["currentNormalizedMap"].(string); ok && m != "" {
 			mapPath = m
 		} else if m, ok := status["currentMap"].(string); ok && m != "" {
 			mapPath = m
@@ -1282,7 +1308,7 @@ func (a *App) setupIntegrationEventHandlers(in *integration.Integration) {
 
 	in.OnEvent("mapDetected", func(data interface{}) {
 		if mapName, ok := data.(string); ok {
-			a.logInfo(fmt.Sprintf("Map detected: %s", mapName))
+			a.logInfo(fmt.Sprintf("Map view updated: %s", mapName))
 			// Keep the map viewer window in sync
 			if a.overlayServer != nil {
 				a.overlayServer.SetCurrentMap(mapName)

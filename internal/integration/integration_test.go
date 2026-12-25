@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
 )
 
@@ -166,6 +167,48 @@ func TestSetManualMapOverrideNormalizesValidNameID(t *testing.T) {
 
 			if got := i.GetManualMapOverride(); got != tc.want {
 				t.Errorf("SetManualMapOverride(%q) stored %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestNewRestoresPersistedManualMapOverride(t *testing.T) {
+	cfg := &config.Config{ManualMapOverride: "sandbox"}
+	i, _ := newTestIntegration()
+	i = New(cfg, i.logger)
+
+	if got := i.GetManualMapOverride(); got != "ground-zero" {
+		t.Fatalf("restored manual map = %q, want ground-zero", got)
+	}
+}
+
+func TestManualMapRemainsAuthoritativeForPositionAndReconnect(t *testing.T) {
+	resolver := game.NewMapResolver()
+	lastPosition := &position.PositionData{Map: "woods"}
+
+	if got, source := selectPositionMap("interchange", "ground-zero", "woods", resolver); got != "interchange" || source != "manual" {
+		t.Fatalf("manual selection result = (%q, %q), want (interchange, manual)", got, source)
+	}
+	if got := preferredRemoteMap("interchange", "ground-zero", lastPosition); got != "interchange" {
+		t.Fatalf("reconnect map = %q, want persisted manual map interchange", got)
+	}
+	if got := manualOrDetectedMap("interchange", "ground-zero"); got != "interchange" {
+		t.Fatalf("map log navigation = %q, want manual map interchange", got)
+	}
+}
+
+func TestMapSelectionFallbackOrder(t *testing.T) {
+	resolver := game.NewMapResolver()
+	for _, tc := range []struct {
+		name, manual, detected, filename, wantMap, wantSource string
+	}{
+		{name: "logs when no manual selection", detected: "customs", filename: "woods", wantMap: "customs", wantSource: "logs"},
+		{name: "filename when logs unavailable", filename: "sandbox", wantMap: "ground-zero", wantSource: "filename"},
+		{name: "empty when no source is valid", filename: "unknown", wantMap: "", wantSource: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if gotMap, gotSource := selectPositionMap(tc.manual, tc.detected, tc.filename, resolver); gotMap != tc.wantMap || gotSource != tc.wantSource {
+				t.Fatalf("selectPositionMap() = (%q, %q), want (%q, %q)", gotMap, gotSource, tc.wantMap, tc.wantSource)
 			}
 		})
 	}

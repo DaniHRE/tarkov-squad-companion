@@ -35,7 +35,7 @@ type Integration struct {
 	lastPositionUpdate   time.Time
 	currentMap           string
 	currentNormalizedMap string
-	manualMapOverride    string // User-selected map when logs unavailable
+	manualMapOverride    string // Persisted user selection, authoritative until cleared
 	isInitialized        bool
 
 	// Context and cancellation
@@ -54,15 +54,21 @@ type Integration struct {
 // New creates a new tarkov.dev integration
 func New(cfg *config.Config, log logger.Logger) *Integration {
 	ctx, cancel := context.WithCancel(context.Background())
+	mapResolver := game.NewMapResolver()
+	manualMapOverride := ""
+	if cfg != nil && cfg.ManualMapOverride != "" {
+		manualMapOverride = mapResolver.GetNormalizedName(cfg.ManualMapOverride)
+	}
 
 	return &Integration{
-		config:           cfg,
-		logger:           log,
-		ctx:              ctx,
-		cancel:           cancel,
-		eventHandlers:    make(map[string][]func(interface{})),
-		positionDetector: position.NewDetector(),
-		mapResolver:      game.NewMapResolver(),
+		config:            cfg,
+		logger:            log,
+		ctx:               ctx,
+		cancel:            cancel,
+		eventHandlers:     make(map[string][]func(interface{})),
+		positionDetector:  position.NewDetector(),
+		mapResolver:       mapResolver,
+		manualMapOverride: manualMapOverride,
 	}
 }
 
@@ -244,22 +250,18 @@ func (i *Integration) setupEventHandlers() {
 				i.stateMutex.Lock()
 				i.currentMap = raidInfoData.Map
 				i.currentNormalizedMap = raidInfoData.NormalizedMap
-				// Clear manual override when logs detect a map (logs are more reliable)
-				if i.manualMapOverride != "" {
-					i.logger.Debug("    Clearing manual map override (logs now available)")
-					i.manualMapOverride = ""
-				}
+				mapToSend := manualOrDetectedMap(i.manualMapOverride, raidInfoData.NormalizedMap)
 				i.stateMutex.Unlock()
 
 				// Send map navigation command to tarkov.dev
-				if i.wsClient.IsConnected() && raidInfoData.NormalizedMap != "" {
-					i.logger.Info(fmt.Sprintf("🌐 Navigating tarkov.dev to map: %s", raidInfoData.NormalizedMap))
-					if err := i.wsClient.SendMapChange(raidInfoData.NormalizedMap); err != nil {
+				if i.wsClient != nil && i.wsClient.IsConnected() && mapToSend != "" {
+					i.logger.Info(fmt.Sprintf("🌐 Navigating tarkov.dev to map: %s", mapToSend))
+					if err := i.wsClient.SendMapChange(mapToSend); err != nil {
 						i.logger.Error(fmt.Sprintf("Failed to send map change: %v", err))
 					}
 				}
 
-				i.emit("mapDetected", raidInfoData.NormalizedMap)
+				i.emit("mapDetected", mapToSend)
 			}
 		}
 	})
@@ -324,10 +326,7 @@ func (i *Integration) replayRemoteState() {
 	}
 
 	i.stateMutex.RLock()
-	mapName := i.currentNormalizedMap
-	if i.lastPosition != nil && mapName == "" {
-		mapName = i.lastPosition.Map
-	}
+	mapName := preferredRemoteMap(i.manualMapOverride, i.currentNormalizedMap, i.lastPosition)
 	var lastPosition *position.PositionData
 	if i.lastPosition != nil {
 		positionCopy := *i.lastPosition
@@ -393,31 +392,17 @@ func (i *Integration) handleNewScreenshot(fileInfo *monitor.FileInfo) {
 		return
 	}
 
-	// Determine which map to use (priority: logs > filename > manual override)
+	// An explicit manual choice stays authoritative until the user clears it.
+	// Without one, use logs first and the screenshot filename as fallback.
 	i.stateMutex.RLock()
 	currentNormalizedMap := i.currentNormalizedMap
 	currentMap := i.currentMap
 	manualOverride := i.manualMapOverride
 	i.stateMutex.RUnlock()
 
-	mapToUse := currentNormalizedMap
-	mapSource := "logs"
-
-	// Fallback 1: Try filename-detected map if logs didn't provide one
-	if mapToUse == "" && positionData.Map != "" {
-		normalizedFromFilename := i.mapResolver.GetNormalizedName(positionData.Map)
-		if normalizedFromFilename != "" {
-			mapToUse = normalizedFromFilename
-			mapSource = "filename"
-			i.logger.Debug(fmt.Sprintf("📍 Using map from filename: %s -> %s (logs not available)", positionData.Map, normalizedFromFilename))
-		}
-	}
-
-	// Fallback 2: Use manual override if still no map
-	if mapToUse == "" && manualOverride != "" {
-		mapToUse = manualOverride
-		mapSource = "manual"
-		i.logger.Debug(fmt.Sprintf("📍 Using manual map override: %s (logs and filename not available)", manualOverride))
+	mapToUse, mapSource := selectPositionMap(manualOverride, currentNormalizedMap, positionData.Map, i.mapResolver)
+	if mapSource == "filename" {
+		i.logger.Debug(fmt.Sprintf("📍 Using map from filename: %s -> %s (logs not available)", positionData.Map, mapToUse))
 	}
 
 	// If still no map, drop the update
@@ -460,6 +445,34 @@ func (i *Integration) handleNewScreenshot(fileInfo *monitor.FileInfo) {
 		"positionData": positionData,
 		"success":      true,
 	})
+}
+
+func manualOrDetectedMap(manualOverride, detectedMap string) string {
+	if manualOverride != "" {
+		return manualOverride
+	}
+	return detectedMap
+}
+
+func preferredRemoteMap(manualOverride, detectedMap string, lastPosition *position.PositionData) string {
+	mapName := manualOrDetectedMap(manualOverride, detectedMap)
+	if mapName == "" && lastPosition != nil {
+		return lastPosition.Map
+	}
+	return mapName
+}
+
+func selectPositionMap(manualOverride, detectedMap, filenameMap string, resolver *game.MapResolver) (string, string) {
+	if manualOverride != "" {
+		return manualOverride, "manual"
+	}
+	if detectedMap != "" {
+		return detectedMap, "logs"
+	}
+	if normalized := resolver.GetNormalizedName(filenameMap); normalized != "" {
+		return normalized, "filename"
+	}
+	return "", ""
 }
 
 // InjectPosition allows manual injection of position updates
@@ -635,7 +648,7 @@ func (i *Integration) GetStatus() map[string]interface{} {
 	}
 }
 
-// SetManualMapOverride sets a manual map selection for when logs are unavailable
+// SetManualMapOverride sets an explicit map selection until the user clears it.
 func (i *Integration) SetManualMapOverride(mapName string) {
 	i.stateMutex.Lock()
 	defer i.stateMutex.Unlock()
@@ -668,6 +681,15 @@ func (i *Integration) SetManualMapOverride(mapName string) {
 		}
 	} else {
 		i.logger.Debug("🗺️  Manual map override cleared")
+		mapName := i.currentNormalizedMap
+		if mapName == "" && i.lastPosition != nil {
+			mapName = i.lastPosition.Map
+		}
+		if i.wsClient != nil && i.wsClient.IsConnected() && mapName != "" {
+			if err := i.wsClient.SendMapChange(mapName); err != nil {
+				i.logger.Warning(fmt.Sprintf("Failed to restore detected map after clearing manual selection: %v", err))
+			}
+		}
 	}
 }
 

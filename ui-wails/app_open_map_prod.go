@@ -31,7 +31,9 @@ func (a *App) OpenMapWindow() error {
 
 	// Open on the current detected map so the window shows the right map immediately
 	status := a.GetStatus()
-	if m, ok := status["currentNormalizedMap"].(string); ok && m != "" {
+	if m, ok := status["manualMapOverride"].(string); ok && m != "" {
+		args = append(args, "--map-name="+m)
+	} else if m, ok := status["currentNormalizedMap"].(string); ok && m != "" {
 		args = append(args, "--map-name="+m)
 	} else if m, ok := status["currentMap"].(string); ok && m != "" {
 		args = append(args, "--map-name="+m)

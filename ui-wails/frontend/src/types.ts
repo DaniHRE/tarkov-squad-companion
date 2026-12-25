@@ -2,6 +2,7 @@
 
 export interface Config {
   remoteId: string;
+  manualMapOverride?: string;
   screenshotDir: string;
   logsDir: string;
   autoConnect: boolean;
