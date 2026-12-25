@@ -1,6 +1,7 @@
 package overlay
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -224,12 +225,14 @@ func TestHandleAcceptCookies(t *testing.T) {
 	}
 }
 
-func TestLocalOverlayOriginRequiresLoopbackAndServerPort(t *testing.T) {
+func TestAllowedOverlayOriginRequiresTrustedOrigin(t *testing.T) {
 	for _, tc := range []struct {
 		origin string
 		want   bool
 	}{
 		{"", true},
+		{"http://wails.localhost", true},
+		{"http://wails.localhost:34115", false},
 		{"http://localhost:44444", true},
 		{"http://127.0.0.1:44444", true},
 		{"http://[::1]:44444", true},
@@ -239,8 +242,8 @@ func TestLocalOverlayOriginRequiresLoopbackAndServerPort(t *testing.T) {
 		{"https://evil.example", false},
 		{"null", false},
 	} {
-		if got := localOverlayOrigin(tc.origin, 44444); got != tc.want {
-			t.Errorf("localOverlayOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
+		if got := allowedOverlayOrigin(tc.origin, 44444); got != tc.want {
+			t.Errorf("allowedOverlayOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
 		}
 	}
 }
@@ -287,5 +290,60 @@ func TestHandleStateRejectsCrossOrigin(t *testing.T) {
 	s.handleState(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("cross-origin state request status = %d, want 403", rec.Code)
+	}
+}
+
+func TestHandleStateReturnsSessionToWailsOrigin(t *testing.T) {
+	s := NewServer(44444, nopLogger{})
+	s.SetCurrentMap("interchange")
+	s.SetSelfRemoteID("NEW456")
+	req := httptest.NewRequest(http.MethodGet, "/squad-companion/state", nil)
+	req.Header.Set("Origin", "http://wails.localhost")
+	rec := httptest.NewRecorder()
+	s.handleState(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("trusted Wails state request status = %d, want 200", rec.Code)
+	}
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://wails.localhost" {
+		t.Errorf("allowed origin = %q, want exact Wails origin", got)
+	}
+	var state map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &state); err != nil {
+		t.Fatalf("decode state: %v", err)
+	}
+	if state["currentMap"] != "interchange" || state["selfRemoteId"] != "NEW456" {
+		t.Errorf("state = %#v, want latest map and local session ID", state)
+	}
+}
+
+func TestMapRefreshLogPreflightAndStateValidation(t *testing.T) {
+	s := NewServer(44444, nopLogger{})
+	preflight := httptest.NewRequest(http.MethodOptions, "/squad-companion/map-refresh-log", nil)
+	preflight.Header.Set("Origin", "http://wails.localhost")
+	rec := httptest.NewRecorder()
+	s.handleMapRefreshLog(rec, preflight)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("trusted preflight status = %d, want 204", rec.Code)
+	}
+	if rec.Header().Get("Access-Control-Allow-Origin") != "http://wails.localhost" {
+		t.Fatal("preflight did not echo the trusted Wails origin")
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/squad-companion/map-refresh-log", strings.NewReader(`{"state":"requested"}`))
+	request.Header.Set("Origin", "http://wails.localhost")
+	request.Header.Set("Content-Type", "application/json")
+	result := httptest.NewRecorder()
+	s.handleMapRefreshLog(result, request)
+	if result.Code != http.StatusNoContent {
+		t.Fatalf("valid refresh log status = %d, want 204", result.Code)
+	}
+
+	request = httptest.NewRequest(http.MethodPost, "/squad-companion/map-refresh-log", strings.NewReader(`{"state":"failed","reason":"untrusted"}`))
+	request.Header.Set("Origin", "http://wails.localhost")
+	result = httptest.NewRecorder()
+	s.handleMapRefreshLog(result, request)
+	if result.Code != http.StatusBadRequest {
+		t.Fatalf("unknown refresh failure reason status = %d, want 400", result.Code)
 	}
 }

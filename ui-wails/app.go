@@ -201,6 +201,7 @@ func (a *App) startup(ctx context.Context) {
 
 	// Start overlay server
 	a.overlayServer = overlay.NewServer(44444, a.logger)
+	a.overlayServer.SetSelfRemoteID(a.config.RemoteID)
 	if err := a.overlayServer.Start(); err != nil {
 		a.logError(fmt.Sprintf("Failed to start overlay server: %v", err))
 	}
@@ -297,6 +298,9 @@ func (a *App) SaveConfig(cfg *config.Config) error {
 	a.stateMutex.Lock()
 	a.config = cfg
 	a.stateMutex.Unlock()
+	if a.overlayServer != nil {
+		a.overlayServer.SetSelfRemoteID(cfg.RemoteID)
+	}
 
 	// Save configuration to config.json in the data directory
 	data, err := json.MarshalIndent(cfg, "", "  ")
