@@ -23,15 +23,18 @@ import (
 	"golang.org/x/mod/semver"
 )
 
+const maxUpdaterPayloadSize int64 = 512 << 20
+
 // Updater manages application updates
 type Updater struct {
-	logger        logger.Logger
-	status        UpdateStatus
-	statusMutex   sync.RWMutex
-	channel       UpdateChannel
-	releaseClient *ReleaseClient
-	eventHandlers map[string][]func(interface{})
-	handlerMutex  sync.RWMutex
+	logger         logger.Logger
+	status         UpdateStatus
+	statusMutex    sync.RWMutex
+	channel        UpdateChannel
+	releaseClient  *ReleaseClient
+	eventHandlers  map[string][]func(interface{})
+	handlerMutex   sync.RWMutex
+	operationMutex sync.Mutex
 }
 
 // NewUpdater creates a new updater instance
@@ -49,6 +52,13 @@ func NewUpdater(log logger.Logger, channel UpdateChannel) *Updater {
 
 // CheckForUpdates checks if a new version is available on the current channel
 func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
+	if !u.operationMutex.TryLock() {
+		err := fmt.Errorf("an update operation is already in progress")
+		u.logger.Debug("Skipping update check while another updater operation is active")
+		return nil, err
+	}
+	defer u.operationMutex.Unlock()
+	channel := u.GetChannel()
 	u.setStatus(func(s *UpdateStatus) {
 		s.Checking = true
 		s.Error = ""
@@ -58,9 +68,9 @@ func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
 		s.LastChecked = time.Now().Format(time.RFC3339)
 	})
 
-	u.logger.Info(fmt.Sprintf("Checking for updates (channel: %s)...", u.channel))
+	u.logger.Info(fmt.Sprintf("Checking for updates (channel: %s)...", channel))
 
-	latest, err := u.releaseClient.Latest(context.Background(), u.channel)
+	latest, err := u.releaseClient.Latest(context.Background(), channel)
 	if err != nil {
 		if err == ErrNoReleaseFound {
 			u.logger.Info("No releases found for channel")
@@ -82,7 +92,7 @@ func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
 	latestVersion := strings.TrimPrefix(latest.TagName, "v")
 
 	if !isNewer {
-		u.logger.Info(fmt.Sprintf("Already on latest %s version: %s", u.channel, currentVersion))
+		u.logger.Info(fmt.Sprintf("Already on latest %s version: %s", channel, currentVersion))
 		u.setStatus(func(s *UpdateStatus) {
 			s.UpdateAvailable = false
 			s.LatestVersion = latestVersion
@@ -124,7 +134,14 @@ func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
 // The version must match a published release tag ("v" prefix optional) —
 // this is what makes downgrades and explicit beta picks possible.
 func (u *Updater) DownloadAndInstall(version string) error {
-	ctx := context.Background()
+	if !u.operationMutex.TryLock() {
+		err := fmt.Errorf("an update operation is already in progress")
+		u.logger.Warning(err.Error())
+		return err
+	}
+	defer u.operationMutex.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
 
 	u.setStatus(func(s *UpdateStatus) {
 		s.Downloading = true
@@ -156,6 +173,9 @@ func (u *Updater) DownloadAndInstall(version string) error {
 	if err != nil {
 		return fail("Asset resolution failed", err)
 	}
+	if asset.Size > maxUpdaterPayloadSize {
+		return fail("Asset resolution failed", fmt.Errorf("update archive exceeds %d byte limit", maxUpdaterPayloadSize))
+	}
 
 	// Download the zip with progress reporting
 	u.logger.Info(fmt.Sprintf("Downloading from: %s", asset.BrowserDownloadURL))
@@ -163,13 +183,21 @@ func (u *Updater) DownloadAndInstall(version string) error {
 	if err != nil {
 		return fail("Failed to create temp file", err)
 	}
-	defer os.Remove(tmpZip.Name())
+	tmpZipPath := tmpZip.Name()
+	u.logger.Info(fmt.Sprintf("Staging update archive in temp directory: %s", tmpZipPath))
+	defer func() {
+		if err := os.Remove(tmpZipPath); err != nil && !os.IsNotExist(err) {
+			u.logger.Warning(fmt.Sprintf("Could not remove staged update archive %s: %v", tmpZipPath, err))
+		}
+	}()
 
 	if err := u.downloadFile(ctx, asset.BrowserDownloadURL, tmpZip); err != nil {
 		tmpZip.Close()
 		return fail("Download failed", err)
 	}
-	tmpZip.Close()
+	if err := tmpZip.Close(); err != nil {
+		return fail("Could not close downloaded archive", err)
+	}
 
 	// Verify integrity before anything touches the executable.
 	// Fail-closed: a missing checksum file aborts the install.
@@ -201,6 +229,9 @@ func (u *Updater) DownloadAndInstall(version string) error {
 
 	// Apply the update - this works regardless of executable name
 	// go-update handles Windows file locking properly
+	if staged, ok := binary.(*os.File); ok {
+		u.logger.Info(fmt.Sprintf("Extracted update executable staged in temp directory: %s", staged.Name()))
+	}
 	u.logger.Info("Applying update to executable...")
 	if err := update.Apply(binary, update.Options{}); err != nil {
 		// Attempt rollback if update fails
@@ -258,6 +289,9 @@ func (u *Updater) downloadFile(ctx context.Context, url string, f *os.File) erro
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("download failed with status: %d", resp.StatusCode)
 	}
+	if resp.ContentLength > maxUpdaterPayloadSize {
+		return fmt.Errorf("download exceeds %d byte limit", maxUpdaterPayloadSize)
+	}
 
 	pw := &progressWriter{
 		total: resp.ContentLength,
@@ -265,65 +299,67 @@ func (u *Updater) downloadFile(ctx context.Context, url string, f *os.File) erro
 			u.setStatus(func(s *UpdateStatus) { s.DownloadProgress = pct })
 		},
 	}
-	if _, err := io.Copy(f, io.TeeReader(resp.Body, pw)); err != nil {
+	written, err := io.Copy(f, io.TeeReader(io.LimitReader(resp.Body, maxUpdaterPayloadSize+1), pw))
+	if err != nil {
 		return fmt.Errorf("save download: %w", err)
+	}
+	if written > maxUpdaterPayloadSize {
+		return fmt.Errorf("download exceeds %d byte limit", maxUpdaterPayloadSize)
 	}
 	return nil
 }
 
-// extractFirstExeFromZip extracts the first .exe file from a zip archive
-// This allows updates to work regardless of executable name
+// extractFirstExeFromZip extracts the application executable from the update archive.
 func extractFirstExeFromZip(zipPath string) (io.ReadCloser, error) {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open zip: %w", err)
 	}
+	defer r.Close()
 
-	// Find first .exe file in the archive
 	for _, f := range r.File {
-		// On Windows, look for .exe files
-		// On other platforms, look for files without extension (Unix executables)
 		isExecutable := false
 		if runtime.GOOS == "windows" {
-			isExecutable = filepath.Ext(f.Name) == ".exe"
+			isExecutable = strings.EqualFold(filepath.Ext(f.Name), ".exe")
 		} else {
-			// On Unix, executables typically have no extension
 			isExecutable = filepath.Ext(f.Name) == ""
 		}
-
-		if isExecutable {
-			rc, err := f.Open()
-			if err != nil {
-				r.Close()
-				return nil, fmt.Errorf("failed to open file in zip: %w", err)
-			}
-
-			// Create a temp file to hold the extracted binary
-			tmpFile, err := os.CreateTemp("", "update-exe-*")
-			if err != nil {
-				rc.Close()
-				r.Close()
-				return nil, fmt.Errorf("failed to create temp file: %w", err)
-			}
-
-			// Copy the executable to temp file
-			_, err = io.Copy(tmpFile, rc)
-			rc.Close()
-			r.Close()
-
-			if err != nil {
-				tmpFile.Close()
-				os.Remove(tmpFile.Name())
-				return nil, fmt.Errorf("failed to copy executable: %w", err)
-			}
-
-			// Seek back to start for reading
-			tmpFile.Seek(0, 0)
-			return tmpFile, nil
+		if !isExecutable || f.FileInfo().IsDir() {
+			continue
 		}
-	}
+		if f.UncompressedSize64 > uint64(maxUpdaterPayloadSize) {
+			return nil, fmt.Errorf("executable in update archive exceeds %d byte limit", maxUpdaterPayloadSize)
+		}
 
-	r.Close()
+		rc, err := f.Open()
+		if err != nil {
+			return nil, fmt.Errorf("failed to open executable in zip: %w", err)
+		}
+		tmpFile, err := os.CreateTemp("", "update-exe-*")
+		if err != nil {
+			rc.Close()
+			return nil, fmt.Errorf("failed to create temp file: %w", err)
+		}
+		written, copyErr := io.Copy(tmpFile, io.LimitReader(rc, maxUpdaterPayloadSize+1))
+		closeErr := rc.Close()
+		if copyErr == nil {
+			copyErr = closeErr
+		}
+		if copyErr == nil && written > maxUpdaterPayloadSize {
+			copyErr = fmt.Errorf("executable exceeds %d byte limit", maxUpdaterPayloadSize)
+		}
+		if copyErr != nil {
+			tmpFile.Close()
+			os.Remove(tmpFile.Name())
+			return nil, fmt.Errorf("failed to stage executable: %w", copyErr)
+		}
+		if _, err := tmpFile.Seek(0, 0); err != nil {
+			tmpFile.Close()
+			os.Remove(tmpFile.Name())
+			return nil, fmt.Errorf("rewind extracted executable: %w", err)
+		}
+		return tmpFile, nil
+	}
 	return nil, fmt.Errorf("no executable found in archive")
 }
 
