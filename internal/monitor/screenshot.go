@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fsnotify/fsnotify"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/fsnotify/fsnotify"
 )
 
 // FileInfo represents information about a detected file
@@ -26,24 +26,23 @@ type FileInfo struct {
 
 // ScreenshotMonitor watches for new screenshots and processes them
 type ScreenshotMonitor struct {
-	screenshotDir   string
-	logger          logger.Logger
-	watcher         *fsnotify.Watcher
-	processedFiles  map[string]time.Time // Changed to track timestamp for cleanup
-	pendingFiles    map[string]*time.Timer
-	fileTypes       []string
-	debounceTime    time.Duration
-	isMonitoring    bool
-	ctx             context.Context
-	cancel          context.CancelFunc
-	eventHandlers   map[string][]func(interface{})
-	handlerMutex    sync.RWMutex
-	processMutex    sync.Mutex
+	screenshotDir  string
+	logger         logger.Logger
+	watcher        *fsnotify.Watcher
+	processedFiles map[string]time.Time // Changed to track timestamp for cleanup
+	pendingFiles   map[string]*time.Timer
+	fileTypes      []string
+	debounceTime   time.Duration
+	isMonitoring   bool
+	cancel         context.CancelFunc
+	eventHandlers  map[string][]func(interface{})
+	handlerMutex   sync.RWMutex
+	processMutex   sync.Mutex
+	lifecycleMutex sync.Mutex
 }
 
 // NewScreenshotMonitor creates a new screenshot monitor
 func NewScreenshotMonitor(screenshotDir string, debounceTime time.Duration, log logger.Logger) *ScreenshotMonitor {
-	ctx, cancel := context.WithCancel(context.Background())
 
 	return &ScreenshotMonitor{
 		screenshotDir:  screenshotDir,
@@ -52,120 +51,124 @@ func NewScreenshotMonitor(screenshotDir string, debounceTime time.Duration, log 
 		pendingFiles:   make(map[string]*time.Timer),
 		fileTypes:      []string{".png", ".jpg", ".jpeg"},
 		debounceTime:   debounceTime,
-		ctx:            ctx,
-		cancel:         cancel,
 		eventHandlers:  make(map[string][]func(interface{})),
 	}
 }
 
-// StartMonitoring begins watching the screenshot directory
+// StartMonitoring begins watching the screenshot directory.
 func (sm *ScreenshotMonitor) StartMonitoring() error {
+	sm.lifecycleMutex.Lock()
+	defer sm.lifecycleMutex.Unlock()
+
+	sm.processMutex.Lock()
 	if sm.isMonitoring {
+		sm.processMutex.Unlock()
 		return fmt.Errorf("screenshot monitoring is already active")
 	}
+	sm.processMutex.Unlock()
 
-	if _, err := os.Stat(sm.screenshotDir); os.IsNotExist(err) {
-		return fmt.Errorf("screenshot directory does not exist: %s", sm.screenshotDir)
+	info, err := os.Stat(sm.screenshotDir)
+	if err != nil {
+		return fmt.Errorf("cannot access screenshot directory %s: %w", sm.screenshotDir, err)
 	}
-
-	sm.logger.Info(fmt.Sprintf("Starting screenshot monitoring: %s", sm.screenshotDir))
+	if !info.IsDir() {
+		return fmt.Errorf("screenshot path is not a directory: %s", sm.screenshotDir)
+	}
 
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		return fmt.Errorf("failed to create file watcher: %w", err)
 	}
-
-	sm.watcher = watcher
-
-	// Add directory to watcher
-	if err := sm.watcher.Add(sm.screenshotDir); err != nil {
-		sm.watcher.Close()
+	if err := watcher.Add(sm.screenshotDir); err != nil {
+		_ = watcher.Close()
 		return fmt.Errorf("failed to watch directory: %w", err)
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
+
+	sm.processMutex.Lock()
+	sm.watcher = watcher
+
+	sm.cancel = cancel
 	sm.isMonitoring = true
-	sm.logger.Info("Screenshot monitoring is ready")
+	sm.processMutex.Unlock()
+
+	sm.logger.Info(fmt.Sprintf("Screenshot monitoring started: %s", sm.screenshotDir))
 	sm.emit("ready", nil)
-
-	// Start event processing
-	go sm.processEvents()
-
-	// Start cleanup goroutine to prevent memory leaks
-	// Cleans up processed files older than 1 hour every 10 minutes
-	go sm.runCleanupLoop()
-
+	go sm.processEvents(ctx, watcher)
+	go sm.runCleanupLoop(ctx)
 	return nil
 }
 
-// runCleanupLoop periodically cleans up old processed file entries
-func (sm *ScreenshotMonitor) runCleanupLoop() {
+// runCleanupLoop periodically cleans up old processed file entries.
+func (sm *ScreenshotMonitor) runCleanupLoop(ctx context.Context) {
 	ticker := time.NewTicker(10 * time.Minute)
 	defer ticker.Stop()
-
 	for {
 		select {
-		case <-sm.ctx.Done():
+		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			sm.cleanupOldProcessedFiles(1 * time.Hour)
+			sm.cleanupOldProcessedFiles(time.Hour)
 		}
 	}
 }
 
-// StopMonitoring stops watching the screenshot directory
+// StopMonitoring stops watching the screenshot directory.
 func (sm *ScreenshotMonitor) StopMonitoring() {
-	if !sm.isMonitoring {
-		return
-	}
-
-	sm.logger.Info("Stopping screenshot monitoring")
+	sm.lifecycleMutex.Lock()
+	defer sm.lifecycleMutex.Unlock()
 
 	sm.processMutex.Lock()
-	defer sm.processMutex.Unlock()
-
-	// Clear any pending debounced operations
-	for filepath, timer := range sm.pendingFiles {
-		timer.Stop()
-		delete(sm.pendingFiles, filepath)
+	if !sm.isMonitoring {
+		sm.processMutex.Unlock()
+		return
 	}
-
-	if sm.watcher != nil {
-		sm.watcher.Close()
-		sm.watcher = nil
-	}
-
-	sm.cancel()
+	watcher := sm.watcher
+	cancel := sm.cancel
 	sm.isMonitoring = false
+	sm.watcher = nil
+	for path, timer := range sm.pendingFiles {
+		timer.Stop()
+		delete(sm.pendingFiles, path)
+	}
+	sm.processMutex.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+	if watcher != nil {
+		if err := watcher.Close(); err != nil {
+			sm.logger.Warning(fmt.Sprintf("Could not close screenshot watcher cleanly: %v", err))
+		}
+	}
+	sm.logger.Info("Screenshot monitoring stopped")
 	sm.emit("stopped", nil)
 }
 
-// processEvents handles file system events
-func (sm *ScreenshotMonitor) processEvents() {
-	defer sm.watcher.Close()
-
+// processEvents handles filesystem events for one watcher generation.
+func (sm *ScreenshotMonitor) processEvents(ctx context.Context, watcher *fsnotify.Watcher) {
 	for {
 		select {
-		case <-sm.ctx.Done():
+		case <-ctx.Done():
 			return
-
-		case event, ok := <-sm.watcher.Events:
+		case event, ok := <-watcher.Events:
 			if !ok {
 				return
 			}
-			sm.handleFileEvent(event)
-
-		case err, ok := <-sm.watcher.Errors:
+			sm.handleFileEvent(ctx, event)
+		case err, ok := <-watcher.Errors:
 			if !ok {
 				return
 			}
-			sm.logger.Error(fmt.Sprintf("File watcher error: %v", err))
+			sm.logger.Error(fmt.Sprintf("Screenshot watcher error: %v", err))
 			sm.emit("error", err)
 		}
 	}
 }
 
 // handleFileEvent processes a single file system event
-func (sm *ScreenshotMonitor) handleFileEvent(event fsnotify.Event) {
+func (sm *ScreenshotMonitor) handleFileEvent(ctx context.Context, event fsnotify.Event) {
 	filename := filepath.Base(event.Name)
 	ext := strings.ToLower(filepath.Ext(filename))
 
@@ -199,8 +202,10 @@ func (sm *ScreenshotMonitor) handleFileEvent(event fsnotify.Event) {
 
 	// Set up debounced processing
 	timer := time.AfterFunc(sm.debounceTime, func() {
-		sm.processFile(event.Name, eventType)
-		
+		if ctx.Err() == nil {
+			sm.processFile(event.Name, eventType)
+		}
+
 		sm.processMutex.Lock()
 		delete(sm.pendingFiles, event.Name)
 		sm.processMutex.Unlock()
@@ -367,11 +372,11 @@ func (sm *ScreenshotMonitor) GetStatus() map[string]interface{} {
 	defer sm.processMutex.Unlock()
 
 	return map[string]interface{}{
-		"isMonitoring":    sm.isMonitoring,
-		"directory":       sm.screenshotDir,
-		"processedCount":  len(sm.processedFiles),
-		"pendingCount":    len(sm.pendingFiles),
-		"watcherActive":   sm.watcher != nil,
+		"isMonitoring":   sm.isMonitoring,
+		"directory":      sm.screenshotDir,
+		"processedCount": len(sm.processedFiles),
+		"pendingCount":   len(sm.pendingFiles),
+		"watcherActive":  sm.watcher != nil,
 	}
 }
 
@@ -403,7 +408,9 @@ func (sm *ScreenshotMonitor) cleanupOldProcessedFiles(maxAge time.Duration) {
 	}
 }
 
-// IsMonitoring returns true if monitoring is active
+// IsMonitoring returns true if monitoring is active.
 func (sm *ScreenshotMonitor) IsMonitoring() bool {
+	sm.processMutex.Lock()
+	defer sm.processMutex.Unlock()
 	return sm.isMonitoring
 }
