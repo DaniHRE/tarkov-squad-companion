@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Users
 
 Escape from Tarkov players who want their own position and map visible during session preparation and play.
