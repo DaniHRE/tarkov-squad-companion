@@ -9,7 +9,7 @@
 
 **Direção visual escolhida em 2026-12-21:** “Cartografia de campo”, apresentada durante a V1 e escolhida pelo proprietário. O mapa solo lidera a shell; coordenadas e caminhos discretos dão hierarquia aos dados. A paleta aprovada para o conceito é azul-noturno e superfícies foscas com âmbar reservado a ações/seleção. O ícone do app fica na marca da navegação lateral, fora da barra superior. Os registros de sketches da V1 em `.impeccable/` são apenas material histórico e não fazem parte do fluxo de trabalho atual; usá-los não é necessário para novas alterações. O sketch usou conteúdo ilustrativo; valores de quests não são dados de produção.
 
-**Padrão de produto confirmado pelo proprietário:** o app deve iniciar configurado para Tarkov PvE. Quando não houver uma preferência explícita salva, seletores e integrações que ofereçam modo de jogo devem assumir PvE. A escolha explícita do usuário deve continuar respeitada e persistida. No baseline atual, `Settings.tsx` e `app.go` usam PvP como fallback para `tarkovTrackerGameMode`; corrigir isso será uma fatia funcional separada, com testes, sem misturá-la à mudança visual.
+**Padrão de produto confirmado pelo proprietário:** o app deve iniciar configurado para Tarkov PvE. Quando não houver uma preferência explícita salva, seletores e integrações que ofereçam modo de jogo devem assumir PvE. A escolha explícita do usuário deve continuar respeitada e persistida. O fallback de configuração para PvE foi corrigido em uma fatia funcional separada; os testes confirmam PvE para configurações novas e preservam uma escolha PvP salva explicitamente.
 
 ## Objetivo
 
