@@ -43,7 +43,7 @@ export function GetQuestProgress():Promise<any>;
 
 export function GetSavedReleaseNotes(arg1:string):Promise<updater.ReleaseNotesResult>;
 
-export function GetStatus():Promise<Record<string, any>>;
+export function GetStatus():Promise<main.AppStatus>;
 
 export function GetUpdateStatus():Promise<Record<string, any>>;
 

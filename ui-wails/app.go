@@ -614,51 +614,106 @@ func (a *App) StopIntegration() error {
 	return nil
 }
 
-// GetStatus returns the current integration status
-func (a *App) GetStatus() map[string]interface{} {
+// StatusMap is the stable map selector contract exposed to the renderer.
+type StatusMap struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+}
+
+type ScreenshotStatus struct {
+	IsMonitoring   bool   `json:"isMonitoring"`
+	Directory      string `json:"directory,omitempty"`
+	ProcessedCount int    `json:"processedCount"`
+	PendingCount   int    `json:"pendingCount"`
+	WatcherActive  bool   `json:"watcherActive,omitempty"`
+}
+
+type WebsocketStatus struct {
+	TotalReconnects     int    `json:"totalReconnects"`
+	LastPingTime        string `json:"lastPingTime"`
+	LastPingAgo         string `json:"lastPingAgo,omitempty"`
+	ConnectionStartTime string `json:"connectionStartTime,omitempty"`
+	ConnectionUptime    string `json:"connectionUptime"`
+}
+
+type QuestTrackingStatus struct {
+	Enabled    bool `json:"enabled"`
+	Configured bool `json:"configured"`
+}
+
+type IntegrationConfigStatus struct {
+	ScreenshotDir           string `json:"screenshotDir"`
+	RemoteIDPresent         bool   `json:"remoteIdPresent"`
+	QuestTrackingEnabled    bool   `json:"questTrackingEnabled"`
+	QuestTrackingConfigured bool   `json:"questTrackingConfigured"`
+}
+
+// AppStatus is the typed Wails contract shared with the React renderer.
+type AppStatus struct {
+	IsRunning            bool                     `json:"isRunning"`
+	IsConfigured         bool                     `json:"isConfigured"`
+	ManualMapOverride    string                   `json:"manualMapOverride"`
+	HasScreenshotDir     bool                     `json:"hasScreenshotDir"`
+	HasLogsDir           bool                     `json:"hasLogsDir"`
+	Initialized          bool                     `json:"initialized"`
+	Connected            bool                     `json:"connected"`
+	Monitoring           bool                     `json:"monitoring"`
+	CurrentMap           string                   `json:"currentMap"`
+	CurrentNormalizedMap string                   `json:"currentNormalizedMap"`
+	AvailableMaps        []StatusMap              `json:"availableMaps"`
+	LastPosition         *position.PositionData   `json:"lastPosition"`
+	LastUpdate           string                   `json:"lastUpdate"`
+	Screenshot           ScreenshotStatus         `json:"screenshot"`
+	Websocket            WebsocketStatus          `json:"websocket"`
+	QuestTracking        QuestTrackingStatus      `json:"questTracking"`
+	Config               *IntegrationConfigStatus `json:"config,omitempty"`
+}
+
+// GetStatus returns a typed snapshot of the current integration status.
+func (a *App) GetStatus() AppStatus {
 	a.stateMutex.RLock()
 	defer a.stateMutex.RUnlock()
 
-	status := map[string]interface{}{
-		"isRunning":         a.isRunning,
-		"isConfigured":      a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here",
-		"manualMapOverride": a.config.ManualMapOverride,
-		"hasScreenshotDir":  a.config.ScreenshotDir != "",
-		"hasLogsDir":        a.config.LogsDir != "",
+	status := AppStatus{
+		IsRunning:         a.isRunning,
+		IsConfigured:      a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here",
+		ManualMapOverride: a.config.ManualMapOverride,
+		HasScreenshotDir:  a.config.ScreenshotDir != "",
+		HasLogsDir:        a.config.LogsDir != "",
+		AvailableMaps:     []StatusMap{},
+		LastUpdate:        "Never",
+		QuestTracking: QuestTrackingStatus{
+			Enabled:    a.config.EnableQuestTracking,
+			Configured: a.config.TarkovTrackerToken != "",
+		},
+	}
+	if !a.isRunning || a.integration == nil {
+		return status
 	}
 
-	// If integration is running, get detailed status
-	if a.isRunning && a.integration != nil {
-		integrationStatus := a.integration.GetStatus()
-		for key, value := range integrationStatus {
-			status[key] = value
-		}
-	} else {
-		// Provide default values when not running
-		status["initialized"] = false
-		status["connected"] = false
-		status["monitoring"] = false
-		status["currentMap"] = ""
-		status["currentNormalizedMap"] = ""
-		status["lastPosition"] = nil
-		status["lastUpdate"] = ""
-		status["screenshot"] = map[string]interface{}{
-			"isMonitoring":   false,
-			"processedCount": 0,
-			"pendingCount":   0,
-		}
-		status["websocket"] = map[string]interface{}{
-			"totalReconnects":  0,
-			"lastPingTime":     "",
-			"connectionUptime": "",
-		}
-		status["questTracking"] = map[string]interface{}{
-			"enabled":    a.config.EnableQuestTracking,
-			"configured": a.config.TarkovTrackerToken != "",
-		}
+	// Convert the integration snapshot once at the Wails boundary so the renderer
+	// receives a stable typed contract while service composition stays internal.
+	raw, err := json.Marshal(a.integration.GetStatus())
+	if err != nil {
+		a.logError(fmt.Sprintf("Could not encode integration status snapshot: %v", err))
+		return status
 	}
-
-	return status
+	var active AppStatus
+	if err := json.Unmarshal(raw, &active); err != nil {
+		a.logError(fmt.Sprintf("Could not decode integration status snapshot: %v", err))
+		return status
+	}
+	active.IsRunning = status.IsRunning
+	active.IsConfigured = status.IsConfigured
+	active.HasScreenshotDir = status.HasScreenshotDir
+	active.HasLogsDir = status.HasLogsDir
+	if active.ManualMapOverride == "" {
+		active.ManualMapOverride = status.ManualMapOverride
+	}
+	if active.QuestTracking == (QuestTrackingStatus{}) {
+		active.QuestTracking = status.QuestTracking
+	}
+	return active
 }
 
 // IsRunning returns whether the integration is currently running
@@ -968,11 +1023,11 @@ func (a *App) openTarkovDevMap() error {
 	if a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here" {
 		status := a.GetStatus()
 		mapPath := ""
-		if m, ok := status["manualMapOverride"].(string); ok && m != "" {
+		if m := status.ManualMapOverride; m != "" {
 			mapPath = m
-		} else if m, ok := status["currentNormalizedMap"].(string); ok && m != "" {
+		} else if m := status.CurrentNormalizedMap; m != "" {
 			mapPath = m
-		} else if m, ok := status["currentMap"].(string); ok && m != "" {
+		} else if m := status.CurrentMap; m != "" {
 			mapPath = m
 		}
 		if mapPath != "" {
@@ -1006,7 +1061,7 @@ func (a *App) TestConnection() error {
 	}
 
 	status := a.GetStatus()
-	if connected, ok := status["connected"].(bool); ok && connected {
+	if status.Connected {
 		a.logInfo("Connection test successful - WebSocket is connected")
 		return nil
 	}

@@ -29,7 +29,7 @@ func TestManualMapOverridePersistsWithoutRunningIntegration(t *testing.T) {
 	if saved.ManualMapOverride != "streets-of-tarkov" {
 		t.Fatalf("saved manual map = %q, want streets-of-tarkov", saved.ManualMapOverride)
 	}
-	if got := app.GetStatus()["manualMapOverride"]; got != "streets-of-tarkov" {
+	if got := app.GetStatus().ManualMapOverride; got != "streets-of-tarkov" {
 		t.Fatalf("stopped status manual map = %v, want streets-of-tarkov", got)
 	}
 
