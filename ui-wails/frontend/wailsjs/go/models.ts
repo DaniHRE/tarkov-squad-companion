@@ -115,6 +115,155 @@ export namespace config {
 
 export namespace main {
 
+	export class IntegrationConfigStatus {
+	    screenshotDir: string;
+	    remoteIdPresent: boolean;
+	    questTrackingEnabled: boolean;
+	    questTrackingConfigured: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new IntegrationConfigStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.screenshotDir = source["screenshotDir"];
+	        this.remoteIdPresent = source["remoteIdPresent"];
+	        this.questTrackingEnabled = source["questTrackingEnabled"];
+	        this.questTrackingConfigured = source["questTrackingConfigured"];
+	    }
+	}
+	export class QuestTrackingStatus {
+	    enabled: boolean;
+	    configured: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new QuestTrackingStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.enabled = source["enabled"];
+	        this.configured = source["configured"];
+	    }
+	}
+	export class WebsocketStatus {
+	    totalReconnects: number;
+	    lastPingTime: string;
+	    lastPingAgo?: string;
+	    connectionStartTime?: string;
+	    connectionUptime: string;
+
+	    static createFrom(source: any = {}) {
+	        return new WebsocketStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.totalReconnects = source["totalReconnects"];
+	        this.lastPingTime = source["lastPingTime"];
+	        this.lastPingAgo = source["lastPingAgo"];
+	        this.connectionStartTime = source["connectionStartTime"];
+	        this.connectionUptime = source["connectionUptime"];
+	    }
+	}
+	export class ScreenshotStatus {
+	    isMonitoring: boolean;
+	    directory?: string;
+	    processedCount: number;
+	    pendingCount: number;
+	    watcherActive?: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new ScreenshotStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.isMonitoring = source["isMonitoring"];
+	        this.directory = source["directory"];
+	        this.processedCount = source["processedCount"];
+	        this.pendingCount = source["pendingCount"];
+	        this.watcherActive = source["watcherActive"];
+	    }
+	}
+	export class StatusMap {
+	    id: string;
+	    displayName: string;
+
+	    static createFrom(source: any = {}) {
+	        return new StatusMap(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.displayName = source["displayName"];
+	    }
+	}
+	export class AppStatus {
+	    isRunning: boolean;
+	    isConfigured: boolean;
+	    manualMapOverride: string;
+	    hasScreenshotDir: boolean;
+	    hasLogsDir: boolean;
+	    initialized: boolean;
+	    connected: boolean;
+	    monitoring: boolean;
+	    currentMap: string;
+	    currentNormalizedMap: string;
+	    availableMaps: StatusMap[];
+	    lastPosition?: position.PositionData;
+	    lastUpdate: string;
+	    screenshot: ScreenshotStatus;
+	    websocket: WebsocketStatus;
+	    questTracking: QuestTrackingStatus;
+	    config?: IntegrationConfigStatus;
+
+	    static createFrom(source: any = {}) {
+	        return new AppStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.isRunning = source["isRunning"];
+	        this.isConfigured = source["isConfigured"];
+	        this.manualMapOverride = source["manualMapOverride"];
+	        this.hasScreenshotDir = source["hasScreenshotDir"];
+	        this.hasLogsDir = source["hasLogsDir"];
+	        this.initialized = source["initialized"];
+	        this.connected = source["connected"];
+	        this.monitoring = source["monitoring"];
+	        this.currentMap = source["currentMap"];
+	        this.currentNormalizedMap = source["currentNormalizedMap"];
+	        this.availableMaps = this.convertValues(source["availableMaps"], StatusMap);
+	        this.lastPosition = this.convertValues(source["lastPosition"], position.PositionData);
+	        this.lastUpdate = source["lastUpdate"];
+	        this.screenshot = this.convertValues(source["screenshot"], ScreenshotStatus);
+	        this.websocket = this.convertValues(source["websocket"], WebsocketStatus);
+	        this.questTracking = this.convertValues(source["questTracking"], QuestTrackingStatus);
+	        this.config = this.convertValues(source["config"], IntegrationConfigStatus);
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
 	export class LogEntry {
 	    timestamp: string;
 	    level: string;
@@ -131,6 +280,9 @@ export namespace main {
 	        this.message = source["message"];
 	    }
 	}
+
+
+
 
 }
 
@@ -159,6 +311,62 @@ export namespace notice {
 	        this.link = source["link"];
 	        this.linkText = source["linkText"];
 	        this.expires = this.convertValues(source["expires"], null);
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace position {
+
+	export class PositionData {
+	    x: number;
+	    y: number;
+	    z: number;
+	    rotation: number;
+	    map: string;
+	    source: string;
+	    confidence: number;
+	    filepath: string;
+	    filename: string;
+	    // Go type: time
+	    timestamp: any;
+	    processed: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new PositionData(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.x = source["x"];
+	        this.y = source["y"];
+	        this.z = source["z"];
+	        this.rotation = source["rotation"];
+	        this.map = source["map"];
+	        this.source = source["source"];
+	        this.confidence = source["confidence"];
+	        this.filepath = source["filepath"];
+	        this.filename = source["filename"];
+	        this.timestamp = this.convertValues(source["timestamp"], null);
+	        this.processed = source["processed"];
 	    }
 
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

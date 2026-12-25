@@ -31,7 +31,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshStatus = async () => {
     try {
       const newStatus = await GetStatus();
-      setStatus(newStatus as Status);
+      setStatus(newStatus);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch status');
