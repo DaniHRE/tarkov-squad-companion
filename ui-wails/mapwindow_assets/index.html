@@ -186,6 +186,22 @@
   <script>
     let mapLoadTimeout = null;
     let mapRefreshSequence = 0;
+    let activeRefreshSequence = 0;
+    let activeRefreshOrigin = '';
+
+    async function reportMapRefresh(state, reason, origin) {
+      if (!origin) return;
+      try {
+        const response = await fetch(`${origin}/squad-companion/map-refresh-log`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state, reason }),
+        });
+        if (!response.ok) throw new Error(`diagnostics returned ${response.status}`);
+      } catch (error) {
+        console.error('Failed to record map refresh state:', error);
+      }
+    }
 
     function showMapLoading(message) {
       document.getElementById('loading').style.display = 'flex';
@@ -204,9 +220,13 @@
       button.setAttribute('aria-busy', 'false');
     }
 
-    function failMapRefresh(message) {
+    function failMapRefresh(message, reason) {
       if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
       mapLoadTimeout = null;
+      const origin = activeRefreshOrigin;
+      activeRefreshSequence = 0;
+      activeRefreshOrigin = '';
+      void reportMapRefresh('failed', reason, origin);
       document.querySelector('#loading .sub').textContent = message;
       document.querySelector('#loading .spin').style.display = 'none';
       document.getElementById('map-frame').setAttribute('aria-busy', 'false');
@@ -218,7 +238,12 @@
     function handleMapLoad() {
       const frame = document.getElementById('map-frame');
       if (!frame.src || frame.src === 'about:blank') return;
+      const completedRefresh = activeRefreshSequence > 0;
+      const origin = activeRefreshOrigin;
+      activeRefreshSequence = 0;
+      activeRefreshOrigin = '';
       finishMapLoading();
+      if (completedRefresh) void reportMapRefresh('complete', '', origin);
     }
 
     async function refreshMap() {
@@ -226,40 +251,43 @@
       if (!frame.src || frame.src === 'about:blank') return;
 
       const sequence = ++mapRefreshSequence;
+      const currentURL = new URL(frame.src);
+      activeRefreshSequence = sequence;
+      activeRefreshOrigin = currentURL.origin;
+      void reportMapRefresh('requested', '', currentURL.origin);
       const button = document.getElementById('refresh-btn');
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
       showMapLoading('Refreshing map…');
       if (mapLoadTimeout !== null) clearTimeout(mapLoadTimeout);
       mapLoadTimeout = setTimeout(() => {
-        if (sequence !== mapRefreshSequence) return;
-        failMapRefresh('The map did not respond. Try refresh again.');
+        if (sequence !== mapRefreshSequence || sequence !== activeRefreshSequence) return;
+        failMapRefresh('The map did not respond. Try refresh again.', 'provider-timeout');
       }, 15000);
 
       try {
         // The parent app may have captured a newer Remote ID or map since this
         // child window opened. Read the local source of truth before reloading
         // the provider so a recovery cannot reconnect to stale session state.
-        const currentURL = new URL(frame.src);
         const response = await fetch(`${currentURL.origin}/squad-companion/state`, { cache: 'no-store' });
         if (!response.ok) throw new Error(`state request returned ${response.status}`);
         const state = await response.json();
-        if (sequence !== mapRefreshSequence) return;
+        if (sequence !== mapRefreshSequence || sequence !== activeRefreshSequence) return;
 
         const mapName = typeof state.currentMap === 'string' ? state.currentMap.trim() : '';
         if (mapName && /^[a-z0-9_-]+$/i.test(mapName)) {
           currentURL.pathname = `/map/${mapName}`;
         }
-        currentURL.searchParams.delete('connection');
-        if (typeof state.selfRemoteId === 'string' && /^[a-z0-9_-]{2,10}$/i.test(state.selfRemoteId.trim())) {
-          currentURL.searchParams.set('connection', state.selfRemoteId.trim());
-        }
+        const selfRemoteId = typeof state.selfRemoteId === 'string' ? state.selfRemoteId.trim() : '';
+        if (!/^[a-z0-9_-]{2,10}$/i.test(selfRemoteId)) throw new Error('latest local session ID is unavailable');
+        currentURL.searchParams.set('connection', selfRemoteId);
         currentURL.searchParams.set('sc_refresh', String(sequence));
+        void reportMapRefresh('navigation', '', currentURL.origin);
         frame.src = currentURL.toString();
       } catch (error) {
-        if (sequence !== mapRefreshSequence) return;
-        console.error('Failed to refresh shared map:', error);
-        failMapRefresh('Could not read the latest squad session. Try refresh again.');
+        if (sequence !== mapRefreshSequence || sequence !== activeRefreshSequence) return;
+        console.error('Failed to refresh the local map session:', error);
+        failMapRefresh('Could not read the latest local map session. Try refresh again.', 'session-unavailable');
       }
     }
 
