@@ -461,7 +461,7 @@ export function Settings() {
               <div>
                 <label className="block text-sm font-medium text-text-secondary mb-2">Game Mode</label>
                 <select
-                  value={config.tarkovTrackerGameMode || 'pvp'}
+                  value={config.tarkovTrackerGameMode || 'pve'}
                   onChange={(e) => setConfig({ ...config, tarkovTrackerGameMode: e.target.value })}
                   className="glass-input w-full px-4 py-2"
                 >
