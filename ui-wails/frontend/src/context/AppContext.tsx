@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
-import { GetStatus, IsRunning, GetUpdateStatus, DownloadUpdate, RestartApplication } from '../../wailsjs/go/main/App';
+import { GetStatus, GetUpdateStatus, DownloadUpdate, RestartApplication } from '../../wailsjs/go/main/App';
 import type { Status } from '../types';
 import { UpdateNotification } from '../components/UpdateNotification';
 
@@ -73,30 +73,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Initial load
     refreshStatus().finally(() => setIsLoading(false));
 
-    // Poll status every second when running
-    const interval = setInterval(async () => {
-      try {
-        const running = await IsRunning();
-        if (running) {
-          await refreshStatus();
-        }
-      } catch (err) {
-        console.error('Status poll error:', err);
-      }
-    }, 1000);
-
+    // Coalesce bursts from startup and screenshot processing into one Wails call.
+    let statusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleStatusRefresh = () => {
+      if (statusRefreshTimer) clearTimeout(statusRefreshTimer);
+      statusRefreshTimer = setTimeout(() => {
+        statusRefreshTimer = undefined;
+        void refreshStatus();
+      }, 100);
+    };
     // Initial update status
     refreshUpdateStatus();
 
     // Listen for integration events
     const cleanupFunctions = [
-      EventsOn('integration:started', () => refreshStatus()),
-      EventsOn('integration:stopped', () => refreshStatus()),
-      EventsOn('integration:connected', () => refreshStatus()),
-      EventsOn('integration:disconnected', () => refreshStatus()),
-      EventsOn('integration:mapDetected', () => refreshStatus()),
-      EventsOn('integration:screenshotProcessed', () => refreshStatus()),
-      EventsOn('integration:questStatusChanged', () => refreshStatus()),
+      EventsOn('integration:started', scheduleStatusRefresh),
+      EventsOn('integration:stopped', scheduleStatusRefresh),
+      EventsOn('integration:connected', scheduleStatusRefresh),
+      EventsOn('integration:disconnected', scheduleStatusRefresh),
+      EventsOn('integration:mapDetected', scheduleStatusRefresh),
+      EventsOn('integration:screenshotProcessed', scheduleStatusRefresh),
+      EventsOn('integration:questStatusChanged', scheduleStatusRefresh),
 
       // Update events
       EventsOn('update:available', (info: UpdateInfo) => {
@@ -114,7 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ];
 
     return () => {
-      clearInterval(interval);
+      if (statusRefreshTimer) clearTimeout(statusRefreshTimer);
       ++updateStatusRequest.current;
       // Cleanup event listeners (if EventsOff is available)
       cleanupFunctions.forEach(cleanup => {
