@@ -39,8 +39,9 @@ type Server struct {
 	writeMu   sync.Mutex // gorilla/websocket allows only one writer at a time per connection
 
 	// Shared state (for sending to new WS clients and the /api/state endpoint)
-	currentMap string
-	stateMu    sync.RWMutex
+	currentMap   string
+	selfRemoteID string
+	stateMu      sync.RWMutex
 
 	server *http.Server
 
@@ -63,7 +64,7 @@ func NewServer(port int, log logger.Logger) *Server {
 		logger: log,
 		upgrader: websocket.Upgrader{
 			CheckOrigin: func(r *http.Request) bool {
-				return localOverlayOrigin(r.Header.Get("Origin"), port)
+				return allowedOverlayOrigin(r.Header.Get("Origin"), port)
 			},
 		},
 		clients:     make(map[*websocket.Conn]bool),
@@ -109,12 +110,13 @@ func cookieConsentCookie() *http.Cookie {
 // Start starts the HTTP + WebSocket server.
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ws", s.handleWebSocket)                                 // WS for map viewer
-	mux.HandleFunc("/squad-companion/map", s.handleMapPage)                  // built-in Leaflet map viewer
-	mux.HandleFunc("/squad-companion/state", s.handleState)                  // JSON state endpoint
-	mux.HandleFunc("/squad-companion/capture-id", s.handleCaptureID)         // receives session ID from injected script
-	mux.HandleFunc("/squad-companion/accept-cookies", s.handleAcceptCookies) // promotes client-side consent cookie to a persistent first-party cookie
-	mux.HandleFunc("/", s.handleRoot)                                        // catch-all: WS upgrade or proxy to tarkov.dev
+	mux.HandleFunc("/ws", s.handleWebSocket)                                  // WS for map viewer
+	mux.HandleFunc("/squad-companion/map", s.handleMapPage)                   // built-in Leaflet map viewer
+	mux.HandleFunc("/squad-companion/state", s.handleState)                   // JSON state endpoint
+	mux.HandleFunc("/squad-companion/capture-id", s.handleCaptureID)          // receives session ID from injected script
+	mux.HandleFunc("/squad-companion/map-refresh-log", s.handleMapRefreshLog) // visible refresh lifecycle diagnostics
+	mux.HandleFunc("/squad-companion/accept-cookies", s.handleAcceptCookies)  // promotes client-side consent cookie to a persistent first-party cookie
+	mux.HandleFunc("/", s.handleRoot)                                         // catch-all: WS upgrade or proxy to tarkov.dev
 
 	s.server = &http.Server{
 		Addr:    fmt.Sprintf("127.0.0.1:%d", s.port),
@@ -159,6 +161,14 @@ func (s *Server) SetCurrentMap(mapName string) {
 		"type": "mapChange",
 		"map":  mapName,
 	})
+}
+
+// SetSelfRemoteID updates the local player's tarkov.dev session identifier
+// exposed to the embedded map so a refresh can recover the latest session.
+func (s *Server) SetSelfRemoteID(remoteID string) {
+	s.stateMu.Lock()
+	s.selfRemoteID = remoteID
+	s.stateMu.Unlock()
 }
 
 // OnRemoteIDCaptured registers a callback that fires when the map page
@@ -247,7 +257,8 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !localOverlayOrigin(r.Header.Get("Origin"), s.port) {
+	origin := r.Header.Get("Origin")
+	if !allowedOverlayOrigin(origin, s.port) {
 		s.logger.Warning("Rejected non-loopback origin from local overlay state endpoint")
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -256,6 +267,10 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 	state := s.snapshotState()
 
 	w.Header().Set("Content-Type", "application/json")
+	if origin != "" {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Add("Vary", "Origin")
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(state)
 }
@@ -264,7 +279,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 // POST /squad-companion/capture-id  body: {"sessionId":"ABCD"}
 func (s *Server) handleCaptureID(w http.ResponseWriter, r *http.Request) {
 	origin := r.Header.Get("Origin")
-	if !localOverlayOrigin(origin, s.port) {
+	if !allowedOverlayOrigin(origin, s.port) {
 		s.logger.Warning("Rejected non-loopback origin from local overlay session capture endpoint")
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -302,6 +317,64 @@ func (s *Server) handleCaptureID(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
+// handleMapRefreshLog records the overlay refresh state in the app's Logs view.
+func (s *Server) handleMapRefreshLog(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if !allowedOverlayOrigin(origin, s.port) {
+		s.logger.Warning("Rejected non-loopback origin from map refresh diagnostics endpoint")
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if origin != "" {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Add("Vary", "Origin")
+	}
+	if r.Method == http.MethodOptions {
+		w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var event struct {
+		State  string `json:"state"`
+		Reason string `json:"reason"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if err := json.NewDecoder(r.Body).Decode(&event); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	switch event.State {
+	case "requested":
+		s.logger.Info("Map refresh requested from overlay")
+	case "navigation":
+		s.logger.Info("Map refresh loaded current local session and started map navigation")
+	case "complete":
+		s.logger.Info("Map refresh completed successfully")
+	case "failed":
+		switch event.Reason {
+		case "session-unavailable":
+			s.logger.Warning("Map refresh failed: latest local session state could not be read")
+		case "provider-timeout":
+			s.logger.Warning("Map refresh failed: provider map did not respond before timeout")
+		default:
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+	default:
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // handleAcceptCookies sets a first-party CookieConsent cookie so that
 // tarkov.dev's react-cookie-consent library sees it on subsequent loads.
 // WebView2 drops cookies set by JavaScript inside a cross-origin iframe
@@ -316,7 +389,7 @@ func (s *Server) handleAcceptCookies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	if !localOverlayOrigin(r.Header.Get("Origin"), s.port) {
+	if !allowedOverlayOrigin(r.Header.Get("Origin"), s.port) {
 		s.logger.Warning("Rejected non-loopback origin from local overlay cookie consent endpoint")
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -328,18 +401,25 @@ func (s *Server) handleAcceptCookies(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, `{"status":"ok"}`)
 }
 
-// localOverlayOrigin accepts same-origin loopback requests. An empty Origin is
-// allowed for non-browser clients. Browser origins must use this server's port
-// so another local website cannot impersonate the overlay origin.
-func localOverlayOrigin(origin string, port int) bool {
+// allowedOverlayOrigin accepts the local Wails shell and same-origin loopback
+// requests. An empty Origin is allowed for non-browser clients. Browser loopback
+// origins must use this server's port so other local websites cannot impersonate
+// the overlay origin.
+func allowedOverlayOrigin(origin string, port int) bool {
 	if strings.TrimSpace(origin) == "" {
 		return true
 	}
 	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
 		return false
 	}
-	if u.Scheme != "http" || u.Port() != strconv.Itoa(port) {
+	if u.Scheme != "http" {
+		return false
+	}
+	if strings.EqualFold(u.Hostname(), "wails.localhost") {
+		return u.Port() == ""
+	}
+	if u.Port() != strconv.Itoa(port) {
 		return false
 	}
 	switch strings.ToLower(u.Hostname()) {
@@ -414,7 +494,8 @@ func (s *Server) snapshotState() map[string]interface{} {
 	defer s.stateMu.RUnlock()
 
 	return map[string]interface{}{
-		"currentMap": s.currentMap,
+		"currentMap":   s.currentMap,
+		"selfRemoteId": s.selfRemoteID,
 	}
 }
 
