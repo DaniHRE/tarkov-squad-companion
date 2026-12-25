@@ -223,3 +223,69 @@ func TestHandleAcceptCookies(t *testing.T) {
 		t.Errorf("serialized cookie missing Partitioned: %s", header)
 	}
 }
+
+func TestLocalOverlayOriginRequiresLoopbackAndServerPort(t *testing.T) {
+	for _, tc := range []struct {
+		origin string
+		want   bool
+	}{
+		{"", true},
+		{"http://localhost:44444", true},
+		{"http://127.0.0.1:44444", true},
+		{"http://[::1]:44444", true},
+		{"http://localhost:44445", false},
+		{"https://localhost:44444", false},
+		{"http://localhost.attacker.invalid:44444", false},
+		{"https://evil.example", false},
+		{"null", false},
+	} {
+		if got := localOverlayOrigin(tc.origin, 44444); got != tc.want {
+			t.Errorf("localOverlayOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
+		}
+	}
+}
+
+func TestOverlayWebSocketRejectsCrossOrigin(t *testing.T) {
+	_, port := startOverlay(t)
+	url := fmt.Sprintf("ws://127.0.0.1:%d/ws", port)
+	dialer := websocket.Dialer{}
+
+	for _, tc := range []struct {
+		origin string
+		wantOK bool
+	}{
+		{origin: fmt.Sprintf("http://localhost:%d", port), wantOK: true},
+		{origin: "https://evil.example", wantOK: false},
+		{origin: fmt.Sprintf("http://localhost:%d", port+1), wantOK: false},
+	} {
+		header := http.Header{"Origin": []string{tc.origin}}
+		conn, response, err := dialer.Dial(url, header)
+		if tc.wantOK {
+			if err != nil {
+				t.Errorf("allowed local origin %q was rejected: %v", tc.origin, err)
+				continue
+			}
+			conn.Close()
+			continue
+		}
+		if err == nil {
+			conn.Close()
+			t.Errorf("cross-origin %q unexpectedly opened a WebSocket", tc.origin)
+			continue
+		}
+		if response == nil || response.StatusCode != http.StatusForbidden {
+			t.Errorf("cross-origin %q response = %v, want HTTP 403", tc.origin, response)
+		}
+	}
+}
+
+func TestHandleStateRejectsCrossOrigin(t *testing.T) {
+	s := NewServer(44444, nopLogger{})
+	req := httptest.NewRequest(http.MethodGet, "/squad-companion/state", nil)
+	req.Header.Set("Origin", "https://evil.example")
+	rec := httptest.NewRecorder()
+	s.handleState(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-origin state request status = %d, want 403", rec.Code)
+	}
+}

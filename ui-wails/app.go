@@ -29,20 +29,21 @@ import (
 
 // App struct holds the application state
 type App struct {
-	ctx           context.Context
-	integration   *integration.Integration
-	config        *config.Config
-	logger        *Logger
-	updater       *updater.Updater
-	releaseNotes  *updater.ReleaseNotes
-	updateChecker *updater.BackgroundChecker
-	noticeFetcher *notice.Fetcher
-	overlayServer *overlay.Server
-	stateMutex    sync.RWMutex
-	isRunning     bool
-	dataDir       string    // AppData directory for config/logs
-	mapWindowCmd  *exec.Cmd // Tracks the spawned map window process to prevent duplicates
-	mapWindowMu   sync.Mutex
+	ctx                    context.Context
+	integration            *integration.Integration
+	config                 *config.Config
+	logger                 *Logger
+	updater                *updater.Updater
+	releaseNotes           *updater.ReleaseNotes
+	updateChecker          *updater.BackgroundChecker
+	noticeFetcher          *notice.Fetcher
+	overlayServer          *overlay.Server
+	stateMutex             sync.RWMutex
+	integrationLifecycleMu sync.Mutex
+	isRunning              bool
+	dataDir                string    // AppData directory for config/logs
+	mapWindowCmd           *exec.Cmd // Tracks the spawned map window process to prevent duplicates
+	mapWindowMu            sync.Mutex
 }
 
 // Logger maintains an in-memory log buffer
@@ -237,7 +238,10 @@ func (a *App) shutdown(ctx context.Context) {
 	if a.noticeFetcher != nil {
 		a.noticeFetcher.Stop()
 	}
-	if a.isRunning {
+	a.stateMutex.RLock()
+	running := a.isRunning
+	a.stateMutex.RUnlock()
+	if running {
 		a.StopIntegration()
 	}
 	if a.updateChecker != nil {
@@ -513,42 +517,60 @@ func (a *App) searchDrivesForTarkovLogs() string {
 
 // StartIntegration initializes and starts the integration
 func (a *App) StartIntegration() error {
-	a.stateMutex.Lock()
-	defer a.stateMutex.Unlock()
+	a.integrationLifecycleMu.Lock()
+	defer a.integrationLifecycleMu.Unlock()
 
+	a.stateMutex.RLock()
 	if a.isRunning {
+		a.stateMutex.RUnlock()
 		return fmt.Errorf("integration is already running")
 	}
+	if a.config == nil {
+		a.stateMutex.RUnlock()
+		return fmt.Errorf("application configuration is not loaded")
+	}
+	cfg := *a.config
+	a.stateMutex.RUnlock()
+
+	a.logInfo("Integration lifecycle: stopped -> starting")
 
 	// Validate configuration
-	if a.config.RemoteID == "" || a.config.RemoteID == "your_remote_id_here" {
+	if cfg.RemoteID == "" || cfg.RemoteID == "your_remote_id_here" {
 		return fmt.Errorf("remote ID not configured")
 	}
 
-	if a.config.ScreenshotDir == "" {
+	if cfg.ScreenshotDir == "" {
 		return fmt.Errorf("screenshot directory not configured")
 	}
 
 	a.logInfo("Starting integration...")
 
 	// Create integration instance (pass App as logger since it implements logger.Logger interface)
-	a.integration = integration.New(a.config, a)
+	candidate := integration.New(&cfg, a)
 
 	// Pass overlay server to integration if it exists
 	if a.overlayServer != nil {
-		a.integration.SetOverlayServer(a.overlayServer)
+		candidate.SetOverlayServer(a.overlayServer)
 	}
 
 	// Setup event handlers to emit events to frontend
-	a.setupIntegrationEventHandlers()
+	a.setupIntegrationEventHandlers(candidate)
 
 	// Initialize integration
-	if err := a.integration.Initialize(); err != nil {
+	if err := candidate.Initialize(); err != nil {
 		a.logError(fmt.Sprintf("Failed to initialize integration: %v", err))
+		if cleanupErr := candidate.Shutdown(); cleanupErr != nil {
+			a.logError(fmt.Sprintf("Failed to clean up partial integration: %v", cleanupErr))
+		}
+		a.logWarning("Integration lifecycle: startup rolled back; state=stopped")
 		return err
 	}
 
+	a.stateMutex.Lock()
+	a.integration = candidate
 	a.isRunning = true
+	a.stateMutex.Unlock()
+	a.logInfo("Integration lifecycle: starting -> running")
 	a.logInfo("Integration started successfully")
 	a.emitEvent("integration:started", nil)
 
@@ -557,23 +579,31 @@ func (a *App) StartIntegration() error {
 
 // StopIntegration stops the integration
 func (a *App) StopIntegration() error {
-	a.stateMutex.Lock()
-	defer a.stateMutex.Unlock()
+	a.integrationLifecycleMu.Lock()
+	defer a.integrationLifecycleMu.Unlock()
 
+	a.stateMutex.RLock()
 	if !a.isRunning {
+		a.stateMutex.RUnlock()
 		return fmt.Errorf("integration is not running")
 	}
+	current := a.integration
+	a.stateMutex.RUnlock()
 
+	a.logInfo("Integration lifecycle: running -> stopping")
 	a.logInfo("Stopping integration...")
 
-	if a.integration != nil {
-		if err := a.integration.Shutdown(); err != nil {
+	if current != nil {
+		if err := current.Shutdown(); err != nil {
 			a.logError(fmt.Sprintf("Error during shutdown: %v", err))
 		}
-		a.integration = nil
 	}
 
+	a.stateMutex.Lock()
+	a.integration = nil
 	a.isRunning = false
+	a.stateMutex.Unlock()
+	a.logInfo("Integration lifecycle: stopping -> stopped")
 	a.logInfo("Integration stopped")
 	a.emitEvent("integration:stopped", nil)
 
@@ -1260,23 +1290,23 @@ func (a *App) RestartApplication() error {
 // ===== EVENT HANDLING =====
 
 // setupIntegrationEventHandlers sets up event handlers from integration to forward to frontend
-func (a *App) setupIntegrationEventHandlers() {
-	if a.integration == nil {
+func (a *App) setupIntegrationEventHandlers(in *integration.Integration) {
+	if in == nil {
 		return
 	}
 
 	// Forward integration events to Wails events
-	a.integration.OnEvent("connected", func(data interface{}) {
+	in.OnEvent("connected", func(data interface{}) {
 		a.logInfo("WebSocket connected")
 		a.emitEvent("integration:connected", data)
 	})
 
-	a.integration.OnEvent("disconnected", func(data interface{}) {
+	in.OnEvent("disconnected", func(data interface{}) {
 		a.logInfo("WebSocket disconnected")
 		a.emitEvent("integration:disconnected", data)
 	})
 
-	a.integration.OnEvent("mapDetected", func(data interface{}) {
+	in.OnEvent("mapDetected", func(data interface{}) {
 		if mapName, ok := data.(string); ok {
 			a.logInfo(fmt.Sprintf("Map view updated: %s", mapName))
 			// Keep the map viewer window in sync
@@ -1289,7 +1319,7 @@ func (a *App) setupIntegrationEventHandlers() {
 
 	for _, eventName := range []string{"raidEnded", "raidExited"} {
 		name := eventName
-		a.integration.OnEvent(name, func(data interface{}) {
+		in.OnEvent(name, func(data interface{}) {
 			if a.overlayServer != nil {
 				a.overlayServer.SetCurrentMap("")
 			}
@@ -1297,7 +1327,7 @@ func (a *App) setupIntegrationEventHandlers() {
 		})
 	}
 
-	a.integration.OnEvent("screenshotProcessed", func(data interface{}) {
+	in.OnEvent("screenshotProcessed", func(data interface{}) {
 		if mapData, ok := data.(map[string]interface{}); ok {
 			if success, ok := mapData["success"].(bool); ok && success {
 				if posData, ok := mapData["positionData"].(*position.PositionData); ok {
@@ -1308,12 +1338,12 @@ func (a *App) setupIntegrationEventHandlers() {
 		}
 		a.emitEvent("integration:screenshotProcessed", data)
 	})
-	a.integration.OnEvent("questStatusChanged", func(data interface{}) {
+	in.OnEvent("questStatusChanged", func(data interface{}) {
 		a.logInfo("Quest status changed")
 		a.emitEvent("integration:questStatusChanged", data)
 	})
 
-	a.integration.OnEvent("error", func(data interface{}) {
+	in.OnEvent("error", func(data interface{}) {
 		if errMsg, ok := data.(string); ok {
 			a.logError(errMsg)
 		} else {

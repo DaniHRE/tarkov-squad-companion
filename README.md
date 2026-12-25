@@ -27,11 +27,10 @@ modification.
 > **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
 
 <div align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Tarkov Squad Companion desktop dashboard" width="48%" />
-  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Squad Companion compact circular map window" width="42%" />
+  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Squad Companion compact solo map window" width="52%" />
 </div>
 
-This repository contains the desktop application source, migration notes,
+This repository contains the desktop application source, product documentation,
 packaging metadata, and release documentation for Tarkov Squad Companion.
 
 ## Features
@@ -42,6 +41,7 @@ packaging metadata, and release documentation for Tarkov Squad Companion.
 - **Compact Map Window** — Keep a small frameless map pinned above the game
 - **Stable/Beta Updates** — Choose the release channel that suits you
 - **Privacy First** — Screenshots and game logs stay local
+- **Solo by Design** — Position data goes to your own tarkov.dev map session
 - **Quest Tracking** — Optional [TarkovTracker](https://tarkovtracker.org) integration
 
 ## How Tarkov Squad Companion Compares
@@ -95,7 +95,7 @@ Each release also includes SHA-256 checksum files for download verification.
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history,
-starting with the current `v1.0.0` stable release.
+starting with the current `v1.0.4` stable release.
 
 ---
 
