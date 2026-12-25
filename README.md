@@ -34,7 +34,7 @@ modification.
 </table>
 
 <div align="center">
-  <img src="docs/screenshots/overlay-circle.png" alt="Compact solo map window" width="52%" />
+  <img src="docs/screenshots/overlay-circle.png" alt="Compact solo map window" width="36%" />
 </div>
 
 This repository contains the desktop application source, product documentation,
