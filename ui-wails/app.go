@@ -848,10 +848,10 @@ func (a *App) GetQuestProgress() (interface{}, error) {
 	})
 	defer client.Close()
 
-	// Get gameMode from config, default to "pvp" if not set
+	// Get gameMode from config, default to PvE if not set
 	gameMode := a.config.TarkovTrackerGameMode
 	if gameMode == "" {
-		gameMode = "pvp"
+		gameMode = "pve"
 	}
 
 	a.logDebug(fmt.Sprintf("Fetching quest progress for game mode: %s", gameMode))
