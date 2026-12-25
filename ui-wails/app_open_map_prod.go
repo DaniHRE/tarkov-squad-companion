@@ -9,13 +9,7 @@ import (
 	"strings"
 )
 
-// OpenMapWindow — production build.
-//
-// Spawns a second instance of this executable with --map-window, which opens
-// a standalone Tarkov Squad Companion window that loads tarkov.dev in the app.
-//
-// Only one map window is allowed at a time. If one is already running, the
-// call is a no-op (logged as info).
+// OpenMapWindow launches the production map window as a separate process.
 func (a *App) OpenMapWindow() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -23,60 +17,76 @@ func (a *App) OpenMapWindow() error {
 		return a.openTarkovDevMap()
 	}
 
+	cmd := exec.Command(exe, mapWindowArgs(a.config.RemoteID, a.GetStatus())...)
+	cmd.Env = productionMapWindowEnvironment(os.Environ())
+	if _, err := a.startMapWindowProcess(cmd); err != nil {
+		a.logError(fmt.Sprintf("Failed to spawn map window: %v", err))
+		return a.openTarkovDevMap()
+	}
+	return nil
+}
+
+func mapWindowArgs(remoteID string, status AppStatus) []string {
 	args := []string{"--map-window"}
-
-	if a.config.RemoteID != "" && a.config.RemoteID != "your_remote_id_here" {
-		args = append(args, "--remote-id="+a.config.RemoteID)
+	if remoteID != "" && remoteID != "your_remote_id_here" {
+		args = append(args, "--remote-id="+remoteID)
 	}
-
-	// Open on the current detected map so the window shows the right map immediately
-	status := a.GetStatus()
-	if m := status.ManualMapOverride; m != "" {
-		args = append(args, "--map-name="+m)
-	} else if m := status.CurrentNormalizedMap; m != "" {
-		args = append(args, "--map-name="+m)
-	} else if m := status.CurrentMap; m != "" {
-		args = append(args, "--map-name="+m)
+	mapName := status.ManualMapOverride
+	if mapName == "" {
+		mapName = status.CurrentNormalizedMap
 	}
+	if mapName == "" {
+		mapName = status.CurrentMap
+	}
+	if mapName != "" {
+		args = append(args, "--map-name="+mapName)
+	}
+	return args
+}
 
-	cmd := exec.Command(exe, args...)
-
-	// Strip dev-server env vars — the child is a production binary and must not
-	// try to connect to a Vite dev server that isn't running.
-	filtered := make([]string, 0, len(os.Environ()))
-	for _, e := range os.Environ() {
-		if !strings.HasPrefix(e, "WAILS_VITE_DEV_SERVER") {
-			filtered = append(filtered, e)
+func productionMapWindowEnvironment(environment []string) []string {
+	filtered := make([]string, 0, len(environment))
+	for _, entry := range environment {
+		if !strings.HasPrefix(entry, "WAILS_VITE_DEV_SERVER") {
+			filtered = append(filtered, entry)
 		}
 	}
-	cmd.Env = filtered
+	return filtered
+}
 
-	// Check, start, and register under one lock so two overlapping clicks
-	// cannot both observe a nil cmd and spawn two windows. The cmd pointer
-	// is the liveness flag — Wait nils it — so we never read ProcessState.
+// startMapWindowProcess admits only one live child. The child wait loop clears
+// the slot and records its exit so later clicks can open the map again.
+func (a *App) startMapWindowProcess(cmd *exec.Cmd) (bool, error) {
 	a.mapWindowMu.Lock()
 	if a.mapWindowCmd != nil {
 		a.mapWindowMu.Unlock()
 		a.logInfo("Map window is already open")
-		return nil
+		return false, nil
 	}
 	if err := cmd.Start(); err != nil {
 		a.mapWindowMu.Unlock()
-		a.logError(fmt.Sprintf("Failed to spawn map window: %v", err))
-		return a.openTarkovDevMap()
+		return false, err
 	}
 	a.mapWindowCmd = cmd
 	a.mapWindowMu.Unlock()
 
 	go func() {
-		cmd.Wait()
+		err := cmd.Wait()
 		a.mapWindowMu.Lock()
-		if a.mapWindowCmd == cmd {
+		wasCurrent := a.mapWindowCmd == cmd
+		if wasCurrent {
 			a.mapWindowCmd = nil
 		}
 		a.mapWindowMu.Unlock()
+		if wasCurrent {
+			if err != nil {
+				a.logWarning(fmt.Sprintf("Map window process exited with error: %v", err))
+			} else {
+				a.logInfo("Map window closed")
+			}
+		}
 	}()
 
 	a.logInfo("Opened map window")
-	return nil
+	return true, nil
 }
