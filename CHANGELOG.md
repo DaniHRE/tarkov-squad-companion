@@ -4,6 +4,26 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-25
+
+### Added
+
+- Added current dashboard, setup, settings, logs, and map screenshots to the README, plus a repository social preview image.
+
+### Changed
+
+- Defaulted Tarkov mode to PvE when no saved preference exists, while preserving an explicit choice.
+- Updated map refresh to use the latest local session state and report recovery diagnostics.
+- Reduced recurring status refresh work by reacting to integration lifecycle events.
+- Improved startup and shutdown coordination for tracking, screenshot monitoring, updater operations, and the Wails app facade.
+
+### Fixed
+
+- Preserved manual map selection across reconnects and kept it editable when automatic detection is unavailable.
+- Prevented partial integration startup from leaving tracking services in an inconsistent state.
+- Restricted local overlay requests to approved origins.
+- Hardened screenshot watcher restart and updater operation handling.
+
 ## [1.0.4] - 2026-12-24
 
 ### Added
