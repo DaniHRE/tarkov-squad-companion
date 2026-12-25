@@ -60,7 +60,7 @@ func DefaultConfig() *Config {
 		PositionUpdateThrottleMs: 1000,
 		EnableQuestTracking:      false,
 		TarkovTrackerURL:         "https://tarkovtracker.org/api/v2",
-		TarkovTrackerGameMode:    "pvp",
+		TarkovTrackerGameMode:    "pve",
 		DarkMode:                 true,
 		MonitorOptions: MonitorOptions{
 			DebounceTimeMs: 500,
