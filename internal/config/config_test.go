@@ -37,11 +37,12 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	dir := t.TempDir()
 
 	raw := map[string]interface{}{
-		"remoteId":           "your_remote_id_here",
-		"manualMapOverride":  "streets-of-tarkov",
-		"screenshotDir":      filepath.Join(dir, "screenshots"),
-		"logsDir":            filepath.Join(dir, "logs"),
-		"tarkovTrackerToken": "tracker-secret",
+		"remoteId":              "your_remote_id_here",
+		"manualMapOverride":     "streets-of-tarkov",
+		"tarkovTrackerGameMode": "pvp",
+		"screenshotDir":         filepath.Join(dir, "screenshots"),
+		"logsDir":               filepath.Join(dir, "logs"),
+		"tarkovTrackerToken":    "tracker-secret",
 	}
 	path := writeConfig(t, dir, raw)
 
@@ -60,6 +61,9 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	}
 	if cfg.TarkovTrackerToken != "tracker-secret" {
 		t.Errorf("TarkovTrackerToken = %q, want tracker-secret", cfg.TarkovTrackerToken)
+	}
+	if cfg.TarkovTrackerGameMode != "pvp" {
+		t.Errorf("TarkovTrackerGameMode = %q, want preserved explicit pvp", cfg.TarkovTrackerGameMode)
 	}
 	if cfg.ManualMapOverride != "streets-of-tarkov" {
 		t.Errorf("ManualMapOverride = %q, want streets-of-tarkov", cfg.ManualMapOverride)
@@ -157,6 +161,9 @@ func TestDefaultConfigMatchesFirstRun(t *testing.T) {
 	}
 	if !cfg.DarkMode {
 		t.Error("DefaultConfig DarkMode = false, want true")
+	}
+	if cfg.TarkovTrackerGameMode != "pve" {
+		t.Errorf("DefaultConfig TarkovTrackerGameMode = %q, want pve", cfg.TarkovTrackerGameMode)
 	}
 	if cfg.ShouldAutoStart() {
 		t.Error("DefaultConfig must not auto-start")
