@@ -27,8 +27,27 @@ modification.
 > **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
 
 <div align="center">
-  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Squad Companion compact solo map window" width="52%" />
+  <img src="docs/screenshots/dashboard.png" alt="Dashboard showing the selected Tarkov map and solo tracking controls" width="88%" />
 </div>
+
+### Screenshots
+
+These captures show the current Windows desktop application. The dashboard uses a demonstration profile; personal identifiers and local paths are hidden in the settings image.
+
+<table>
+  <tr>
+    <td width="50%"><strong>Setup</strong><br /><img src="docs/screenshots/setup.png" alt="Setup overview with the integrated app title bar" width="100%" /></td>
+    <td width="50%"><strong>Dashboard</strong><br /><img src="docs/screenshots/dashboard.png" alt="Dashboard with an Interchange map preview and solo tracking controls" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Settings</strong><br /><img src="docs/screenshots/settings.png" alt="Settings for connection, directories, quests, and updates" width="100%" /></td>
+    <td width="50%"><strong>Logs</strong><br /><img src="docs/screenshots/logs.png" alt="Application logs filtered to map view events" width="100%" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>Compact map window</strong><br /><img src="docs/screenshots/overlay-circle.png" alt="Compact circular solo map window" width="100%" /></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 This repository contains the desktop application source, product documentation,
 packaging metadata, and release documentation for Tarkov Squad Companion.
@@ -76,8 +95,7 @@ coordinates, and sends the position to the configured map integration.
 
 - Windows 10 or 11 (64-bit)
 - Escape from Tarkov
-- A modern web browser
-- Internet access for online integrations
+- Internet access for tarkov.dev and optional external providers
 
 ## Installation
 
