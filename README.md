@@ -26,26 +26,14 @@ modification.
 
 > **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
 
-<div align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Dashboard showing the selected Tarkov map and solo tracking controls" width="88%" />
-</div>
-
 ### Screenshots
 
-These captures show the current Windows desktop application. The dashboard uses a demonstration profile; personal identifiers and local paths are hidden in the settings image.
+These captures show the Windows app with solo tracking active and the complete, unfiltered application log.
 
 <table>
   <tr>
-    <td width="50%"><strong>Setup</strong><br /><img src="docs/screenshots/setup.png" alt="Setup overview with the integrated app title bar" width="100%" /></td>
-    <td width="50%"><strong>Dashboard</strong><br /><img src="docs/screenshots/dashboard.png" alt="Dashboard with an Interchange map preview and solo tracking controls" width="100%" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><strong>Settings</strong><br /><img src="docs/screenshots/settings.png" alt="Settings for connection, directories, quests, and updates" width="100%" /></td>
-    <td width="50%"><strong>Logs</strong><br /><img src="docs/screenshots/logs.png" alt="Application logs filtered to map view events" width="100%" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><strong>Compact map window</strong><br /><img src="docs/screenshots/overlay-circle.png" alt="Compact circular solo map window" width="100%" /></td>
-    <td width="50%"></td>
+    <td width="50%"><strong>Dashboard · tracking active</strong><br /><img src="docs/screenshots/dashboard.png" alt="Dashboard showing Interchange with solo tracking active and connected" width="100%" /></td>
+    <td width="50%"><strong>Logs · all events</strong><br /><img src="docs/screenshots/logs.png" alt="Unfiltered application logs with All selected and no search query" width="100%" /></td>
   </tr>
 </table>
 
