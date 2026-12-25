@@ -26,16 +26,16 @@ modification.
 
 > **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
 
-### Screenshots
-
-These captures show the Windows app with solo tracking active and the complete, unfiltered application log.
-
 <table>
   <tr>
     <td width="50%"><strong>Dashboard · tracking active</strong><br /><img src="docs/screenshots/dashboard.png" alt="Dashboard showing Interchange with solo tracking active and connected" width="100%" /></td>
     <td width="50%"><strong>Logs · all events</strong><br /><img src="docs/screenshots/logs.png" alt="Unfiltered application logs with All selected and no search query" width="100%" /></td>
   </tr>
 </table>
+
+<div align="center">
+  <img src="docs/screenshots/overlay-circle.png" alt="Compact solo map window" width="52%" />
+</div>
 
 This repository contains the desktop application source, product documentation,
 packaging metadata, and release documentation for Tarkov Squad Companion.
