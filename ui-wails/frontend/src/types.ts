@@ -2,6 +2,7 @@
 
 export interface Config {
   remoteId: string;
+  manualMapOverride?: string;
   screenshotDir: string;
   logsDir: string;
   autoConnect: boolean;
@@ -25,9 +26,6 @@ export interface Config {
     enableAutoCheck: boolean;
     checkIntervalHours: number;
     updateChannel: 'stable' | 'beta';
-  };
-  partySettings: {
-    displayName: string;
   };
   setupComplete: boolean;
 }
@@ -153,82 +151,3 @@ export interface PlayerInfo {
 }
 
 export type { UpdateInfo, UpdateStatus } from './types/updater';
-
-// Party/Multiplayer Types
-export interface PartyStatus {
-  active: boolean;
-  isHost: boolean;
-  partyCode: string;
-  memberCount: number;
-  enabled: boolean;
-}
-
-export interface PartyMember {
-  remoteId: string;
-  displayName: string;
-  connected: boolean;
-  currentMap: string;
-  lastPosition?: Position;
-  lastUpdate: string;
-}
-
-export interface Position {
-  x: number;
-  y: number;
-  z: number;
-  rotation: number;
-}
-
-export interface PartyPositionUpdate {
-  remoteId: string;
-  displayName: string;
-  map: string;
-  position: Position;
-  timestamp: string;
-}
-
-export interface PartyServerInfo {
-  isHosting: boolean;
-  port: number;
-  ips: string[];
-  urls: string[];
-  preferredIP: string;
-  preferredURL: string;
-  portAvailable: boolean;
-  firewallWarning: boolean;
-}
-
-// Centralized Party Server Types (new)
-export interface PartyMemberInfo {
-  clientId: string;
-  displayName: string;
-  currentMap?: string;
-  position?: Position;
-  isHost: boolean;
-}
-
-export interface Friend {
-  clientId: string;
-  displayName: string;
-  online: boolean;
-  inParty: boolean;
-  partyCode?: string;
-}
-
-export interface PartyInvite {
-  fromClientId: string;
-  fromDisplayName: string;
-  partyCode: string;
-}
-
-// Connection status for centralized server
-export interface CentralPartyStatus {
-  connected: boolean;
-  registered: boolean;
-  inParty: boolean;
-  partyCode: string;
-  isHost: boolean;
-  memberCount: number;
-  serverUrl: string;
-  clientId: string;
-}

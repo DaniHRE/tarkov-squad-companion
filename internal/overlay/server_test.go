@@ -86,8 +86,7 @@ func drain(conn *websocket.Conn) {
 	}
 }
 
-// TestConcurrentBroadcastDoesNotPanic is the party-map crash: two members
-// send position updates (or a map change overlaps a position broadcast)
+// TestConcurrentBroadcastDoesNotPanic exercises concurrent local map updates
 // while the overlay viewer is connected. gorilla/websocket panics on
 // concurrent WriteMessage; an unrecovered panic in a broadcast goroutine
 // takes down the whole desktop app.
@@ -114,16 +113,6 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 	for i := 0; i < goroutines; i++ {
 		go func(i int) {
 			defer wg.Done()
-			s.Broadcast(map[string]interface{}{
-				"type": "partyPosition",
-				"data": map[string]interface{}{
-					"remoteId":    fmt.Sprintf("p%d", i),
-					"displayName": "Player",
-					"position":    map[string]interface{}{"x": float64(i), "y": 0.0, "z": 1.0},
-					"rotation":    0.0,
-					"map":         "customs",
-				},
-			})
 			s.SetCurrentMap("customs")
 		}(i)
 	}
@@ -148,64 +137,6 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 		_ = resp.Body.Close()
 	}()
 	wg.Wait()
-}
-
-func TestBroadcastUpdatesPartyState(t *testing.T) {
-	s, _ := startOverlay(t)
-
-	s.Broadcast(map[string]interface{}{
-		"type": "partyPosition",
-		"data": map[string]interface{}{
-			"remoteId":    "abc",
-			"displayName": "Alice",
-			"position":    map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0},
-			"rotation":    45.0,
-			"map":         "customs",
-		},
-	})
-
-	s.stateMu.RLock()
-	pp := s.partyPositions["abc"]
-	s.stateMu.RUnlock()
-	if pp == nil {
-		t.Fatal("expected party position for abc to be stored")
-	}
-	if pp.DisplayName != "Alice" {
-		t.Errorf("DisplayName = %q, want Alice", pp.DisplayName)
-	}
-
-	s.Broadcast(map[string]interface{}{
-		"type": "partyMemberLeft",
-		"data": map[string]interface{}{"remoteId": "abc"},
-	})
-
-	s.stateMu.RLock()
-	_, exists := s.partyPositions["abc"]
-	s.stateMu.RUnlock()
-	if exists {
-		t.Error("party position for abc should be removed after partyMemberLeft")
-	}
-}
-
-func TestReplacePartyPositionsRemovesStaleMembers(t *testing.T) {
-	s, _ := startOverlay(t)
-	s.ReplacePartyPositions([]PartyPosition{{
-		RemoteID: "old-user", DisplayName: "Old", Map: "customs",
-		Position: map[string]interface{}{"x": 1.0, "y": 2.0, "z": 3.0}, Rotation: 45,
-	}})
-	s.ReplacePartyPositions([]PartyPosition{{
-		RemoteID: "new-user", DisplayName: "New", Map: "woods",
-		Position: map[string]interface{}{"x": 4.0, "y": 5.0, "z": 6.0}, Rotation: 90,
-	}})
-
-	s.stateMu.RLock()
-	defer s.stateMu.RUnlock()
-	if _, exists := s.partyPositions["old-user"]; exists {
-		t.Fatal("stale member was not removed")
-	}
-	if current := s.partyPositions["new-user"]; current == nil || current.DisplayName != "New" {
-		t.Fatal("current member was not stored")
-	}
 }
 
 // TestAcceptsGzip covers the cases a substring check gets wrong. "gzip;q=0"
@@ -290,5 +221,71 @@ func TestHandleAcceptCookies(t *testing.T) {
 	header := cookieConsentCookie().String()
 	if !strings.Contains(header, "Partitioned") {
 		t.Errorf("serialized cookie missing Partitioned: %s", header)
+	}
+}
+
+func TestLocalOverlayOriginRequiresLoopbackAndServerPort(t *testing.T) {
+	for _, tc := range []struct {
+		origin string
+		want   bool
+	}{
+		{"", true},
+		{"http://localhost:44444", true},
+		{"http://127.0.0.1:44444", true},
+		{"http://[::1]:44444", true},
+		{"http://localhost:44445", false},
+		{"https://localhost:44444", false},
+		{"http://localhost.attacker.invalid:44444", false},
+		{"https://evil.example", false},
+		{"null", false},
+	} {
+		if got := localOverlayOrigin(tc.origin, 44444); got != tc.want {
+			t.Errorf("localOverlayOrigin(%q) = %v, want %v", tc.origin, got, tc.want)
+		}
+	}
+}
+
+func TestOverlayWebSocketRejectsCrossOrigin(t *testing.T) {
+	_, port := startOverlay(t)
+	url := fmt.Sprintf("ws://127.0.0.1:%d/ws", port)
+	dialer := websocket.Dialer{}
+
+	for _, tc := range []struct {
+		origin string
+		wantOK bool
+	}{
+		{origin: fmt.Sprintf("http://localhost:%d", port), wantOK: true},
+		{origin: "https://evil.example", wantOK: false},
+		{origin: fmt.Sprintf("http://localhost:%d", port+1), wantOK: false},
+	} {
+		header := http.Header{"Origin": []string{tc.origin}}
+		conn, response, err := dialer.Dial(url, header)
+		if tc.wantOK {
+			if err != nil {
+				t.Errorf("allowed local origin %q was rejected: %v", tc.origin, err)
+				continue
+			}
+			conn.Close()
+			continue
+		}
+		if err == nil {
+			conn.Close()
+			t.Errorf("cross-origin %q unexpectedly opened a WebSocket", tc.origin)
+			continue
+		}
+		if response == nil || response.StatusCode != http.StatusForbidden {
+			t.Errorf("cross-origin %q response = %v, want HTTP 403", tc.origin, response)
+		}
+	}
+}
+
+func TestHandleStateRejectsCrossOrigin(t *testing.T) {
+	s := NewServer(44444, nopLogger{})
+	req := httptest.NewRequest(http.MethodGet, "/squad-companion/state", nil)
+	req.Header.Set("Origin", "https://evil.example")
+	rec := httptest.NewRecorder()
+	s.handleState(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("cross-origin state request status = %d, want 403", rec.Code)
 	}
 }

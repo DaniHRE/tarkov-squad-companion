@@ -8,12 +8,9 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   UserIcon,
-  UserGroupIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import { useApp } from '../context/AppContext';
-import { getSupabaseClient } from '../lib/supabase';
-import { getPartySnapshot, type SupabasePartySnapshot } from '../lib/party';
 import {
   StartIntegration,
   StopIntegration,
@@ -45,7 +42,6 @@ export function Dashboard() {
   const [trackerProgress, setTrackerProgress] = useState<TarkovTrackerProgress | null>(null);
   const [isLoadingTracker, setIsLoadingTracker] = useState(false);
   const [trackerError, setTrackerError] = useState<string | null>(null);
-  const [partySnapshot, setPartySnapshot] = useState<SupabasePartySnapshot | null>(null);
   const [remoteId, setRemoteId] = useState<string>('');
 
   // Helper: Get game edition name from number
@@ -110,58 +106,6 @@ export function Dashboard() {
     }
   }, [status?.questTracking?.enabled, status?.questTracking?.configured]);
 
-  // Load authenticated party state from Supabase; the legacy local party service is not authoritative.
-  useEffect(() => {
-    const client = getSupabaseClient();
-    let active = true;
-    let userId = '';
-    let interval: ReturnType<typeof setInterval> | undefined;
-    let channel: ReturnType<typeof client.channel> | undefined;
-
-    const refresh = async () => {
-      if (!userId || !active) {
-        if (active) setPartySnapshot(null);
-        return;
-      }
-      try {
-        const snapshot = await getPartySnapshot(client, userId);
-        if (active) setPartySnapshot(snapshot);
-      } catch {
-        if (active) setPartySnapshot(null);
-      }
-    };
-    const setUser = (nextUserId: string) => {
-      if (!active || userId === nextUserId) return;
-      userId = nextUserId;
-      if (channel) void client.removeChannel(channel);
-      if (interval) clearInterval(interval);
-      channel = undefined;
-      setPartySnapshot(null);
-      if (!userId) return;
-      void refresh();
-      interval = setInterval(() => { void refresh(); }, 5000);
-      channel = client.channel(`dashboard-party-${userId}`, { config: { private: true } })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'party_members' }, () => { void refresh(); })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'raid_sessions' }, () => { void refresh(); })
-        .subscribe((status, error) => {
-          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            console.error('Dashboard party Realtime subscription failed:', error);
-          }
-        });
-    };
-
-    void client.auth.getSession().then(({ data }) => {
-      if (active) setUser(data.session?.user.id ?? '');
-    });
-    const { data } = client.auth.onAuthStateChange((_event, session) => setUser(session?.user.id ?? ''));
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-      if (interval) clearInterval(interval);
-      if (channel) void client.removeChannel(channel);
-    };
-  }, []);
-
   // Load remote ID from config, and update live when captured from map
   useEffect(() => {
     GetConfig().then((cfg) => {
@@ -174,6 +118,18 @@ export function Dashboard() {
       if (id) setRemoteId(id);
     });
     return () => { unsub(); };
+  }, []);
+
+  useEffect(() => {
+    setSelectedMap(status?.manualMapOverride ?? '');
+  }, [status?.manualMapOverride]);
+
+  useEffect(() => {
+    let active = true;
+    GetAvailableMaps()
+      .then((maps) => { if (active) setAvailableMaps(maps as unknown as MapInfo[]); })
+      .catch(() => {});
+    return () => { active = false; };
   }, []);
 
   // Load status notices published via notices/status.json (no release needed)
@@ -275,14 +231,17 @@ export function Dashboard() {
 
   const isRunning = status?.isRunning || false;
   const isConnected = status?.connected || false;
-  const currentMap = status?.currentMap || status?.currentNormalizedMap || status?.manualMapOverride || 'None';
+  const currentMapId = normalizeMapKey(status?.manualMapOverride || status?.currentNormalizedMap || status?.currentMap || '');
+  const currentMap = currentMapId
+    ? availableMaps.find((map) => map.id === currentMapId)?.displayName ?? formatMapLabel(currentMapId)
+    : 'None';
 
   return (
     <main className="min-h-full px-5 py-5 text-shell-text md:px-7 md:py-6">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div>
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-shell-text">Dashboard</h1>
-          <p className="mt-1 text-sm text-shell-muted">Shared map and squad session</p>
+          <p className="mt-1 text-sm text-shell-muted">Your map and live position</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex min-h-9 items-center border border-shell-border bg-shell-panel px-3">
@@ -306,23 +265,29 @@ export function Dashboard() {
             </div>
             <MapIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-shell-focus" />
           </div>
-          <div className="my-5 flex flex-1 items-center border-y border-shell-border/70 py-4">
+          <div className="my-5 grid min-h-[170px] flex-1 grid-cols-1 items-center gap-4 border-y border-shell-border/70 py-4 sm:grid-cols-[minmax(0,1.05fr)_minmax(10rem,0.95fr)]">
+            {currentMapId ? (
+              <MapPreview mapId={currentMapId} mapName={currentMap} />
+            ) : (
+              <div className="flex min-h-36 items-center justify-center bg-shell-bg text-sm text-shell-muted">No map image available yet</div>
+            )}
             <div>
               <p className="text-sm font-medium text-shell-text">
-                {currentMap === 'None' ? 'Map state will appear here' : `Session map: ${currentMap}`}
+                {currentMapId ? `Session map: ${currentMap}` : 'Map state will appear here'}
               </p>
               <p className="mt-1 max-w-[54ch] text-sm text-shell-muted">
                 {isConnected
-                  ? 'Position tracking is connected. Open the shared map to view the live session.'
+                  ? 'Position tracking is connected. Open your map to view your live position.'
                   : isRunning
                     ? 'Waiting for the map connection. You can still open the map or select a map manually.'
-                    : 'Start tracking to share session state, or open the map window to prepare your squad.'}
+                    : 'Start tracking to connect your live position, or open the map window to choose a map.'}
               </p>
+              {currentMapId && <p className="mt-2 text-xs text-shell-muted">Map artwork by The Hideout contributors</p>}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={handleOpenMapWindow} className="dashboard-map-action">
-              <MapIcon aria-hidden="true" className="h-4 w-4" /> Open shared map
+              <MapIcon aria-hidden="true" className="h-4 w-4" /> Open map
             </button>
             <Button onClick={handleOpenBrowser} variant="ghost" size="sm" icon={<GlobeAltIcon className="h-4 w-4" />}>
               tarkov.dev
@@ -333,30 +298,28 @@ export function Dashboard() {
               </Button>
             )}
           </div>
-          {isRunning && !status?.currentNormalizedMap && (
-            <div className="mt-4 border-t border-shell-border pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-shell-muted">Automatic map detection is unavailable. Choose a map manually for offline/local play.</p>
-                {!showMapSelector && <Button onClick={handleOpenMapSelector} variant="secondary" size="sm">Select map</Button>}
-              </div>
-              {!isConnected && <p className="mt-2 text-sm text-error">Map changes will not reach tarkov.dev until the connection is active.</p>}
-              {showMapSelector && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Select a map"
-                    value={selectedMap}
-                    onChange={(e) => handleSetMap(e.target.value)}
-                    className="glass-input min-h-9 min-w-48 px-3 py-1.5 text-sm text-text-primary focus:ring-2 focus:ring-warning/50"
-                  >
-                    <option value="">Select a map...</option>
-                    {availableMaps.map((map) => <option key={map.id} value={map.id}>{map.displayName}</option>)}
-                  </select>
-                  {selectedMap && <Button onClick={handleClearMap} variant="ghost" size="sm">Clear selection</Button>}
-                  {mapError && <span role="alert" className="text-sm text-error">{mapError}</span>}
-                </div>
-              )}
+          <div className="mt-4 border-t border-shell-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-shell-muted">Choose a map manually if automatic detection is unavailable or incorrect.</p>
+              {!showMapSelector && <Button onClick={handleOpenMapSelector} variant="secondary" size="sm">Change map</Button>}
             </div>
-          )}
+            {!isConnected && isRunning && <p className="mt-2 text-sm text-error">The selected map will be sent when the tarkov.dev connection is active.</p>}
+            {showMapSelector && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Select a map"
+                  value={selectedMap}
+                  onChange={(e) => handleSetMap(e.target.value)}
+                  className="glass-input min-h-9 min-w-48 px-3 py-1.5 text-sm text-text-primary focus:ring-2 focus:ring-warning/50"
+                >
+                  <option value="">Select a map...</option>
+                  {availableMaps.map((map) => <option key={map.id} value={map.id}>{map.displayName}</option>)}
+                </select>
+                {selectedMap && <Button onClick={handleClearMap} variant="ghost" size="sm">Clear selection</Button>}
+                {mapError && <span role="alert" className="text-sm text-error">{mapError}</span>}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col border border-shell-border bg-shell-panel p-5">
@@ -380,20 +343,6 @@ export function Dashboard() {
             <dt className="text-shell-muted">Screenshots</dt><dd className="text-right text-shell-text">{status?.screenshot?.processedCount?.toString() || '0'} processed</dd>
             <dt className="text-shell-muted">Last update</dt><dd className="text-right text-shell-text">{status?.lastUpdate ? formatTimestamp(status.lastUpdate) : 'Never'}</dd>
           </dl>
-          {partySnapshot?.partyId && (
-            <div className="mt-5 border-t border-shell-border pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold text-shell-text">
-                    <UserGroupIcon aria-hidden="true" className="h-4 w-4 text-shell-focus" /> Squad active
-                    {partySnapshot.isLeader && <Badge>Host</Badge>}
-                  </h3>
-                  <p className="mt-1 text-sm text-shell-muted">{partySnapshot.members.length} {partySnapshot.members.length === 1 ? 'member' : 'members'}</p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => window.location.href = '#/party'}>Manage</Button>
-              </div>
-            </div>
-          )}
           {status?.questTracking?.enabled && (
             <div className="mt-5 border-t border-shell-border pt-4">
               <div className="flex items-center justify-between gap-3">
@@ -584,6 +533,53 @@ export function Dashboard() {
         </Card>
       )}
     </main>
+  );
+}
+
+function formatMapLabel(mapId: string): string {
+  if (mapId === 'ground-zero') return 'Ground Zero';
+  return mapId
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function normalizeMapKey(mapId: string): string {
+  const normalized = mapId.trim().toLowerCase().replace(/\s+/g, '-');
+  const aliases: Record<string, string> = {
+    bigmap: 'customs',
+    rezervbase: 'reserve',
+    rezerv_base: 'reserve',
+    tarkovstreets: 'streets-of-tarkov',
+    streets: 'streets-of-tarkov',
+    laboratory: 'the-lab',
+    labs: 'the-lab',
+    groundzero: 'ground-zero',
+    sandbox: 'ground-zero',
+    sandbox_high: 'ground-zero',
+  };
+  const aliased = aliases[normalized] ?? normalized;
+  return aliased.startsWith('factory') ? 'factory' : aliased;
+}
+
+function MapPreview({ mapId, mapName }: { mapId: string; mapName: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [mapId]);
+
+  if (failed) {
+    return <div className="flex min-h-36 items-center justify-center bg-shell-bg text-sm text-shell-muted">Map preview unavailable</div>;
+  }
+
+  return (
+    <div className="flex min-h-36 items-center justify-center overflow-hidden bg-shell-bg p-2">
+      <img
+        src={`/map-previews/${encodeURIComponent(mapId)}.svg`}
+        alt={`${mapName} top-down map preview`}
+        className="max-h-40 w-full object-contain"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    </div>
   );
 }
 

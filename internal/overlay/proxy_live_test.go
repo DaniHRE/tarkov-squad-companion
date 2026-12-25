@@ -159,14 +159,14 @@ func TestLiveProxy(t *testing.T) {
 
 	// The page must actually carry our script, and that script must use the
 	// supported hook. The first is about the proxy, the second about the script.
-	if !strings.Contains(html, "_squadCompanionPartyInjected") {
-		t.Error("proxied page is missing the party-marker script")
+	if !strings.Contains(html, "_tarkovSquadCompanionMapSetup") {
+		t.Error("proxied page is missing the solo map setup script")
 	}
-	for _, needle := range []string{"addInitHook", "L.Layer.prototype.addTo"} {
-		if !strings.Contains(proxyInjectScript, needle) {
-			t.Errorf("injected script is missing %q: map capture needs both the init "+
-				"hook and the late-capture fallback for maps built before it ran", needle)
-		}
+	if !strings.Contains(proxyInjectScript, "capture-id") {
+		t.Error("solo map script no longer reports the player's tarkov.dev session ID")
+	}
+	if strings.Contains(proxyInjectScript, "new WebSocket") || strings.Contains(proxyInjectScript, "partyPosition") {
+		t.Error("solo map script must not open a party position channel")
 	}
 	if !strings.Contains(html, "fillMapAfterConsent") {
 		t.Error("injected script is missing fillMapAfterConsent: cookie-strip fill is not wired")

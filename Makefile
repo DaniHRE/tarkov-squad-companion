@@ -1,7 +1,6 @@
 # Tarkov Squad Companion Makefile
 #
-# Layout: the desktop app is built with Wails from ui-wails/. Party and social
-# features use Supabase; no private party server is bundled.
+# Layout: the solo desktop app is built with Wails from ui-wails/.
 #
 # Note: recipes use POSIX commands (rm, date, grep). On Windows, run make from
 # Git Bash so an sh-compatible shell is available.

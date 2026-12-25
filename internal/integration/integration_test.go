@@ -1,12 +1,15 @@
 package integration
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
 	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
 )
 
@@ -72,6 +75,30 @@ func (l *capturingLogger) dump(t *testing.T) {
 func newTestIntegration() (*Integration, *capturingLogger) {
 	logs := &capturingLogger{}
 	return New(&config.Config{}, logs), logs
+}
+
+func TestInitializeFailureRollsBackStartedComponents(t *testing.T) {
+	i, logs := newTestIntegration()
+	logsDir := t.TempDir()
+	i.config.LogsDir = logsDir
+	i.config.ScreenshotDir = filepath.Join(t.TempDir(), "missing-screenshots")
+	if err := os.MkdirAll(logsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	err := i.Initialize()
+	if err == nil {
+		t.Fatal("Initialize() succeeded with a missing screenshot directory")
+	}
+	if i.isInitialized {
+		t.Fatal("integration remained initialized after startup failure")
+	}
+	if !logs.has("ERROR", "rolling back started components") {
+		t.Fatal("startup rollback was not recorded in the diagnostic log")
+	}
+	if err := i.Shutdown(); err != nil {
+		t.Fatalf("Shutdown() after rollback failed: %v", err)
+	}
 }
 
 // TestSetManualMapOverrideRejectsInvalidMap pins the validation guard in
@@ -140,6 +167,48 @@ func TestSetManualMapOverrideNormalizesValidNameID(t *testing.T) {
 
 			if got := i.GetManualMapOverride(); got != tc.want {
 				t.Errorf("SetManualMapOverride(%q) stored %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestNewRestoresPersistedManualMapOverride(t *testing.T) {
+	cfg := &config.Config{ManualMapOverride: "sandbox"}
+	i, _ := newTestIntegration()
+	i = New(cfg, i.logger)
+
+	if got := i.GetManualMapOverride(); got != "ground-zero" {
+		t.Fatalf("restored manual map = %q, want ground-zero", got)
+	}
+}
+
+func TestManualMapRemainsAuthoritativeForPositionAndReconnect(t *testing.T) {
+	resolver := game.NewMapResolver()
+	lastPosition := &position.PositionData{Map: "woods"}
+
+	if got, source := selectPositionMap("interchange", "ground-zero", "woods", resolver); got != "interchange" || source != "manual" {
+		t.Fatalf("manual selection result = (%q, %q), want (interchange, manual)", got, source)
+	}
+	if got := preferredRemoteMap("interchange", "ground-zero", lastPosition); got != "interchange" {
+		t.Fatalf("reconnect map = %q, want persisted manual map interchange", got)
+	}
+	if got := manualOrDetectedMap("interchange", "ground-zero"); got != "interchange" {
+		t.Fatalf("map log navigation = %q, want manual map interchange", got)
+	}
+}
+
+func TestMapSelectionFallbackOrder(t *testing.T) {
+	resolver := game.NewMapResolver()
+	for _, tc := range []struct {
+		name, manual, detected, filename, wantMap, wantSource string
+	}{
+		{name: "logs when no manual selection", detected: "customs", filename: "woods", wantMap: "customs", wantSource: "logs"},
+		{name: "filename when logs unavailable", filename: "sandbox", wantMap: "ground-zero", wantSource: "filename"},
+		{name: "empty when no source is valid", filename: "unknown", wantMap: "", wantSource: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if gotMap, gotSource := selectPositionMap(tc.manual, tc.detected, tc.filename, resolver); gotMap != tc.wantMap || gotSource != tc.wantSource {
+				t.Fatalf("selectPositionMap() = (%q, %q), want (%q, %q)", gotMap, gotSource, tc.wantMap, tc.wantSource)
 			}
 		})
 	}

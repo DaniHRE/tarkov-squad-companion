@@ -2,30 +2,33 @@
 
 All notable public changes to Tarkov Squad Companion are documented here.
 
+## [Unreleased]
+
+## [1.0.4] - 2026-12-24
+
+### Added
+
+- Bundled interactive map previews so the dashboard can show map imagery without fetching preview assets at runtime.
+
+### Changed
+
+- Map sessions are now solo. Party, friends, and their Supabase integrations have been removed.
+
+### Fixed
+
+- Wait for a confirmed game scene before replacing the selected map, preventing false `Sandbox` detections.
+- Restart updated Windows installations safely when their paths contain accents, spaces, or shell characters.
+
 ## [1.0.3] - 2026-12-23
 
 ### Added
 
 - Added a refresh control to the map overlay so the embedded map can be reloaded without restarting the overlay.
 
-## [1.0.2] - 2026-12-22
-
-### Added
-
-- Party members can save a squad nickname to their account and reuse it when creating or joining parties.
-
-### Fixed
-
-- Squad position updates continue across app pages and are replayed after the remote connection reconnects.
-- Private Realtime subscriptions recover more reliably and no longer report a friend offline before presence has synced.
-- Repeated party refreshes reuse the current authenticated user ID instead of repeatedly querying the Auth user endpoint.
-- Reopening party views no longer recreates unchanged friend presence watchers or repeats the initial online notification.
-
 ## [1.0.1] - 2026-12-22
 
 ### Fixed
 
-- Party and dashboard views no longer fail when their shared Supabase Realtime subscriptions are initialized.
 - Standard EFT screenshot filenames are parsed consistently regardless of letter casing.
 
 ## [1.0.0] - 2026-12-22

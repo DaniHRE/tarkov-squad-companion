@@ -15,7 +15,6 @@
   "dependencies": {
     "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
-    "@supabase/supabase-js": "2.120.1",
     "clsx": "^2.1.1",
     "github-slugger": "2.0.0",
     "react": "^18.2.0",

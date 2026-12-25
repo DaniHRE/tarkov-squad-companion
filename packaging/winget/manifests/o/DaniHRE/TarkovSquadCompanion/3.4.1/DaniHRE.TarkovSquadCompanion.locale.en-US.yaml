@@ -16,7 +16,7 @@ ShortDescription: Free, open-source live map tracker for Escape from Tarkov sync
 Description: >-
   Tarkov Squad Companion is a lightweight Windows companion app for Escape from Tarkov
   that watches your local screenshot folder and game logs to plot your live
-  raid position on tarkov.dev interactive maps, with built-in squad party
+  raid position on tarkov.dev interactive maps, with local map and quest tools
   position sharing, a compact frameless map window, and optional TarkovTracker
   quest sync. No memory reading or code injection.
 Moniker: tarkov-squad-companion

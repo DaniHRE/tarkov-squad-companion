@@ -19,7 +19,7 @@ var assets embed.FS
 func main() {
 	// Parse command line flags
 	configPath := flag.String("config", "", "Path to configuration file")
-	mapWindow  := flag.Bool("map-window", false, "Open as a standalone party map window")
+	mapWindow  := flag.Bool("map-window", false, "Open as a standalone solo map window")
 	remoteID   := flag.String("remote-id", "", "tarkov.dev Remote ID (used in map-window mode)")
 	mapName    := flag.String("map-name", "customs", "Initial map to display (used in map-window mode)")
 	flag.Parse()

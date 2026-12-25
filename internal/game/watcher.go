@@ -43,6 +43,7 @@ type Watcher struct {
 	mapResolver     *MapResolver
 	currentProfile  Profile
 	raidInfo        RaidInfo
+	pendingSceneMap string // scene assets alone do not prove a raid is loading
 	pollingActive   map[string]bool
 	filePositions   map[string]int64
 	initialLogsRead bool
@@ -644,15 +645,20 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 				gw.raidInfo = RaidInfo{
 					ProfileType: gw.currentProfile.Type,
 				}
+				gw.pendingSceneMap = ""
 			} else {
 				// During live monitoring, SelectProfile means raid ended
-				if gw.raidInfo.StartedTime != nil && gw.raidInfo.EndedTime == nil {
-					gw.raidInfo.EndedTime = &eventTime
-					gw.logger.Info(fmt.Sprintf("🚪 Raid ended (detected via SelectProfile)"))
+				if gw.raidInfo.Map != "" || gw.raidInfo.StartedTime != nil || gw.pendingSceneMap != "" {
+					if gw.raidInfo.StartedTime != nil && gw.raidInfo.EndedTime == nil {
+						gw.raidInfo.EndedTime = &eventTime
+					}
+					gw.logger.Info("🚪 Map session cleared (detected via SelectProfile)")
 					gw.emit("raidEnded", map[string]interface{}{
 						"raidInfo": gw.raidInfo,
 						"profile":  gw.currentProfile,
 					})
+					gw.raidInfo = RaidInfo{ProfileType: gw.currentProfile.Type}
+					gw.pendingSceneMap = ""
 				} else {
 					gw.emit("profileChanged", gw.currentProfile)
 				}
@@ -702,18 +708,10 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 			displayName := gw.mapResolver.GetDisplayName(mapName)
 			
 			if normalizedMapName != "" {
-				// Store as fallback map info
-				gw.raidInfo.Map = mapName
-				gw.raidInfo.NormalizedMap = normalizedMapName
-				gw.raidInfo.Online = false // Scene preset usually indicates offline
-
-				gw.logger.Info(fmt.Sprintf("🗺️  Fallback map detected from scene preset: %s -> %s (%s) [Offline]", mapName, normalizedMapName, displayName))
-
-				// Emit map loaded event
-				gw.emit("mapLoaded", map[string]interface{}{
-					"raidInfo": gw.raidInfo,
-					"profile":  gw.currentProfile,
-				})
+				// Menus can load map scene assets without entering a raid. Keep this
+				// as a candidate until LocationLoaded or GameStarted confirms a map.
+				gw.pendingSceneMap = mapName
+				gw.logger.Debug(fmt.Sprintf("🗺️  Scene map candidate: %s -> %s (%s); waiting for raid loading", mapName, normalizedMapName, displayName))
 			} else {
 				gw.logger.Warning(fmt.Sprintf("⚠️  Unknown map in scene preset: %s", mapName))
 			}
@@ -723,24 +721,20 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 
 	// LocationLoaded - The map has been loaded and the game is searching for a match
 	if strings.Contains(eventLine, "application|LocationLoaded") {
-		// Don't reset map info if we already have it from scene preset
-		if gw.raidInfo.Map == "" {
-			gw.raidInfo = RaidInfo{
-				ProfileType: gw.currentProfile.Type,
-			}
-		} else {
-			// Keep existing map info but reset other raid state
-			existingMap := gw.raidInfo.Map
-			existingNormalizedMap := gw.raidInfo.NormalizedMap
-			existingOnline := gw.raidInfo.Online
-			
-			gw.raidInfo = RaidInfo{
-				Map:           existingMap,
-				NormalizedMap: existingNormalizedMap,
-				Online:        existingOnline,
-				ProfileType:   gw.currentProfile.Type,
-			}
+		mapName := gw.raidInfo.Map
+		if gw.pendingSceneMap != "" {
+			mapName = gw.pendingSceneMap
 		}
+		gw.raidInfo = RaidInfo{Map: mapName, ProfileType: gw.currentProfile.Type}
+		if mapName != "" {
+			gw.raidInfo.NormalizedMap = gw.mapResolver.GetNormalizedName(mapName)
+			gw.raidInfo.Online = false
+			gw.emit("mapLoaded", map[string]interface{}{
+				"raidInfo": gw.raidInfo,
+				"profile":  gw.currentProfile,
+			})
+		}
+		gw.pendingSceneMap = ""
 
 		gw.logger.Info(fmt.Sprintf("📋 LocationLoaded - matching started"))
 		gw.emit("matchingStarted", map[string]interface{}{
@@ -764,6 +758,7 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 			displayName := gw.mapResolver.GetDisplayName(internalMapName)
 
 			if normalizedMapName != "" {
+				gw.pendingSceneMap = ""
 				gw.raidInfo.Map = internalMapName
 				gw.raidInfo.NormalizedMap = normalizedMapName
 				gw.raidInfo.Online = strings.Contains(eventLine, "RaidMode: Online")
@@ -791,6 +786,16 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 
 	// GameStarted - Raid begins
 	if strings.Contains(eventLine, "application|GameStarted") {
+		if gw.raidInfo.Map == "" && gw.pendingSceneMap != "" {
+			gw.raidInfo.Map = gw.pendingSceneMap
+			gw.raidInfo.NormalizedMap = gw.mapResolver.GetNormalizedName(gw.pendingSceneMap)
+			gw.raidInfo.Online = false
+			gw.pendingSceneMap = ""
+			gw.emit("mapLoaded", map[string]interface{}{
+				"raidInfo": gw.raidInfo,
+				"profile":  gw.currentProfile,
+			})
+		}
 		if gw.raidInfo.StartedTime == nil {
 			gw.raidInfo.StartedTime = &eventTime
 		}
@@ -814,6 +819,7 @@ func (gw *Watcher) processLogEvent(eventLine string, eventTime time.Time, initia
 		gw.raidInfo = RaidInfo{
 			ProfileType: gw.currentProfile.Type,
 		}
+		gw.pendingSceneMap = ""
 		return
 	}
 }

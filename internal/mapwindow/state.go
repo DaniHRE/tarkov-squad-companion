@@ -1,4 +1,4 @@
-// Package mapwindow owns the party map window's remembered placement (where
+// Package mapwindow owns the standalone map window's remembered placement (where
 // it was, how big, pinned) and appearance (map shape and map opacity),
 // restored the next time it opens.
 //

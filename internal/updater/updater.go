@@ -3,6 +3,8 @@ package updater
 import (
 	"archive/zip"
 	"context"
+	"encoding/base64"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
 
 	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
 	"github.com/inconshreveable/go-update"
@@ -189,7 +192,12 @@ func (u *Updater) DownloadAndInstall(version string) error {
 	if err != nil {
 		return fail("Extraction failed", err)
 	}
-	defer binary.Close()
+	defer func() {
+		_ = binary.Close()
+		if tempFile, ok := binary.(*os.File); ok {
+			_ = os.Remove(tempFile.Name())
+		}
+	}()
 
 	// Apply the update - this works regardless of executable name
 	// go-update handles Windows file locking properly
@@ -337,7 +345,8 @@ func (u *Updater) RestartApplication() error {
 		return fmt.Errorf("failed to resolve executable path: %w", err)
 	}
 
-	// On Windows, create a batch script to restart after a delay
+	// On Windows, use an encoded PowerShell command so paths with spaces,
+	// Unicode characters, percent signs, or shell metacharacters survive intact.
 	if runtime.GOOS == "windows" {
 		return u.restartWindows(exe)
 	}
@@ -346,35 +355,51 @@ func (u *Updater) RestartApplication() error {
 	return u.restartUnix(exe)
 }
 
-// restartWindows creates a batch script to restart the application on Windows
+// restartWindows starts a hidden PowerShell process that waits for this process
+// to exit, then launches the executable from its own directory.
 func (u *Updater) restartWindows(exePath string) error {
-	// Create a temporary batch script
-	batchContent := fmt.Sprintf(`@echo off
-timeout /t 2 /nobreak > nul
-start "" "%s"
-del "%%~f0"`, exePath)
-
-	// Get temp directory
-	tempDir := os.TempDir()
-	batchPath := filepath.Join(tempDir, "tarkov_squad_companion_restart.bat")
-
-	// Write batch script
-	if err := os.WriteFile(batchPath, []byte(batchContent), 0755); err != nil {
-		u.logger.Error(fmt.Sprintf("Failed to create restart script: %v", err))
-		return fmt.Errorf("failed to create restart script: %w", err)
+	info, err := os.Stat(exePath)
+	if err != nil {
+		return fmt.Errorf("updated executable is unavailable at %q: %w", exePath, err)
+	}
+	if info.IsDir() {
+		return fmt.Errorf("updated executable path points to a directory: %q", exePath)
 	}
 
-	u.logger.Info(fmt.Sprintf("Created restart script: %s", batchPath))
+	command := windowsRestartPowerShell(exePath, os.Getpid())
+	encoded := encodePowerShellCommand(command)
+	powershell, err := exec.LookPath("powershell.exe")
+	if err != nil {
+		return fmt.Errorf("Windows PowerShell was not found: %w", err)
+	}
 
-	// Execute the batch script in a detached process
-	cmd := exec.Command("cmd", "/C", "start", "/B", batchPath)
+	cmd := exec.Command(powershell, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", encoded)
 	if err := cmd.Start(); err != nil {
-		u.logger.Error(fmt.Sprintf("Failed to execute restart script: %v", err))
-		return fmt.Errorf("failed to execute restart script: %w", err)
+		u.logger.Error(fmt.Sprintf("Failed to launch restart helper: %v", err))
+		return fmt.Errorf("failed to launch restart helper: %w", err)
 	}
 
-	u.logger.Info("Restart script launched successfully")
+	u.logger.Info("Unicode-safe restart helper launched successfully")
 	return nil
+}
+
+// windowsRestartPowerShell returns a script containing only PowerShell string
+// literals for paths. PowerShell single-quoted strings escape apostrophes by
+// doubling them, so user profile paths never become executable script text.
+func windowsRestartPowerShell(exePath string, processID int) string {
+	quotedExe := "'" + strings.ReplaceAll(exePath, "'", "''") + "'"
+	quotedDir := "'" + strings.ReplaceAll(filepath.Dir(exePath), "'", "''") + "'"
+	return fmt.Sprintf("Wait-Process -Id %d -ErrorAction SilentlyContinue; Start-Process -FilePath %s -WorkingDirectory %s", processID, quotedExe, quotedDir)
+}
+
+// encodePowerShellCommand encodes a PowerShell -EncodedCommand as UTF-16LE.
+func encodePowerShellCommand(command string) string {
+	units := utf16.Encode([]rune(command))
+	encoded := make([]byte, len(units)*2)
+	for i, unit := range units {
+		binary.LittleEndian.PutUint16(encoded[i*2:], unit)
+	}
+	return base64.StdEncoding.EncodeToString(encoded)
 }
 
 // restartUnix restarts the application on Unix-like systems

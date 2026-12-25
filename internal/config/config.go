@@ -12,6 +12,7 @@ import (
 // Config represents the application configuration
 type Config struct {
 	RemoteID                 string           `json:"remoteId"`
+	ManualMapOverride        string           `json:"manualMapOverride"`
 	ScreenshotDir            string           `json:"screenshotDir"`
 	LogsDir                  string           `json:"logsDir"`
 	AutoConnect              bool             `json:"autoConnect"`
@@ -26,7 +27,6 @@ type Config struct {
 	MonitorOptions           MonitorOptions   `json:"monitorOptions"`
 	ReconnectOptions         ReconnectOptions `json:"reconnectOptions"`
 	UpdateSettings           UpdateSettings   `json:"updateSettings"`
-	PartySettings            PartySettings    `json:"partySettings"`
 	DismissedNotices         []string         `json:"dismissedNotices"`
 	SetupComplete            bool             `json:"setupComplete"`
 }
@@ -48,11 +48,6 @@ type UpdateSettings struct {
 	EnableAutoCheck bool   `json:"enableAutoCheck"`
 	CheckInterval   int    `json:"checkIntervalHours"`
 	UpdateChannel   string `json:"updateChannel"`
-}
-
-// PartySettings configuration for party/multiplayer features
-type PartySettings struct {
-	DisplayName string `json:"displayName"`
 }
 
 // DefaultConfig returns first-run defaults used when no config.json exists
@@ -79,9 +74,6 @@ func DefaultConfig() *Config {
 			EnableAutoCheck: true,
 			CheckInterval:   24,
 			UpdateChannel:   "stable",
-		},
-		PartySettings: PartySettings{
-			DisplayName: "",
 		},
 	}
 }
@@ -130,7 +122,7 @@ func LoadConfig(configPath string) (*Config, error) {
 
 	// RemoteID may be empty or a documented placeholder. The desktop app
 	// auto-generates one on startup; failing here would discard every other
-	// field from a loaded config.json (screenshot dirs, party identity,
+	// field from a loaded config.json (screenshot dirs,
 	// tracker token) and the subsequent save would overwrite the file.
 
 	if config.ScreenshotDir == "" {

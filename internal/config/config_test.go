@@ -31,19 +31,17 @@ func writeConfig(t *testing.T, dir string, raw interface{}) string {
 // TestLoadConfigKeepsSettingsWhenRemoteIDMissing pins the upgrade path from
 // the documented example config (`"remoteId": "your_remote_id_here"`) and from
 // a saved file that never got a Remote ID. LoadConfig used to return an error
-// *and* nil, so the app discarded screenshot dirs, party ClientID, and tracker
-// token, then overwrote the file after auto-generating a Remote ID.
+// *and* nil, so the app discarded screenshot dirs and tracker token, then
+// overwrote the file after auto-generating a Remote ID.
 func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	dir := t.TempDir()
 
 	raw := map[string]interface{}{
 		"remoteId":           "your_remote_id_here",
+		"manualMapOverride":  "streets-of-tarkov",
 		"screenshotDir":      filepath.Join(dir, "screenshots"),
 		"logsDir":            filepath.Join(dir, "logs"),
 		"tarkovTrackerToken": "tracker-secret",
-		"partySettings": map[string]interface{}{
-			"displayName": "RaidBuddy",
-		},
 	}
 	path := writeConfig(t, dir, raw)
 
@@ -63,8 +61,8 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	if cfg.TarkovTrackerToken != "tracker-secret" {
 		t.Errorf("TarkovTrackerToken = %q, want tracker-secret", cfg.TarkovTrackerToken)
 	}
-	if cfg.PartySettings.DisplayName != "RaidBuddy" {
-		t.Errorf("PartySettings.DisplayName = %q, want RaidBuddy", cfg.PartySettings.DisplayName)
+	if cfg.ManualMapOverride != "streets-of-tarkov" {
+		t.Errorf("ManualMapOverride = %q, want streets-of-tarkov", cfg.ManualMapOverride)
 	}
 	if cfg.AutoConnect {
 		t.Error("AutoConnect = true, want false when omitted so first-run does not auto-start")

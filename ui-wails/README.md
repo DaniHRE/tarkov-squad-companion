@@ -16,13 +16,4 @@ to this in your browser, and you can call your Go code from devtools.
 
 ## Building
 
-To build a redistributable, production mode package, use `wails build`.
-
-## Supabase client configuration
-
-The renderer includes the current project's public `sb_publishable_...` key;
-`VITE_SUPABASE_PUBLISHABLE_KEY` can override it during the Vite build. Vite
-embeds this public key in the renderer bundle, so it must never contain a
-`service_role` or secret key. Auth sessions are persisted by
-the Wails Go binding in a separate Windows DPAPI protected file under the app's
-data directory; they are not written to `config.json`.
+To build a redistributable, production mode package, use `wails build`.\n

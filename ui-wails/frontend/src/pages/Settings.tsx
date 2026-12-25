@@ -33,8 +33,6 @@ import { isDowngrade } from '../utils/version';
 import { Button, Input, Badge, Card } from '../components/ui';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
 import { ReleaseNotesDialog } from '../features/release-notes/ReleaseNotesDialog';
-import { getSupabaseClient } from '../lib/supabase';
-import { saveAccountPreferences, syncAccountPreferences } from '../lib/accountPreferences';
 
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -92,28 +90,7 @@ export function Settings() {
   const loadConfig = async () => {
     try {
       const cfg = await GetConfig();
-      let effectiveConfig = cfg as Config;
-      try {
-        const synced = await syncAccountPreferences(getSupabaseClient(), effectiveConfig);
-        const localPreferences = JSON.stringify({
-          autoProcessExisting: effectiveConfig.autoProcessExisting,
-          positionUpdateThrottleMs: effectiveConfig.positionUpdateThrottleMs,
-          enableQuestTracking: effectiveConfig.enableQuestTracking,
-          tarkovTrackerGameMode: effectiveConfig.tarkovTrackerGameMode,
-          updateSettings: effectiveConfig.updateSettings,
-        });
-        const syncedPreferences = JSON.stringify({
-          autoProcessExisting: synced.autoProcessExisting,
-          positionUpdateThrottleMs: synced.positionUpdateThrottleMs,
-          enableQuestTracking: synced.enableQuestTracking,
-          tarkovTrackerGameMode: synced.tarkovTrackerGameMode,
-          updateSettings: synced.updateSettings,
-        });
-        effectiveConfig = synced;
-        if (localPreferences !== syncedPreferences) await SaveConfig(synced as any);
-      } catch (syncError) {
-        console.warn('Account preference sync unavailable:', syncError);
-      }
+      const effectiveConfig = cfg as Config;
       setConfig(effectiveConfig);
       if (effectiveConfig.updateSettings?.updateChannel === 'beta') {
         await loadBetaVersions();
@@ -140,13 +117,7 @@ export function Settings() {
     setSaveMessage(null);
     try {
       await SaveConfig(config as any);
-      try {
-        const synced = await saveAccountPreferences(getSupabaseClient(), config);
-        setSaveMessage({ type: 'success', text: synced ? 'Settings saved and synced to your account.' : 'Settings saved on this device.' });
-      } catch (syncError) {
-        const details = syncError instanceof Error ? ` ${syncError.message}` : '';
-        setSaveMessage({ type: 'error', text: `Settings saved on this device, but account sync failed.${details}` });
-      }
+      setSaveMessage({ type: 'success', text: 'Settings saved on this device.' });
       setTimeout(() => setSaveMessage(null), 3000);
     } catch (err) {
       setSaveMessage({ type: 'error', text: err instanceof Error ? err.message : 'Failed to save' });

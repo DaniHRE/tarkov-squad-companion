@@ -11,8 +11,6 @@ export function ClearLogs():Promise<void>;
 
 export function ClearManualMapOverride():Promise<void>;
 
-export function ClearSupabaseSession():Promise<void>;
-
 export function Debug(arg1:string):Promise<void>;
 
 export function DismissNotice(arg1:string):Promise<void>;
@@ -59,8 +57,6 @@ export function IsRunning():Promise<boolean>;
 
 export function ListBetaVersions():Promise<Array<updater.VersionOption>>;
 
-export function LoadSupabaseSession():Promise<string>;
-
 export function OpenMapWindow():Promise<void>;
 
 export function OpenReleaseNotesLink(arg1:string):Promise<void>;
@@ -77,8 +73,6 @@ export function RestartApplication():Promise<void>;
 
 export function SaveConfig(arg1:config.Config):Promise<void>;
 
-export function SaveSupabaseSession(arg1:string):Promise<void>;
-
 export function SelectLogsDirectory():Promise<string>;
 
 export function SelectScreenshotDirectory():Promise<string>;
@@ -92,8 +86,6 @@ export function SetUpdateChannel(arg1:string):Promise<void>;
 export function StartIntegration():Promise<void>;
 
 export function StopIntegration():Promise<void>;
-
-export function SyncPartyOverlay(arg1:Array<main.PartyOverlayMember>):Promise<void>;
 
 export function TestConnection():Promise<void>;
 

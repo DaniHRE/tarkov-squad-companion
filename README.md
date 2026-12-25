@@ -27,13 +27,10 @@ modification.
 > **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
 
 <div align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Tarkov Squad Companion desktop dashboard" width="48%" />
-  <img src="docs/screenshots/party.png" alt="Tarkov Squad Companion squad party view" width="48%" />
-  <br />
-  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Squad Companion compact circular map window" width="42%" />
+  <img src="docs/screenshots/overlay-circle.png" alt="Tarkov Squad Companion compact solo map window" width="52%" />
 </div>
 
-This repository contains the desktop application source, migration notes,
+This repository contains the desktop application source, product documentation,
 packaging metadata, and release documentation for Tarkov Squad Companion.
 
 ## Features
@@ -41,10 +38,10 @@ packaging metadata, and release documentation for Tarkov Squad Companion.
 - **Real-Time Position** — Your in-game coordinates sync to tarkov.dev as you move through raids
 - **Auto Map Detection** — Reads the game log and detects which map you're on
 - **Screenshot Monitoring** — Watches the EFT screenshot folder and parses coordinates from filenames
-- **Party System** — Share positions with your squad
 - **Compact Map Window** — Keep a small frameless map pinned above the game
 - **Stable/Beta Updates** — Choose the release channel that suits you
 - **Privacy First** — Screenshots and game logs stay local
+- **Solo by Design** — Position data goes to your own tarkov.dev map session
 - **Quest Tracking** — Optional [TarkovTracker](https://tarkovtracker.org) integration
 
 ## How Tarkov Squad Companion Compares
@@ -54,14 +51,14 @@ packaging metadata, and release documentation for Tarkov Squad Companion.
 | **Price** | Free | Free client (Market features gated) | Paid subscription | Paid / freemium | Free |
 | **Open Source** | MIT | Closed | Closed | Closed | GPL-3.0 |
 | **Map Provider** | `tarkov.dev` | `tarkov-market.com` | `tarkov-market.com` | Custom web map | `tarkov.dev` |
-| **Squad Position Sharing** | Built-in free | With TarkovPilotSync | Paid tier | Tier dependent | No |
+| **Solo Position Tracking** | Built-in free | With TarkovPilotSync | Paid tier | Tier dependent | Yes |
 | **Compact Frameless Window** | Circle & Square | No | No | Desktop window | No |
 | **No Memory Injection** | Screenshot + logs only | Yes | Yes | Yes | Yes |
 
 ## Safety, Privacy & Anti-Cheat FAQ
 
 - **Does it inject into Escape from Tarkov or read memory?** No. Tarkov Squad Companion never attaches to the game process, reads RAM, hooks rendering APIs, or modifies game files. It watches your local EFT screenshot folder and parses coordinates from screenshot filenames alongside local game logs for map detection.
-- **Do my screenshots or logs leave my PC?** No. Only parsed map coordinates are sent to your `tarkov.dev` session (and to your party room if you join a squad party).
+- **Do my screenshots or logs leave my PC?** No. Only parsed map coordinates are sent to your `tarkov.dev` session.
 - **Can I verify the binaries?** Yes — inspect the Go/Wails source in this repo and verify every release zip against its published `.sha256` file.
 
 ## How It Works
@@ -71,7 +68,7 @@ screenshot filename. Tarkov Squad Companion watches the screenshot folder, extra
 coordinates, and sends the position to the configured map integration.
 
 1. **Setup** — Download Tarkov Squad Companion and follow the setup wizard.
-2. **Connect** — Configure the map integration and optional party/quest services.
+2. **Connect** — Configure the map integration and optional quest tracking.
 3. **Play** — Load into a raid and use your screenshot key when position data is needed.
 4. **See Your Position** — Tarkov Squad Companion updates the map from the detected coordinates.
 
@@ -98,7 +95,7 @@ Each release also includes SHA-256 checksum files for download verification.
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history,
-starting with the current `v1.0.0` stable release.
+starting with the current `v1.0.4` stable release.
 
 ---
 
@@ -114,10 +111,6 @@ starting with the current `v1.0.0` stable release.
 └── .github/workflows/     # Public-repository CI workflows
 ```
 
-Party and social features use the authenticated Supabase client and database
-policies. The desktop app does not bundle or require a separately hosted party
-service.
-
 ## Contributing
 
 Issues and pull requests are welcome. If you find a bug or have an idea for a
@@ -128,3 +121,6 @@ feature, please [open an issue](https://github.com/DaniHRE/tarkov-squad-companio
 Tarkov Squad Companion is a community-made tool and is **not affiliated with Battlestate
 Games** or the official Escape from Tarkov product. All trademarks belong to
 their respective owners.
+
+Map artwork attribution and third-party asset licenses are listed in
+[`docs/third-party-assets.md`](docs/third-party-assets.md).

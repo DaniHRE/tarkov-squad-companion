@@ -26,7 +26,7 @@ var mapWindowAssets embed.FS
 // It must be unique so FindWindow can locate the HWND Wails does not expose.
 const mapWindowClass = "TarkovSquadCompanion.MapWindow"
 
-// MapWindowApp is a minimal Wails app that displays tarkov.dev with party markers injected.
+// MapWindowApp is a minimal Wails app that displays the player's tarkov.dev map.
 // It has no integration services — it is a pure viewer window.
 type MapWindowApp struct {
 	ctx      context.Context
@@ -273,7 +273,7 @@ func (m *MapWindowApp) domReady(ctx context.Context) {
 	}
 
 	// Load tarkov.dev through our local reverse proxy.
-	// The proxy strips X-Frame-Options/CSP and injects the party-markers script,
+	// The proxy adapts response headers and injects a small map integration script,
 	// so the iframe can display tarkov.dev without Tampermonkey.
 	// If we have a Remote ID, pass ?connection= so tarkov.dev auto-connects.
 	// The injected script captures the active session ID and reports it back.
@@ -315,7 +315,7 @@ func RunMapWindow(remoteID, mapName string) {
 
 	size := mapwindow.LaunchSize(app.state)
 	wails.Run(&options.App{ //nolint:errcheck
-		Title:     "Party Map – Tarkov Squad Companion",
+		Title:     "Tarkov Map – Tarkov Squad Companion",
 		Width:     size.W,
 		Height:    size.H,
 		MinWidth:  200,
