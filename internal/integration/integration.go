@@ -47,7 +47,8 @@ type Integration struct {
 	handlerMutex  sync.RWMutex
 
 	// Synchronization
-	stateMutex sync.RWMutex
+	lifecycleMutex sync.Mutex
+	stateMutex     sync.RWMutex
 }
 
 // New creates a new tarkov.dev integration
@@ -72,10 +73,23 @@ func (i *Integration) SetOverlayServer(server *overlay.Server) {
 
 // Initialize sets up all components and starts monitoring
 func (i *Integration) Initialize() error {
-	if i.isInitialized {
+	i.lifecycleMutex.Lock()
+	defer i.lifecycleMutex.Unlock()
+
+	i.stateMutex.RLock()
+	initialized := i.isInitialized
+	i.stateMutex.RUnlock()
+	if initialized {
 		i.logger.Debug("Integration already initialized")
 		return nil
 	}
+	rollback := true
+	defer func() {
+		if rollback {
+			i.logger.Error("Integration initialization failed; rolling back started components")
+			i.shutdownComponents()
+		}
+	}()
 
 	i.logger.Info("🚀 Initializing Tarkov.dev integration...")
 	i.logger.Info(fmt.Sprintf("📁 Screenshot directory: %s", i.config.ScreenshotDir))
@@ -160,7 +174,10 @@ func (i *Integration) Initialize() error {
 		i.emit("error", fmt.Errorf("WebSocket connection failed: %w", err))
 	}
 
+	i.stateMutex.Lock()
 	i.isInitialized = true
+	i.stateMutex.Unlock()
+	rollback = false
 	i.logger.Info("✅ Integration initialized successfully")
 	i.emit("initialized", nil)
 
@@ -673,15 +690,11 @@ func (i *Integration) GetMapResolver() *game.MapResolver {
 
 // Shutdown gracefully shuts down all components
 func (i *Integration) Shutdown() error {
+	i.lifecycleMutex.Lock()
+	defer i.lifecycleMutex.Unlock()
+
 	i.logger.Info("🛑 Shutting down integration...")
-
-	i.screenshotMonitor.StopMonitoring()
-	i.wsClient.Disconnect()
-	i.gameWatcher.Stop()
-	i.questTracker.Close()
-
-	i.cancel()
-	i.isInitialized = false
+	i.shutdownComponents()
 
 	i.logger.Info("✅ Shutdown complete")
 	i.emit("shutdown", nil)
@@ -690,6 +703,29 @@ func (i *Integration) Shutdown() error {
 	i.ClearEventHandlers()
 
 	return nil
+}
+
+// shutdownComponents stops every component that Initialize may have started.
+// It is also used to roll back a partially completed initialization.
+func (i *Integration) shutdownComponents() {
+
+	if i.screenshotMonitor != nil {
+		i.screenshotMonitor.StopMonitoring()
+	}
+	if i.wsClient != nil {
+		i.wsClient.Disconnect()
+	}
+	if i.gameWatcher != nil {
+		i.gameWatcher.Stop()
+	}
+	if i.questTracker != nil {
+		i.questTracker.Close()
+	}
+
+	i.cancel()
+	i.stateMutex.Lock()
+	i.isInitialized = false
+	i.stateMutex.Unlock()
 }
 
 // OnEvent registers an event handler
