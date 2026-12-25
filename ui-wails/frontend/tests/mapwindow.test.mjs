@@ -11,11 +11,20 @@ let origin;
 let frameOrigin;
 let frameLoadCount = 0;
 let frameResponseDelay = 0;
+const refreshEvents = [];
 const sessionState = { currentMap: 'customs', selfRemoteId: 'OLD123' };
 
 async function listen(server) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   return `http://127.0.0.1:${server.address().port}`;
+}
+
+async function waitForRefreshEvents(count) {
+  const deadline = Date.now() + 3000;
+  while (refreshEvents.length < count && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.ok(refreshEvents.length >= count, `expected ${count} refresh log events, got ${refreshEvents.length}`);
 }
 
 before(async () => {
@@ -25,11 +34,28 @@ before(async () => {
     res.end(html);
   });
   frameServer = createServer(async (req, res) => {
+    const requestOrigin = req.headers.origin ?? '';
     if (req.url?.startsWith('/squad-companion/state')) {
-      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify(sessionState));
+      return;
+    }
+    if (req.url?.startsWith('/squad-companion/map-refresh-log')) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.writeHead(204).end();
+        return;
+      }
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      refreshEvents.push(JSON.parse(body));
+      res.writeHead(204).end();
       return;
     }
     const load = ++frameLoadCount;
@@ -112,6 +138,7 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
   frameResponseDelay = 200;
   sessionState.currentMap = 'interchange';
   sessionState.selfRemoteId = 'NEW456';
+  const eventsAtStart = refreshEvents.length;
   try {
     await page.getByRole('button', { name: 'Refresh map' }).click();
     assert.equal(await page.locator('#loading').isVisible(), true);
@@ -122,6 +149,8 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
     assert.match(refreshedURL, /connection=NEW456/);
     assert.match(refreshedURL, /sc_refresh=1/);
     await page.locator('#loading').waitFor({ state: 'hidden' });
+    await waitForRefreshEvents(eventsAtStart + 3);
+    assert.deepEqual(refreshEvents.slice(eventsAtStart).map(event => event.state), ['requested', 'navigation', 'complete']);
   } finally {
     frameResponseDelay = 0;
   }
@@ -134,10 +163,14 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
 
 test('refresh reports a local session read failure and leaves retry available', async t => {
   const { page } = await openWindow(t);
+  const eventsAtStart = refreshEvents.length;
   await page.route('**/squad-companion/state', route => route.fulfill({ status: 503, body: 'unavailable' }));
   await page.getByRole('button', { name: 'Refresh map' }).click();
-  await page.getByText('Could not read the latest squad session. Try refresh again.').waitFor();
+  await page.getByText('Could not read the latest local map session. Try refresh again.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Refresh map' }).isEnabled(), true);
+  await waitForRefreshEvents(eventsAtStart + 2);
+  assert.deepEqual(refreshEvents.slice(eventsAtStart).map(event => event.state), ['requested', 'failed']);
+  assert.equal(refreshEvents.at(-1).reason, 'session-unavailable');
 });
 
 test('failed appearance save restores the last successful overlapping change', async t => {
