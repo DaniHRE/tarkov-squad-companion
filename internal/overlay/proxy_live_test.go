@@ -145,12 +145,11 @@ func TestLiveProxy(t *testing.T) {
 			"their CORS policy must pass through unmodified", got, want)
 	}
 
-	// ── Injected script: present, and no longer invasive ───────────────────
+	// ── Injected script: present, and limited to the agreed map integration ──
 
 	// Scope these to the script we author. Matching the whole page would search
-	// tarkov.dev's own bundles too — "savedMapSettings" is *their* settings key,
-	// so if their frontend ships that literal the test would fail while the
-	// proxy is behaving perfectly.
+	// tarkov.dev's own bundles too — the app-owned map preference bridge reads
+	// the provider's savedMapSettings contract without inspecting its bundle.
 	for _, f := range injectScriptForbidden {
 		if strings.Contains(proxyInjectScript, f.needle) {
 			t.Errorf("the injected script contains %q, which %s", f.needle, f.why)
@@ -164,6 +163,9 @@ func TestLiveProxy(t *testing.T) {
 	}
 	if !strings.Contains(proxyInjectScript, "capture-id") {
 		t.Error("solo map script no longer reports the player's tarkov.dev session ID")
+	}
+	if !strings.Contains(html, "addInitHook") {
+		t.Error("proxied page is missing the Leaflet instance preload hook")
 	}
 	if strings.Contains(proxyInjectScript, "new WebSocket") || strings.Contains(proxyInjectScript, "partyPosition") {
 		t.Error("solo map script must not open a party position channel")
