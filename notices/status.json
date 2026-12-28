@@ -1,3 +1,10 @@
 {
-  "notices": []
+  "notices": [
+    {
+      "id": "end-of-the-line-map-unavailable",
+      "severity": "info",
+      "title": "End of The Line map unavailable",
+      "body": "The End of The Line map is not available yet."
+    }
+  ]
 }

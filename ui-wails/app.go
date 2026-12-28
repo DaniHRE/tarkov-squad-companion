@@ -197,6 +197,8 @@ func (a *App) startup(ctx context.Context) {
 
 	// Initialize updater
 	a.initializeUpdater()
+	// Start the remote status notice feed so Dashboard notices are available.
+	a.initializeNotices()
 
 	// Start overlay server
 	a.overlayServer = overlay.NewServer(44444, a.logger)
