@@ -4,6 +4,21 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-28
+
+### Added
+
+- Added a Dashboard notice when the End of The Line map is unavailable.
+
+### Changed
+
+- Activated the remote notices feed during app startup.
+- Added maintainer attribution and a clear Tarkov Nexus inspiration credit to the license.
+
+### Removed
+
+- Removed the obsolete `.release-source.json` provenance file from the source tree.
+
 ## [1.0.6] - 2026-12-28
 
 ### Added
