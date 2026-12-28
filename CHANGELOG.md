@@ -4,6 +4,16 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-28
+
+### Added
+
+- Added persistent map preferences for layer filters, search, and map view, with global and per-map settings and reset controls.
+
+### Changed
+
+- Automatically restore and save the most recently used map configuration, including filter changes, without requiring a manual default action.
+
 ## [1.0.5] - 2026-12-25
 
 ### Added
