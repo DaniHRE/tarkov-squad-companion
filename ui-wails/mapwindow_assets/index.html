@@ -80,6 +80,25 @@
     }
     #opacity-range:focus-visible::-webkit-slider-thumb { outline: 2px solid #facc15; outline-offset: 2px; }
 
+    #map-settings-pop {
+      position: fixed; top: 44px; left: 50%; transform: translateX(-50%); z-index: 21;
+      display: none; flex-direction: column; gap: 8px; min-width: 180px;
+      padding: 10px; border-radius: 9px; background: rgba(8, 10, 14, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: 0 2px 10px rgba(0,0,0,.55);
+      color: #e5e7eb; font-size: 11px; --wails-draggable: no-drag;
+      -webkit-user-select: none; user-select: none;
+    }
+    #map-settings-pop.open { display: flex; }
+    #map-settings-pop button {
+      border: 1px solid #374151; border-radius: 6px; padding: 7px 9px;
+      background: #111827; color: #e5e7eb; text-align: left; cursor: pointer;
+    }
+    #map-settings-pop button:hover { border-color: #facc15; color: #facc15; }
+    @media (max-width: 230px) {
+      #titlebar { padding: 2px; }
+      .tb-btn { width: 24px; }
+    }
+
     /* Content area - 6px padding on all sides so resize handles aren't blocked by iframe */
     #content { position: absolute; inset: 6px; }
     iframe { display: block; width: 100%; height: 100%; border: none; }
@@ -128,7 +147,7 @@
   <!-- Invisible drag area for moving the window -->
   <div id="titlebar-drag" data-wails-drag></div>
 
-  <!-- Minimal floating buttons: pin, refresh, shape, opacity, minimize, close -->
+  <!-- Minimal floating buttons: pin, refresh, shape, opacity, settings, minimize, close -->
   <div id="titlebar">
     <button id="pin-btn" class="tb-btn" title="Pin on top (overlay)" onclick="togglePin()">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -148,6 +167,9 @@
     <button id="opacity-btn" class="tb-btn" title="Map opacity" onclick="toggleOpacity()" aria-expanded="false" aria-controls="opacity-pop">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg>
     </button>
+    <button id="map-settings-btn" class="tb-btn" title="Map preferences" aria-label="Map preferences" aria-expanded="false" aria-controls="map-settings-pop" onclick="toggleMapSettings()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.82.35l-.06.06h-3.4l-.03-.08a1.7 1.7 0 0 0-1.34-1.1 1.7 1.7 0 0 0-1.34 1.1l-.03.08h-3.4l-.06-.06a1.7 1.7 0 0 0-1.82-.35l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 4 15l-.08-.03v-3.4L4 11.54a1.7 1.7 0 0 0 1.1-1.34A1.7 1.7 0 0 0 4 8.86l-.08-.03v-3.4l.08-.03a1.7 1.7 0 0 0 1.1-1.34 1.7 1.7 0 0 0-1.1-1.34L3.92 2.7l1.7-2.94.08.02a1.7 1.7 0 0 0 1.82-.35l.06-.06h3.4l.03.08a1.7 1.7 0 0 0 1.34 1.1 1.7 1.7 0 0 0 1.34-1.1l.03-.08h3.4l.06.06a1.7 1.7 0 0 0 1.82.35l.08-.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.4 5l.08.03v3.4l-.08.03a1.7 1.7 0 0 0-1.1 1.34 1.7 1.7 0 0 0 1.1 1.34l.08.03v3.4z" transform="translate(1 1) scale(.92)"/></svg>
+    </button>
     <button class="tb-btn" title="Minimize" onclick="window.runtime.WindowMinimise()">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
@@ -162,6 +184,11 @@
     <input id="opacity-range" type="range" min="20" max="100" step="5" value="100"
            oninput="previewOpacity(this.valueAsNumber)" onchange="commitOpacity(this.valueAsNumber)">
     <output id="opacity-out" for="opacity-range">100 %</output>
+  </div>
+  <div id="map-settings-pop" role="group" aria-label="Map preferences">
+    <button type="button" onclick="setGlobalMapFilters()">Use current filters as defaults</button>
+    <button type="button" onclick="resetCurrentMapPreferences()">Reset this map</button>
+    <button type="button" onclick="resetAllMapPreferences()">Reset all maps</button>
   </div>
 
   <div id="square-outline" aria-hidden="true"></div>
@@ -188,6 +215,8 @@
     let mapRefreshSequence = 0;
     let activeRefreshSequence = 0;
     let activeRefreshOrigin = '';
+    let mapPreferenceSequence = 0;
+    let activeMapName = '';
 
     async function reportMapRefresh(state, reason, origin) {
       if (!origin) return;
@@ -243,7 +272,106 @@
       activeRefreshSequence = 0;
       activeRefreshOrigin = '';
       finishMapLoading();
+      void sendMapPreferences();
       if (completedRefresh) void reportMapRefresh('complete', '', origin);
+    }
+
+    function frameOrigin() {
+      try { return new URL(document.getElementById('map-frame').src).origin; }
+      catch { return ''; }
+    }
+
+    function mapNameFromURL(value) {
+      try {
+        const match = new URL(value).pathname.match(/^\/map\/([a-z0-9_-]+)\/?$/i);
+        return match ? match[1].toLowerCase() : '';
+      } catch { return ''; }
+    }
+
+    async function sendMapPreferences(mapOverride = '') {
+      const frame = document.getElementById('map-frame');
+      const mapName = mapOverride || mapNameFromURL(frame.src);
+      if (!mapName || !frame.contentWindow) return;
+      activeMapName = mapName;
+      try {
+        const preferences = await window.go.main.MapWindowApp.GetMapPreferences();
+        frame.contentWindow.postMessage({
+          source: 'tarkov-squad-companion', type: 'restore-map-preferences', mapName, preferences,
+        }, frameOrigin());
+      } catch (error) {
+        console.error('Failed to read map preferences:', error);
+      }
+    }
+
+    window.addEventListener('message', async (event) => {
+      const frame = document.getElementById('map-frame');
+      if (event.source !== frame.contentWindow || event.origin !== frameOrigin()) return;
+      const message = event.data;
+      if (!message || message.source !== 'tarkov-squad-companion') return;
+      const mapName = typeof message.mapName === 'string' ? message.mapName.toLowerCase() : '';
+      if (mapName && !/^[a-z0-9_-]{1,64}$/.test(mapName)) return;
+
+      const sequence = ++mapPreferenceSequence;
+      try {
+        if (message.type === 'map-changed' && mapName) {
+          activeMapName = mapName;
+          await sendMapPreferences(mapName);
+        } else if (message.type === 'map-filters-defaults-imported' || message.type === 'map-filters-global-capture') {
+          await window.go.main.MapWindowApp.SetGlobalMapFilters(message.filters, mapName, sequence);
+        } else if (message.type === 'map-filters-changed' && mapName) {
+          await window.go.main.MapWindowApp.SetMapFilters(mapName, message.filters, sequence);
+        } else if (message.type === 'map-search-changed' && typeof message.query === 'string') {
+          await window.go.main.MapWindowApp.SetMapSearch(message.query, sequence);
+        } else if (message.type === 'map-viewport-changed' && mapName) {
+          await window.go.main.MapWindowApp.SetMapViewport(mapName, message.viewport, sequence);
+        } else if (message.type === 'map-preferences-ready') {
+          activeMapName = mapName;
+        }
+      } catch (error) {
+        console.error('Failed to save map preferences:', error);
+      }
+    });
+
+    function toggleMapSettings() {
+      const pop = document.getElementById('map-settings-pop');
+      const open = !pop.classList.contains('open');
+      pop.classList.toggle('open', open);
+      document.getElementById('map-settings-btn').setAttribute('aria-expanded', String(open));
+    }
+
+    function reloadMapFrameForReset() {
+      const frame = document.getElementById('map-frame');
+      if (frame.contentWindow) frame.contentWindow.postMessage({
+        source: 'tarkov-squad-companion', type: 'reset-map-view',
+      }, frameOrigin());
+    }
+
+    function setGlobalMapFilters() {
+      const frame = document.getElementById('map-frame');
+      if (frame.contentWindow) frame.contentWindow.postMessage({
+        source: 'tarkov-squad-companion', type: 'capture-global-filters',
+      }, frameOrigin());
+      document.getElementById('map-settings-pop').classList.remove('open');
+    }
+
+    async function resetCurrentMapPreferences() {
+      if (!activeMapName) return;
+      try {
+        const sequence = ++mapPreferenceSequence;
+        await window.go.main.MapWindowApp.ResetMapPreferences(activeMapName, sequence);
+        document.getElementById('map-settings-pop').classList.remove('open');
+        reloadMapFrameForReset();
+      } catch (error) { console.error('Failed to reset map preferences:', error); }
+    }
+
+    async function resetAllMapPreferences() {
+      if (!window.confirm('Reset saved filters, search and viewports for all maps?')) return;
+      try {
+        const sequence = ++mapPreferenceSequence;
+        await window.go.main.MapWindowApp.ResetAllMapPreferences(sequence);
+        document.getElementById('map-settings-pop').classList.remove('open');
+        reloadMapFrameForReset();
+      } catch (error) { console.error('Failed to reset all map preferences:', error); }
     }
 
     async function refreshMap() {
@@ -508,6 +636,10 @@
     });
     document.addEventListener('mousedown', (e) => {
       if (!e.target.closest('#opacity-pop, #opacity-btn')) closeOpacity();
+      if (!e.target.closest('#map-settings-pop, #map-settings-btn')) {
+        document.getElementById('map-settings-pop').classList.remove('open');
+        document.getElementById('map-settings-btn').setAttribute('aria-expanded', 'false');
+      }
     });
     window.addEventListener('blur', () => {
       setTimeout(() => {
