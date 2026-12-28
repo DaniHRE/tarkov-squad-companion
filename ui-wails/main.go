@@ -19,9 +19,9 @@ var assets embed.FS
 func main() {
 	// Parse command line flags
 	configPath := flag.String("config", "", "Path to configuration file")
-	mapWindow  := flag.Bool("map-window", false, "Open as a standalone solo map window")
-	remoteID   := flag.String("remote-id", "", "tarkov.dev Remote ID (used in map-window mode)")
-	mapName    := flag.String("map-name", "customs", "Initial map to display (used in map-window mode)")
+	mapWindow := flag.Bool("map-window", false, "Open as a standalone solo map window")
+	remoteID := flag.String("remote-id", "", "tarkov.dev Remote ID (used in map-window mode)")
+	mapName := flag.String("map-name", "customs", "Initial map to display (used in map-window mode)")
 	flag.Parse()
 
 	// If launched as a map window, run the lightweight viewer and exit
@@ -51,6 +51,9 @@ func main() {
 		OnShutdown:       app.shutdown,
 		OnDomReady:       app.domReady,
 		OnBeforeClose:    app.beforeClose,
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId: "TarkovSquadCompanion.MainWindow",
+		},
 		Bind: []interface{}{
 			app,
 		},

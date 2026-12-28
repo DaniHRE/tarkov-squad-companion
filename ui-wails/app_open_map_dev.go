@@ -16,3 +16,9 @@ func (a *App) OpenMapWindow() error {
 	a.logInfo("Dev mode: opening tarkov.dev in browser (native map window available after wails build)")
 	return a.openTarkovDevMap()
 }
+
+// ToggleMapWindow keeps the dev fallback available without adding a native
+// child window to the Vite HMR process.
+func (a *App) ToggleMapWindow() error { return a.OpenMapWindow() }
+
+func (a *App) handleGlobalMapM(uint32, string) {}

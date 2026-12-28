@@ -170,6 +170,10 @@ export function TestConnection() {
   return window['go']['main']['App']['TestConnection']();
 }
 
+export function ToggleMapWindow() {
+  return window['go']['main']['App']['ToggleMapWindow']();
+}
+
 export function ValidateQuestToken() {
   return window['go']['main']['App']['ValidateQuestToken']();
 }
