@@ -21,6 +21,13 @@ func TestInjectScriptFillsMapAfterConsent(t *testing.T) {
 		"invalidateSize",
 		"ticks >= 10",
 		"fetch('/squad-companion/accept-cookies'",
+		"map-filters-changed",
+		"map-search-changed",
+		"map-viewport-changed",
+		"savedMapSettings",
+	}
+	if !strings.Contains(proxyPreloadScript, "addInitHook") {
+		t.Error("preload script must capture the Leaflet map before provider initialization")
 	}
 	for _, needle := range required {
 		if !strings.Contains(proxyInjectScript, needle) {

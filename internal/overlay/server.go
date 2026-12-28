@@ -726,11 +726,15 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 
 		// No <base href> needed — the whole origin proxies tarkov.dev.
 
-		// Nothing is injected before React boots. An earlier version
-		// monkey-patched localStorage.getItem so that tarkov.dev's own
-		// "savedMapSettings" read returned filter defaults we had chosen. That
-		// silently overrode the user's settings on someone else's site; map
-		// filters are theirs to set.
+		// The tiny preload only captures the Leaflet instance at construction
+		// time. Preference synchronization remains in the body script and is
+		// driven by the app-owned map-window state over postMessage.
+		preload := "<script>" + proxyPreloadScript + "</script>"
+		if idx := strings.Index(strings.ToLower(html), "</head>"); idx != -1 {
+			html = html[:idx] + preload + html[idx:]
+		} else {
+			html = preload + html
+		}
 
 		// Inject map integration script before </body>
 		script := "<script>" + proxyInjectScript + "</script>"
