@@ -22,15 +22,3 @@ func TestMapMKeyTransitionIgnoresRepeatUntilRelease(t *testing.T) {
 		t.Fatalf("keydown after release = (%v, %v), want (true, true)", down, fire)
 	}
 }
-
-func TestGlobalMapShortcutOnlyRunsForTarkov(t *testing.T) {
-	if !shouldHandleGlobalMapM(20, `C:\Games\EscapeFromTarkov.exe`) {
-		t.Fatal("Tarkov foreground should toggle")
-	}
-	if shouldHandleGlobalMapM(20, `C:\Apps\notepad.exe`) {
-		t.Fatal("other foreground app should be ignored")
-	}
-	if shouldHandleGlobalMapM(0, "") {
-		t.Fatal("missing foreground window should be ignored")
-	}
-}

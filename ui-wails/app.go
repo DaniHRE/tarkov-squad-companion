@@ -43,8 +43,6 @@ type App struct {
 	dataDir                string    // AppData directory for config/logs
 	mapWindowCmd           *exec.Cmd // Tracks the spawned map window process to prevent duplicates
 	mapWindowMu            sync.Mutex
-	mapWindowToggleMu      sync.Mutex
-	mapHotkeyStop          func()
 }
 
 // Logger maintains an in-memory log buffer
@@ -187,13 +185,6 @@ func (a *App) startup(ctx context.Context) {
 		a.logInfo("Configuration loaded successfully")
 	}
 	a.config = cfg
-	stopHotkey, hotkeyErr := startMapHotkey(a.handleGlobalMapM)
-	if hotkeyErr != nil {
-		a.logWarning(fmt.Sprintf("Could not start the Tarkov map shortcut: %v", hotkeyErr))
-	} else if stopHotkey != nil {
-		a.mapHotkeyStop = stopHotkey
-		a.logInfo("Map shortcut listener started")
-	}
 
 	// Auto-generate a Remote ID on first boot so the map works immediately
 	if a.config.RemoteID == "" || a.config.RemoteID == "your_remote_id_here" {
@@ -246,9 +237,6 @@ func (a *App) startup(ctx context.Context) {
 // shutdown is called when the app is closing
 func (a *App) shutdown(ctx context.Context) {
 	a.logInfo("Application shutting down")
-	if a.mapHotkeyStop != nil {
-		a.mapHotkeyStop()
-	}
 	if a.noticeFetcher != nil {
 		a.noticeFetcher.Stop()
 	}

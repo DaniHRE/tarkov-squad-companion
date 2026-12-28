@@ -89,8 +89,6 @@ export function StopIntegration():Promise<void>;
 
 export function TestConnection():Promise<void>;
 
-export function ToggleMapWindow():Promise<void>;
-
 export function ValidateQuestToken():Promise<void>;
 
 export function Warning(arg1:string):Promise<void>;

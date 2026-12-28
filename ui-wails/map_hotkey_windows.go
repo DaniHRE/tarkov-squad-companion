@@ -84,7 +84,6 @@ var (
 	queryFullProcessImage = kernel32.NewProc("QueryFullProcessImageNameW")
 	closeHandle           = kernel32.NewProc("CloseHandle")
 	postThreadMessage     = user32.NewProc("PostThreadMessageW")
-	postMessage           = user32.NewProc("PostMessageW")
 	findWindowEx          = user32.NewProc("FindWindowExW")
 	showWindow            = user32.NewProc("ShowWindow")
 	setForegroundWindow   = user32.NewProc("SetForegroundWindow")
@@ -283,14 +282,4 @@ func showMapWindow(pid uint32) error {
 	return nil
 }
 
-func closeMapWindow(pid uint32) error {
-	hwnd, err := findMapWindow(pid)
-	if err != nil {
-		return err
-	}
-	ok, _, callErr := postMessage.Call(uintptr(hwnd), 0x0010, 0, 0) // WM_CLOSE
-	if ok == 0 {
-		return fmt.Errorf("PostMessage(WM_CLOSE): %w", callErr)
-	}
-	return nil
-}
+func bringMapWindowToFront(pid uint32) error { return showMapWindow(pid) }

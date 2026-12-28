@@ -110,6 +110,9 @@
       --circle-d: min(100%, calc(100vh - 12px), calc(100vw - 12px));
       clip-path: circle(calc(var(--circle-d) / 2) at 50% 50%);
     }
+    body.map-expanded #content.circle { clip-path: none; }
+    body.map-expanded #resize-frame, body.map-expanded #circle-outline { display: none; }
+    body.map-expanded #square-outline { display: block; }
     #square-outline {
       position: fixed; inset: 1px; z-index: 18; pointer-events: none;
       border: 2px solid rgba(245, 245, 244, 0.7);

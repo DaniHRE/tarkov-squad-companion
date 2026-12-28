@@ -6,29 +6,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
-	"time"
 )
 
 // OpenMapWindow launches the production map window as a separate process.
 func (a *App) OpenMapWindow() error {
-	a.mapWindowToggleMu.Lock()
-	defer a.mapWindowToggleMu.Unlock()
-	return a.openMapWindow()
-}
-
-// ToggleMapWindow opens or closes only the large map viewer.
-func (a *App) ToggleMapWindow() error {
-	a.mapWindowToggleMu.Lock()
-	defer a.mapWindowToggleMu.Unlock()
-	closed, closeErr := a.closeMapWindow()
-	if closeErr != nil {
-		return closeErr
-	}
-	if closed {
-		return nil
-	}
 	return a.openMapWindow()
 }
 
@@ -62,36 +44,6 @@ func (a *App) mapWindowPID() uint32 {
 		return 0
 	}
 	return uint32(a.mapWindowCmd.Process.Pid)
-}
-
-func (a *App) closeMapWindow() (bool, error) {
-	pid := a.mapWindowPID()
-	if pid == 0 {
-		return false, nil
-	}
-	if err := closeMapWindow(pid); err != nil {
-		return true, fmt.Errorf("could not close map window: %w", err)
-	}
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		if a.mapWindowPID() == 0 {
-			return true, nil
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	return true, fmt.Errorf("map window did not close after WM_CLOSE")
-}
-
-func (a *App) handleGlobalMapM(foregroundPID uint32, foregroundImage string) {
-	if shouldHandleGlobalMapM(foregroundPID, foregroundImage) {
-		if err := a.ToggleMapWindow(); err != nil {
-			a.logWarning(fmt.Sprintf("Map shortcut failed: %v", err))
-		}
-	}
-}
-
-func shouldHandleGlobalMapM(foregroundPID uint32, foregroundImage string) bool {
-	return foregroundPID != 0 && strings.EqualFold(filepath.Base(foregroundImage), "escapefromtarkov.exe")
 }
 
 func mapWindowArgs(remoteID string, status AppStatus) []string {
