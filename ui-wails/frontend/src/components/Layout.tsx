@@ -10,8 +10,9 @@ import { cn } from '../utils';
 import { StatusIndicator } from './ui';
 import { TitleBar } from './TitleBar';
 import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
-import { GetVersion, OpenMapWindow } from '../../wailsjs/go/main/App';
+import { GetVersion, OpenMapWindow, ToggleMapWindow } from '../../wailsjs/go/main/App';
 import { Badge } from './ui';
+import { shouldToggleMapOnKeyDown } from '../utils/map-hotkey.js';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: HomeIcon },
@@ -26,6 +27,16 @@ export function Layout() {
 
   useEffect(() => {
     GetVersion().then(v => setVersion(v)).catch(() => setVersion(''));
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!shouldToggleMapOnKeyDown(event)) return;
+      event.preventDefault();
+      ToggleMapWindow().catch(error => console.error('Failed to toggle the map window:', error));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const handleOpenMap = async () => {

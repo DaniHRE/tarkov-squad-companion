@@ -307,6 +307,10 @@
       if (event.source !== frame.contentWindow || event.origin !== frameOrigin()) return;
       const message = event.data;
       if (!message || message.source !== 'tarkov-squad-companion') return;
+      if (message.type === 'map-text-focus') {
+        window.go.main.MapWindowApp.SetMapTextFocus(message.focused === true);
+        return;
+      }
       const mapName = typeof message.mapName === 'string' ? message.mapName.toLowerCase() : '';
       if (mapName && !/^[a-z0-9_-]{1,64}$/.test(mapName)) return;
 

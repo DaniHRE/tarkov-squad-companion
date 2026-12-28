@@ -49,6 +49,16 @@ type MapWindowApp struct {
 	hwnd           mapwindow.HWND
 	appearanceSeq  int
 	preferencesSeq int
+	textFocused    bool
+	hotkeyStop     func()
+}
+
+// SetMapTextFocus tracks text entry inside tarkov.dev's cross-origin iframe so
+// the global M shortcut does not close the map while the user is searching.
+func (m *MapWindowApp) SetMapTextFocus(focused bool) {
+	m.mu.Lock()
+	m.textFocused = focused
+	m.mu.Unlock()
 }
 
 // ToggleAlwaysOnTop toggles the window's always-on-top state, persists it, and
@@ -321,6 +331,22 @@ func (m *MapWindowApp) savePlacement(r mapwindow.Rect) error {
 
 func (m *MapWindowApp) startup(ctx context.Context) {
 	m.ctx = ctx
+	stop, err := startMapHotkey(func(foregroundPID uint32, _ string) {
+		if foregroundPID != uint32(os.Getpid()) {
+			return
+		}
+		m.mu.Lock()
+		textFocused := m.textFocused
+		m.mu.Unlock()
+		if !textFocused {
+			wailsRuntime.Quit(ctx)
+		}
+	})
+	if err != nil {
+		fmt.Println("map window: global M shortcut unavailable:", err)
+	} else {
+		m.hotkeyStop = stop
+	}
 	hwnd, target, placed := m.restorePlacement()
 	m.resizeMu.Lock()
 	m.hwnd = hwnd
@@ -407,6 +433,9 @@ func (m *MapWindowApp) beforeClose(ctx context.Context) bool {
 }
 
 func (m *MapWindowApp) shutdown(ctx context.Context) {
+	if m.hotkeyStop != nil {
+		m.hotkeyStop()
+	}
 	m.flushPlacement()
 }
 
