@@ -259,12 +259,6 @@ const proxyInjectScript = `
     if (event.origin !== parentOrigin) return;
     var message = event.data;
     if (!message || message.source !== preferenceSource) return;
-    if (message.type === 'capture-global-filters') {
-      window.parent.postMessage({
-        source: preferenceSource, type: 'map-filters-global-capture', mapName: activeMapName, filters: readProviderFilters()
-      }, parentOrigin);
-      return;
-    }
     if (message.type === 'reset-map-view') {
       syncingPreferences = true;
       window.location.reload();
@@ -276,6 +270,14 @@ const proxyInjectScript = `
 
   document.addEventListener('change', function (event) {
     if (event.target && event.target.matches('input[type="checkbox"]')) scheduleFilterSave();
+  }, true);
+  document.addEventListener('click', function (event) {
+    var target = event.target && event.target.closest ? event.target.closest('.leaflet-control-layers') : null;
+    if (!target) return;
+    if (event.target.matches('input[type="checkbox"]') ||
+        (event.target.closest('button') && /^(all|none)$/i.test(event.target.closest('button').textContent.trim()))) {
+      scheduleFilterSave();
+    }
   }, true);
   document.addEventListener('input', function (event) {
     if (event.target && event.target.matches('.maps-search-wrapper-search-bar')) scheduleSearchSave();

@@ -174,6 +174,9 @@ func (m *MapWindowApp) SetMapFilters(mapName string, filters mapwindow.MapFilter
 	next := m.state
 	next.Preferences = cloneMapPreferences(m.state.Preferences)
 	next.Preferences.FiltersByMap[mapName] = filters
+	global := filters
+	next.Preferences.GlobalFilters = &global
+	next.Preferences.HasGlobalFilters = true
 	next.Preferences.Normalize()
 	if err := m.store.Save(next); err != nil {
 		return err

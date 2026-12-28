@@ -186,7 +186,6 @@
     <output id="opacity-out" for="opacity-range">100 %</output>
   </div>
   <div id="map-settings-pop" role="group" aria-label="Map preferences">
-    <button type="button" onclick="setGlobalMapFilters()">Use current filters as defaults</button>
     <button type="button" onclick="resetCurrentMapPreferences()">Reset this map</button>
     <button type="button" onclick="resetAllMapPreferences()">Reset all maps</button>
   </div>
@@ -316,7 +315,7 @@
         if (message.type === 'map-changed' && mapName) {
           activeMapName = mapName;
           await sendMapPreferences(mapName);
-        } else if (message.type === 'map-filters-defaults-imported' || message.type === 'map-filters-global-capture') {
+        } else if (message.type === 'map-filters-defaults-imported') {
           await window.go.main.MapWindowApp.SetGlobalMapFilters(message.filters, mapName, sequence);
         } else if (message.type === 'map-filters-changed' && mapName) {
           await window.go.main.MapWindowApp.SetMapFilters(mapName, message.filters, sequence);
@@ -344,14 +343,6 @@
       if (frame.contentWindow) frame.contentWindow.postMessage({
         source: 'tarkov-squad-companion', type: 'reset-map-view',
       }, frameOrigin());
-    }
-
-    function setGlobalMapFilters() {
-      const frame = document.getElementById('map-frame');
-      if (frame.contentWindow) frame.contentWindow.postMessage({
-        source: 'tarkov-squad-companion', type: 'capture-global-filters',
-      }, frameOrigin());
-      document.getElementById('map-settings-pop').classList.remove('open');
     }
 
     async function resetCurrentMapPreferences() {
