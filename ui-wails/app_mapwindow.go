@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -26,6 +27,8 @@ var mapWindowAssets embed.FS
 // It must be unique so FindWindow can locate the HWND Wails does not expose.
 const mapWindowClass = "TarkovSquadCompanion.MapWindow"
 
+var validMapPreferenceKey = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
+
 // MapWindowApp is a minimal Wails app that displays the player's tarkov.dev map.
 // It has no integration services — it is a pure viewer window.
 type MapWindowApp struct {
@@ -37,14 +40,15 @@ type MapWindowApp struct {
 	// and the pin toggle (UI thread) both save. pinMu serialises the whole
 	// toggle (OS call included) so two rapid clicks cannot both sample the
 	// same prior value.
-	mu            sync.Mutex
-	pinMu         sync.Mutex
-	resizeMu      sync.Mutex
-	store         *mapwindow.Store
-	state         mapwindow.State
-	poller        *mapwindow.Poller
-	hwnd          mapwindow.HWND
-	appearanceSeq int
+	mu             sync.Mutex
+	pinMu          sync.Mutex
+	resizeMu       sync.Mutex
+	store          *mapwindow.Store
+	state          mapwindow.State
+	poller         *mapwindow.Poller
+	hwnd           mapwindow.HWND
+	appearanceSeq  int
+	preferencesSeq int
 }
 
 // ToggleAlwaysOnTop toggles the window's always-on-top state, persists it, and
@@ -129,6 +133,174 @@ func (m *MapWindowApp) SetAppearance(a Appearance, clientSeq int) (Appearance, e
 	m.appearanceSeq = clientSeq
 	m.state = next
 	return m.appearanceLocked(), nil
+}
+
+// GetMapPreferences returns the app-owned search, filters and viewports.
+func (m *MapWindowApp) GetMapPreferences() mapwindow.MapPreferences {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.state.Preferences
+}
+
+func cloneMapPreferences(p mapwindow.MapPreferences) mapwindow.MapPreferences {
+	filters := make(map[string]mapwindow.MapFilterState, len(p.FiltersByMap))
+	for key, value := range p.FiltersByMap {
+		filters[key] = value
+	}
+	viewports := make(map[string]mapwindow.MapViewport, len(p.Viewports))
+	for key, value := range p.Viewports {
+		viewports[key] = value
+	}
+	p.FiltersByMap = filters
+	p.Viewports = viewports
+	if p.GlobalFilters != nil {
+		global := *p.GlobalFilters
+		p.GlobalFilters = &global
+	}
+	return p
+}
+
+// SetMapFilters persists one map's provider layer IDs. Sequence prevents a
+// delayed bridge response from replacing a newer filter edit.
+func (m *MapWindowApp) SetMapFilters(mapName string, filters mapwindow.MapFilterState, clientSeq int) error {
+	if !validMapPreferenceKey.MatchString(mapName) {
+		return fmt.Errorf("invalid map key %q", mapName)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	next.Preferences = cloneMapPreferences(m.state.Preferences)
+	next.Preferences.FiltersByMap[mapName] = filters
+	next.Preferences.Normalize()
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
+}
+
+// SetGlobalMapFilters saves the current layer choices as defaults for maps
+// without a per-map override.
+func (m *MapWindowApp) SetGlobalMapFilters(filters mapwindow.MapFilterState, mapName string, clientSeq int) error {
+	if mapName != "" && !validMapPreferenceKey.MatchString(mapName) {
+		return fmt.Errorf("invalid map key %q", mapName)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	next.Preferences = cloneMapPreferences(m.state.Preferences)
+	global := filters
+	next.Preferences.GlobalFilters = &global
+	next.Preferences.HasGlobalFilters = true
+	if mapName != "" {
+		delete(next.Preferences.FiltersByMap, mapName)
+	}
+	next.Preferences.Normalize()
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
+}
+
+// SetMapSearch persists the last search string across map-window sessions.
+func (m *MapWindowApp) SetMapSearch(query string, clientSeq int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	next.Preferences = cloneMapPreferences(m.state.Preferences)
+	next.Preferences.LastSearch = query
+	next.Preferences.Normalize()
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
+}
+
+// SetMapViewport persists Leaflet's last settled view for one map.
+func (m *MapWindowApp) SetMapViewport(mapName string, viewport mapwindow.MapViewport, clientSeq int) error {
+	if !validMapPreferenceKey.MatchString(mapName) {
+		return fmt.Errorf("invalid map key %q", mapName)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	next.Preferences = cloneMapPreferences(m.state.Preferences)
+	next.Preferences.Viewports[mapName] = viewport
+	next.Preferences.Normalize()
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
+}
+
+// ResetMapPreferences clears filters and viewport for one map.
+func (m *MapWindowApp) ResetMapPreferences(mapName string, clientSeq int) error {
+	if !validMapPreferenceKey.MatchString(mapName) {
+		return fmt.Errorf("invalid map key %q", mapName)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	next.Preferences = cloneMapPreferences(m.state.Preferences)
+	if next.Preferences.HasGlobalFilters {
+		delete(next.Preferences.FiltersByMap, mapName)
+	} else {
+		// Until global defaults exist, an explicit empty map entry means reset
+		// to provider defaults instead of importing the profile again.
+		next.Preferences.FiltersByMap[mapName] = mapwindow.MapFilterState{}
+	}
+	delete(next.Preferences.Viewports, mapName)
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
+}
+
+// ResetAllMapPreferences clears every saved map filter, viewport and search.
+func (m *MapWindowApp) ResetAllMapPreferences(clientSeq int) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if clientSeq < m.preferencesSeq {
+		return nil
+	}
+	next := m.state
+	globalFilters := mapwindow.MapFilterState{HasFilterFlags: true, AlwaysShowSnipers: true}
+	next.Preferences = mapwindow.MapPreferences{
+		FiltersByMap:     map[string]mapwindow.MapFilterState{},
+		Viewports:        map[string]mapwindow.MapViewport{},
+		GlobalFilters:    &globalFilters,
+		HasGlobalFilters: true,
+	}
+	if err := m.store.Save(next); err != nil {
+		return err
+	}
+	m.preferencesSeq = clientSeq
+	m.state = next
+	return nil
 }
 
 func (m *MapWindowApp) saveLocked() {
