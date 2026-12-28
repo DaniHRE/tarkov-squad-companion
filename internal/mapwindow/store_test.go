@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -13,7 +14,7 @@ func TestStore_LoadMissingFileReturnsDefaults(t *testing.T) {
 	if ok {
 		t.Fatal("ok should be false for a missing file")
 	}
-	if st != Defaults() {
+	if !reflect.DeepEqual(st, Defaults()) {
 		t.Fatalf("got %+v, want defaults %+v", st, Defaults())
 	}
 }
@@ -24,7 +25,7 @@ func TestStore_LoadCorruptJSONReturnsDefaultsNotError(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, ok := NewStore(path).Load()
-	if ok || st != Defaults() {
+	if ok || !reflect.DeepEqual(st, Defaults()) {
 		t.Fatalf("corrupt file: ok=%v st=%+v, want defaults and ok=false", ok, st)
 	}
 }
@@ -35,7 +36,7 @@ func TestStore_LoadUnknownVersionReturnsDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, ok := NewStore(path).Load()
-	if ok || st != Defaults() {
+	if ok || !reflect.DeepEqual(st, Defaults()) {
 		t.Fatalf("unknown version: ok=%v st=%+v, want defaults and ok=false", ok, st)
 	}
 }
@@ -101,14 +102,14 @@ func TestState_JSONShapeIsV1Contract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"v":1,"placement":{"x":2135,"y":612,"w":520,"h":480},"pinned":true,"shape":"circle","opacity":60}`
+	want := `{"v":1,"placement":{"x":2135,"y":612,"w":520,"h":480},"pinned":true,"shape":"circle","opacity":60,"preferences":{}}`
 	if string(got) != want {
 		t.Fatalf("json shape changed:\n got %s\nwant %s", got, want)
 	}
 
 	// Never saved: placement, shape and opacity are omitted entirely.
 	got, _ = json.Marshal(Defaults())
-	want = `{"v":1,"pinned":false}`
+	want = `{"v":1,"pinned":false,"preferences":{}}`
 	if string(got) != want {
 		t.Fatalf("defaults json shape changed:\n got %s\nwant %s", got, want)
 	}

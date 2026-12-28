@@ -17,6 +17,97 @@
 // suggested (rescaled) rect. PlaceExactly reads back and re-asserts once.
 package mapwindow
 
+import (
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+var mapKeyPattern = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
+
+// MapPreferences contains preferences for the tarkov.dev map. The map window
+// process owns this state so it cannot race with config.json in the main app.
+type MapPreferences struct {
+	FiltersByMap     map[string]MapFilterState `json:"filtersByMap,omitempty"`
+	Viewports        map[string]MapViewport    `json:"viewports,omitempty"`
+	LastSearch       string                    `json:"lastSearch,omitempty"`
+	GlobalFilters    *MapFilterState           `json:"globalFilters,omitempty"`
+	HasGlobalFilters bool                      `json:"hasGlobalFilters,omitempty"`
+}
+
+// MapFilterState mirrors only layer visibility maintained by the map provider.
+// Provider IDs are opaque; preserving them lets new categories remain usable
+// without coupling persistence to translated labels.
+type MapFilterState struct {
+	HiddenGroups        []string `json:"hiddenGroups,omitempty"`
+	HiddenLayers        []string `json:"hiddenLayers,omitempty"`
+	HiddenTasks         []string `json:"hiddenTasks,omitempty"`
+	Collapsed           []string `json:"collapsedGroups,omitempty"`
+	HasFilterFlags      bool     `json:"hasFilterFlags,omitempty"`
+	ShowOnlyActiveTasks bool     `json:"showOnlyActiveTasks,omitempty"`
+	AlwaysShowSnipers   bool     `json:"alwaysShowSnipers,omitempty"`
+	AlwaysShowExtracts  bool     `json:"alwaysShowExtracts,omitempty"`
+	AlwaysShowHazards   bool     `json:"alwaysShowHazardBounds,omitempty"`
+}
+
+// MapViewport is Leaflet's center and zoom for one map.
+type MapViewport struct {
+	Lat  float64 `json:"lat"`
+	Lng  float64 `json:"lng"`
+	Zoom float64 `json:"zoom"`
+}
+
+func (p *MapPreferences) Normalize() {
+	if p.FiltersByMap == nil {
+		p.FiltersByMap = map[string]MapFilterState{}
+	}
+	if p.Viewports == nil {
+		p.Viewports = map[string]MapViewport{}
+	}
+	if p.GlobalFilters != nil {
+		filters := normalizeFilterState(*p.GlobalFilters)
+		p.GlobalFilters = &filters
+	}
+	if utf8.RuneCountInString(p.LastSearch) > 256 {
+		p.LastSearch = string([]rune(p.LastSearch)[:256])
+	}
+	p.LastSearch = strings.TrimSpace(p.LastSearch)
+	for key, filters := range p.FiltersByMap {
+		if !mapKeyPattern.MatchString(key) {
+			delete(p.FiltersByMap, key)
+			continue
+		}
+		p.FiltersByMap[key] = normalizeFilterState(filters)
+	}
+	for key, viewport := range p.Viewports {
+		if !mapKeyPattern.MatchString(key) || viewport.Lat < -90 || viewport.Lat > 90 || viewport.Lng < -180 || viewport.Lng > 180 || viewport.Zoom < -5 || viewport.Zoom > 10 {
+			delete(p.Viewports, key)
+		}
+	}
+}
+
+func normalizeFilterState(filters MapFilterState) MapFilterState {
+	filters.HiddenGroups = normalizeIDs(filters.HiddenGroups)
+	filters.HiddenLayers = normalizeIDs(filters.HiddenLayers)
+	filters.HiddenTasks = normalizeIDs(filters.HiddenTasks)
+	filters.Collapsed = normalizeIDs(filters.Collapsed)
+	return filters
+}
+
+func normalizeIDs(ids []string) []string {
+	seen := make(map[string]bool, len(ids))
+	result := make([]string, 0, min(len(ids), 2000))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || len(id) > 160 || seen[id] || len(result) >= 2000 {
+			continue
+		}
+		seen[id] = true
+		result = append(result, id)
+	}
+	return result
+}
+
 // Rect is a window rectangle in physical pixels, absolute virtual-screen
 // coordinates. Negative X/Y are valid: monitors left of or above the primary
 // live there.
@@ -73,16 +164,17 @@ var DefaultSize = Rect{W: 500, H: 500}
 
 // State is the persisted document.
 type State struct {
-	V         int   `json:"v"`
-	Placement *Rect `json:"placement,omitempty"` // nil = never saved
-	Pinned    bool  `json:"pinned"`
-	Shape     Shape `json:"shape,omitempty"`   // "" = square
-	Opacity   int   `json:"opacity,omitempty"` // 0 = OpacityDefault
+	V           int            `json:"v"`
+	Placement   *Rect          `json:"placement,omitempty"` // nil = never saved
+	Pinned      bool           `json:"pinned"`
+	Shape       Shape          `json:"shape,omitempty"`   // "" = square
+	Opacity     int            `json:"opacity,omitempty"` // 0 = OpacityDefault
+	Preferences MapPreferences `json:"preferences,omitempty"`
 }
 
 // Defaults is the state of a first launch or an unreadable file.
 func Defaults() State {
-	return State{V: SchemaVersion}
+	return State{V: SchemaVersion, Preferences: MapPreferences{FiltersByMap: map[string]MapFilterState{}, Viewports: map[string]MapViewport{}}}
 }
 
 // Shape is the mask applied to the map area. A string so more shapes can be
@@ -109,6 +201,7 @@ const (
 func (s *State) Normalize() {
 	s.Shape = s.EffectiveShape()
 	s.Opacity = s.EffectiveOpacity()
+	s.Preferences.Normalize()
 }
 
 // EffectiveShape is the shape with the default applied.
