@@ -81,6 +81,15 @@ const proxyInjectScript = `
   var filterTimer = 0;
   var syncingPreferences = false;
 
+  function reportMapTextFocus() {
+    var active = document.activeElement;
+    var focused = !!(active && active.matches && active.matches('input:not([type="range"]), textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]'));
+    window.parent.postMessage({ source: preferenceSource, type: 'map-text-focus', focused: focused }, parentOrigin || '*');
+  }
+  document.addEventListener('focusin', reportMapTextFocus, true);
+  document.addEventListener('focusout', function () { setTimeout(reportMapTextFocus, 0); }, true);
+  reportMapTextFocus();
+
   function currentMapName() {
     var match = window.location.pathname.match(/^\/map\/([a-z0-9_-]+)\/?$/i);
     return match ? match[1].toLowerCase() : '';

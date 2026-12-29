@@ -11,6 +11,10 @@ import (
 
 // OpenMapWindow launches the production map window as a separate process.
 func (a *App) OpenMapWindow() error {
+	return a.openMapWindow()
+}
+
+func (a *App) openMapWindow() error {
 	exe, err := os.Executable()
 	if err != nil {
 		a.logWarning("Could not resolve executable path, falling back to browser")
@@ -19,11 +23,27 @@ func (a *App) OpenMapWindow() error {
 
 	cmd := exec.Command(exe, mapWindowArgs(a.config.RemoteID, a.GetStatus())...)
 	cmd.Env = productionMapWindowEnvironment(os.Environ())
-	if _, err := a.startMapWindowProcess(cmd); err != nil {
+	started, err := a.startMapWindowProcess(cmd)
+	if err != nil {
 		a.logError(fmt.Sprintf("Failed to spawn map window: %v", err))
 		return a.openTarkovDevMap()
 	}
+	if !started {
+		if err := showMapWindow(a.mapWindowPID()); err != nil {
+			a.logWarning(fmt.Sprintf("Could not restore map window: %v", err))
+			return err
+		}
+	}
 	return nil
+}
+
+func (a *App) mapWindowPID() uint32 {
+	a.mapWindowMu.Lock()
+	defer a.mapWindowMu.Unlock()
+	if a.mapWindowCmd == nil || a.mapWindowCmd.Process == nil {
+		return 0
+	}
+	return uint32(a.mapWindowCmd.Process.Pid)
 }
 
 func mapWindowArgs(remoteID string, status AppStatus) []string {

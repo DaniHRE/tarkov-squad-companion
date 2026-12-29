@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -26,6 +27,9 @@ var mapWindowAssets embed.FS
 // mapWindowClass is the Win32 window class the map window registers under.
 // It must be unique so FindWindow can locate the HWND Wails does not expose.
 const mapWindowClass = "TarkovSquadCompanion.MapWindow"
+
+const expandedMapWidthDIP = 1000
+const expandedMapHeightDIP = 700
 
 var validMapPreferenceKey = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
 
@@ -49,6 +53,89 @@ type MapWindowApp struct {
 	hwnd           mapwindow.HWND
 	appearanceSeq  int
 	preferencesSeq int
+	textFocused    bool
+	hotkeyStop     func()
+	expanded       bool
+	compactRect    *mapwindow.Rect
+	presentationMu sync.Mutex
+}
+
+// SetMapTextFocus tracks text entry inside tarkov.dev's cross-origin iframe so
+// the global M shortcut does not change the map presentation while searching.
+func (m *MapWindowApp) SetMapTextFocus(focused bool) {
+	m.mu.Lock()
+	m.textFocused = focused
+	m.mu.Unlock()
+}
+
+func shouldHandleMapPresentationKey(foregroundPID, ownPID uint32, foregroundImage string, textFocused bool) bool {
+	if foregroundPID == ownPID {
+		return !textFocused
+	}
+	return foregroundPID != 0 && strings.EqualFold(filepath.Base(foregroundImage), "escapefromtarkov.exe")
+}
+
+func (m *MapWindowApp) ToggleExpandedView() error {
+	m.presentationMu.Lock()
+	defer m.presentationMu.Unlock()
+
+	minimised, err := mapwindow.IsMinimised(m.hwnd)
+	if err != nil {
+		return err
+	}
+	if minimised {
+		return nil
+	}
+
+	m.mu.Lock()
+	expanded := m.expanded
+	compact := m.compactRect
+	m.mu.Unlock()
+
+	if expanded {
+		if compact == nil {
+			return fmt.Errorf("map window lost its compact placement")
+		}
+		if err := mapwindow.PlaceExactly(m.hwnd, *compact); err != nil {
+			return err
+		}
+		wailsRuntime.WindowExecJS(m.ctx, `document.body.classList.remove('map-expanded')`)
+		m.mu.Lock()
+		m.expanded = false
+		m.compactRect = nil
+		m.mu.Unlock()
+	} else {
+		current, err := mapwindow.WindowRect(m.hwnd)
+		if err != nil {
+			return err
+		}
+		dpi, err := mapwindow.WindowDPI(m.hwnd)
+		if err != nil || dpi == 0 {
+			dpi = 96
+		}
+		size := mapwindow.Rect{W: expandedMapWidthDIP * int(dpi) / 96, H: expandedMapHeightDIP * int(dpi) / 96}
+		monitors, primary, monitorErr := mapwindow.Monitors()
+		if monitorErr != nil {
+			return fmt.Errorf("cannot centre expanded map: %w", monitorErr)
+		}
+		target := mapwindow.CenteredRect(size, current, monitors, primary)
+		m.mu.Lock()
+		m.expanded = true
+		m.compactRect = &current
+		m.mu.Unlock()
+		if err := mapwindow.PlaceExactly(m.hwnd, target); err != nil {
+			m.mu.Lock()
+			m.expanded = false
+			m.compactRect = nil
+			m.mu.Unlock()
+			return err
+		}
+		wailsRuntime.WindowExecJS(m.ctx, `document.body.classList.add('map-expanded')`)
+	}
+	if expanded {
+		return nil
+	}
+	return bringMapWindowToFront(uint32(os.Getpid()))
 }
 
 // ToggleAlwaysOnTop toggles the window's always-on-top state, persists it, and
@@ -315,6 +402,9 @@ func (m *MapWindowApp) saveLocked() {
 func (m *MapWindowApp) savePlacement(r mapwindow.Rect) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.expanded {
+		return nil
+	}
 	m.state.Placement = &r
 	return m.store.Save(m.state)
 }
@@ -407,6 +497,9 @@ func (m *MapWindowApp) beforeClose(ctx context.Context) bool {
 }
 
 func (m *MapWindowApp) shutdown(ctx context.Context) {
+	if m.hotkeyStop != nil {
+		m.hotkeyStop()
+	}
 	m.flushPlacement()
 }
 
@@ -415,6 +508,12 @@ func (m *MapWindowApp) flushPlacement() {
 		m.poller.Stop()
 	}
 	if m.hwnd == 0 {
+		return
+	}
+	m.mu.Lock()
+	expanded := m.expanded
+	m.mu.Unlock()
+	if expanded {
 		return
 	}
 	minimised, err := mapwindow.IsMinimised(m.hwnd)
@@ -459,6 +558,21 @@ func (m *MapWindowApp) domReady(ctx context.Context) {
 
 	js := fmt.Sprintf(`document.getElementById('map-frame').src = %q;`, proxyURL)
 	wailsRuntime.WindowExecJS(ctx, js)
+	stop, err := startMapHotkey(func(foregroundPID uint32, foregroundImage string) {
+		m.mu.Lock()
+		textFocused := m.textFocused
+		m.mu.Unlock()
+		if shouldHandleMapPresentationKey(foregroundPID, uint32(os.Getpid()), foregroundImage, textFocused) {
+			if err := m.ToggleExpandedView(); err != nil {
+				fmt.Println("map window: could not toggle expanded view:", err)
+			}
+		}
+	})
+	if err != nil {
+		fmt.Println("map window: global M shortcut unavailable:", err)
+	} else {
+		m.hotkeyStop = stop
+	}
 }
 
 // RunMapWindow launches the standalone map viewer window.
