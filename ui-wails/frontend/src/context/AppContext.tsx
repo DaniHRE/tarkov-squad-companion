@@ -19,12 +19,17 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export function AppProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<Status | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function AppProvider({ children, initialStatus, initialError, initialUpdateStatus }: {
+  children: ReactNode;
+  initialStatus: Status | null;
+  initialError: string | null;
+  initialUpdateStatus: UpdateStatus | null;
+}) {
+  const [status, setStatus] = useState<Status | null>(initialStatus);
+  const [isLoading] = useState(false);
+  const [error, setError] = useState<string | null>(initialError);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(initialUpdateStatus);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [isUpdateReady, setIsUpdateReady] = useState(false);
 
@@ -70,9 +75,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    // Initial load
-    refreshStatus().finally(() => setIsLoading(false));
-
     // Coalesce bursts from startup and screenshot processing into one Wails call.
     let statusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
     const scheduleStatusRefresh = () => {
@@ -82,9 +84,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void refreshStatus();
       }, 100);
     };
-    // Initial update status
-    refreshUpdateStatus();
-
     // Listen for integration events
     const cleanupFunctions = [
       EventsOn('integration:started', scheduleStatusRefresh),
