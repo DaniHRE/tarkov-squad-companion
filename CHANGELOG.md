@@ -9,6 +9,7 @@ All notable public changes to Tarkov Squad Companion are documented here.
 ### Added
 
 - Added an M-key shortcut that expands the open minimap into a centered map view while Tarkov is active, then restores its compact layout.
+- Added a staged Motion startup screen that checks the saved configuration, screenshot and log folders, session status, and updater status before opening the workspace.
 
 ## [1.0.7] - 2026-12-28
 
