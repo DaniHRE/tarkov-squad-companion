@@ -4,19 +4,16 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
-### Changed
-
-- Pointed update checks and repository links to the canonical `DaniHRE/tarkov-companion` repository while preserving cached release notes from existing installs.
-
-## [1.0.9] - 2027-01-01
+## [1.0.10] - 2027-01-01
 
 ### Added
 
 - Added global map layer preferences and an optional map preferences button controlled from Settings.
+- Replaced the rotating startup radar with a field map that draws the startup route as checks complete and respects reduced motion.
 
 ### Changed
 
-- Replaced the rotating startup radar with a field map that draws the startup route as checks complete and respects reduced motion.
+- Renamed the repository to `DaniHRE/tarkov-companion` and updated update checks and links while preserving cached release notes from existing installs.
 
 ## [1.0.8] - 2026-12-28
 
