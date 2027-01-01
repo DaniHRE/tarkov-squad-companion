@@ -51,7 +51,10 @@ function StartupScreen({ steps }: { steps: StartupStep[] }) {
   const activeStep = steps.find(step => step.state === 'loading');
   const phaseNumber = activeStep?.id === 'config' ? 1 : activeStep?.id === 'screenshots' || activeStep?.id === 'logs' ? 2 : 3;
   const stageNumber = String(phaseNumber).padStart(2, '0');
-  const progress = steps.filter(step => step.state === 'done').length / steps.length;
+  const completedSteps = steps.filter(step => step.state === 'done').length;
+  const progress = Math.min(1, (completedSteps + (activeStep ? 0.42 : 0)) / steps.length);
+  const routePoints = [[52, 248], [176, 220], [286, 162], [402, 186], [502, 104], [638, 72]];
+  const routePosition = routePoints[Math.min(routePoints.length - 1, Math.floor(progress * (routePoints.length - 1)))];
   const stageCopy: Record<StartupStep['id'], { eyebrow: string; title: string; description: string }> = {
     config: { eyebrow: '01 / LOCAL PROFILE', title: 'Restoring your field setup', description: 'Loading the saved map, session preferences and local settings.' },
     screenshots: { eyebrow: '02 / FILE ACCESS', title: 'Checking capture routes', description: 'Verifying the configured screenshot and log folders are available.' },
@@ -89,28 +92,41 @@ function StartupScreen({ steps }: { steps: StartupStep[] }) {
 
         <div className="grid md:grid-cols-[minmax(0,1fr)_280px]">
           <div className="relative min-h-[330px] overflow-hidden border-b border-shell-border bg-shell-window p-5 sm:p-7 md:border-b-0 md:border-r">
-            <div className="pointer-events-none absolute inset-0 opacity-[0.13]" aria-hidden="true">
-              <svg viewBox="0 0 720 420" className="h-full w-full" preserveAspectRatio="xMidYMid slice">
-                <path d="M-20 80C90 20 140 135 255 76S414 35 520 90 650 145 760 68M-20 125C90 65 140 180 255 121S414 80 520 135 650 190 760 113M-20 270C95 205 165 325 280 262S420 230 520 285 650 340 760 260M-20 315C95 250 165 370 280 307S420 275 520 330 650 385 760 305" fill="none" stroke="var(--shell-muted)" strokeWidth="1" />
-                <path d="M-20 175C120 90 180 230 315 155S470 140 560 190 680 235 760 175" fill="none" stroke="var(--shell-focus)" strokeWidth="1" />
-              </svg>
-            </div>
-
             <div className="relative flex h-full min-h-[280px] flex-col justify-between">
-              <div className="relative mx-auto flex h-40 w-40 items-center justify-center sm:h-48 sm:w-48" aria-hidden="true">
-                <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
-                  <circle cx="100" cy="100" r="78" fill="none" stroke="var(--shell-border)" strokeWidth="1" strokeDasharray="2 7" />
-                  <circle cx="100" cy="100" r="57" fill="none" stroke="var(--shell-border)" strokeWidth="1" />
-                  <path d="M100 16V184M16 100H184" stroke="var(--shell-border)" strokeWidth="1" />
-                  <m.path d="M42 132L73 106L98 119L131 69L157 82" fill="none" stroke="var(--shell-focus)" strokeWidth="2" initial={{ pathLength: 0 }} animate={{ pathLength: Math.min(1, progress + 0.2) }} transition={{ duration: reduceMotion ? 0 : 1.05, ease: [0.22, 1, 0.36, 1] }} />
-                  <m.path d="M100 28A72 72 0 0 1 172 100" fill="none" stroke="var(--brand-teal)" strokeWidth="2" strokeLinecap="round" style={{ transformOrigin: '100px 100px' }} animate={activeStep && !reduceMotion ? { rotate: 360 } : { rotate: 0 }} transition={activeStep && !reduceMotion ? { duration: 3.8, repeat: Infinity, ease: 'linear' } : { duration: 0.2 }} />
-                  <m.circle cx="157" cy="82" r="4" fill="var(--shell-focus)" initial={{ scale: 0.6, opacity: 0.45 }} animate={{ scale: activeStep ? 1.1 : 1, opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.3 }} />
-                  <circle cx="100" cy="100" r="3" fill="var(--shell-text)" />
-                </svg>
-                <div className="relative text-center font-mono">
-                  <div className="text-3xl font-semibold tracking-tight text-shell-text">{stageNumber}</div>
-                  <div className="mt-1 text-[9px] uppercase tracking-[0.18em] text-shell-muted">active stage</div>
+              <div aria-hidden="true">
+                <div className="mb-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.18em] text-shell-muted">
+                  <span>Field map / startup route</span>
+                  <span>{Math.round(progress * 100)}% plotted</span>
                 </div>
+                <svg viewBox="0 0 700 285" className="h-40 w-full sm:h-48" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <pattern id="startup-map-grid" width="35" height="35" patternUnits="userSpaceOnUse">
+                      <path d="M35 0H0V35" fill="none" stroke="var(--shell-border)" strokeWidth="0.7" opacity="0.72" />
+                    </pattern>
+                  </defs>
+                  <rect x="1" y="1" width="698" height="283" rx="2" fill="url(#startup-map-grid)" stroke="var(--shell-border)" />
+                  <g fill="none" stroke="var(--shell-muted)" strokeWidth="1" opacity="0.35">
+                    <path d="M-16 42C48 8 103 15 142 50S220 94 269 52 363 4 416 42 516 88 558 48 642 10 716 40" />
+                    <path d="M-14 54C52 22 102 29 138 62S221 105 276 64 365 17 410 53 516 100 565 59 650 23 714 52" />
+                    <path d="M-12 188C46 153 110 163 148 194S230 237 284 195 376 150 423 185 512 231 566 192 648 154 712 183" />
+                    <path d="M-12 201C49 166 108 176 143 207S229 250 291 208 375 163 418 198 515 244 572 205 650 168 712 197" />
+                    <path d="M91 -8C61 45 78 94 110 126S142 195 112 294M598 -5C565 43 576 91 610 123S640 203 606 290" />
+                  </g>
+                  <path d="M34 248C92 239 132 231 176 220S245 179 286 162 358 169 402 186 470 132 502 104 587 82 666 56" fill="none" stroke="var(--shell-border)" strokeWidth="5" strokeDasharray="5 7" strokeLinecap="round" />
+                  <m.path d="M34 248C92 239 132 231 176 220S245 179 286 162 358 169 402 186 470 132 502 104 587 82 666 56" fill="none" stroke="var(--shell-focus)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: reduceMotion ? 1 : progress }} transition={{ duration: reduceMotion ? 0 : 0.8, ease: [0.22, 1, 0.36, 1] }} />
+                  {routePoints.map(([x, y], index) => (
+                    <g key={`${x}-${y}`}>
+                      <circle cx={x} cy={y} r="3" fill={index / (routePoints.length - 1) <= progress ? 'var(--shell-focus)' : 'var(--shell-window)'} stroke="var(--shell-focus)" strokeWidth="1" opacity="0.8" />
+                    </g>
+                  ))}
+                  {!reduceMotion && activeStep && <m.circle cx={routePosition[0]} cy={routePosition[1]} r="8" fill="none" stroke="var(--shell-focus)" strokeWidth="1.5" initial={{ opacity: 0.4, scale: 0.6 }} animate={{ opacity: [0.45, 0], scale: [0.7, 2.3] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }} style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />}
+                  <m.circle cx={reduceMotion ? routePosition[0] : 34} cy={reduceMotion ? routePosition[1] : 248} r="5" fill="var(--shell-focus)" stroke="var(--shell-window)" strokeWidth="2" animate={reduceMotion ? {} : { cx: routePosition[0], cy: routePosition[1] }} transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }} />
+                  <text x="20" y="270" fill="var(--shell-muted)" fontSize="8" fontFamily="monospace">START</text>
+                  <text x="626" y="42" fill="var(--shell-focus)" fontSize="8" fontFamily="monospace">READY</text>
+                  <path d="M665 82V61M661 66L665 61L669 66" fill="none" stroke="var(--shell-muted)" strokeWidth="1" />
+                  <text x="660" y="94" fill="var(--shell-muted)" fontSize="8" fontFamily="monospace">N</text>
+                </svg>
+                <div className="mt-1 flex justify-between font-mono text-[8px] uppercase tracking-wider text-shell-muted"><span>Grid 04 / 17</span><span>Local navigation</span></div>
               </div>
 
               <AnimatePresence mode="wait" initial={false}>
