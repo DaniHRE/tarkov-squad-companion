@@ -474,6 +474,22 @@ export function Settings() {
         </Section>
 
         {/* Advanced */}
+        <Section title="Map window" icon={<Cog6ToothIcon className="w-5 h-5" />}>
+          <label className="flex items-start cursor-pointer group">
+            <input
+              type="checkbox"
+              checked={config.showMapPreferencesButton ?? false}
+              onChange={(e) => setConfig({ ...config, showMapPreferencesButton: e.target.checked })}
+              className="mt-1 w-4 h-4 text-brand-teal bg-bg-card border-border-color rounded focus:ring-2 focus:ring-brand-teal/50"
+            />
+            <span className="ml-3 text-text-secondary group-hover:text-text-primary transition-colors">
+              Show map preferences button in the map window
+              <span className="block mt-1 text-xs text-text-muted">Hidden by default. Reopen the map window after changing this setting.</span>
+            </span>
+          </label>
+        </Section>
+
+        {/* Advanced */}
         <Section title="Advanced" icon={<Cog6ToothIcon className="w-5 h-5" />}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input

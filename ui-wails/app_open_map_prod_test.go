@@ -24,7 +24,7 @@ func TestMapWindowArgsUseManualMapAndRemoteID(t *testing.T) {
 		CurrentNormalizedMap: "customs",
 		CurrentMap:           "woods",
 	}
-	got := mapWindowArgs("AB12", status)
+	got := mapWindowArgs("AB12", status, false)
 	want := []string{"--map-window", "--remote-id=AB12", "--map-name=interchange"}
 	if len(got) != len(want) {
 		t.Fatalf("args = %v, want %v", got, want)
@@ -35,10 +35,10 @@ func TestMapWindowArgsUseManualMapAndRemoteID(t *testing.T) {
 		}
 	}
 
-	if got := mapWindowArgs("", AppStatus{CurrentMap: "woods"}); strings.Join(got, " ") != "--map-window --map-name=woods" {
+	if got := mapWindowArgs("", AppStatus{CurrentMap: "woods"}, true); strings.Join(got, " ") != "--map-window --show-map-preferences --map-name=woods" {
 		t.Fatalf("fallback args = %v", got)
 	}
-	if got := mapWindowArgs("your_remote_id_here", AppStatus{}); strings.Join(got, " ") != "--map-window" {
+	if got := mapWindowArgs("your_remote_id_here", AppStatus{}, false); strings.Join(got, " ") != "--map-window" {
 		t.Fatalf("unconfigured args = %v", got)
 	}
 }

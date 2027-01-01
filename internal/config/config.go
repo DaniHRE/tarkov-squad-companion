@@ -20,6 +20,7 @@ type Config struct {
 	PositionUpdateThrottleMs int              `json:"positionUpdateThrottleMs"`
 	DebugLogging             bool             `json:"debugLogging"`
 	DarkMode                 bool             `json:"darkMode"`
+	ShowMapPreferencesButton bool             `json:"showMapPreferencesButton"`
 	EnableQuestTracking      bool             `json:"enableQuestTracking"`
 	TarkovTrackerURL         string           `json:"tarkovTrackerUrl"`
 	TarkovTrackerToken       string           `json:"tarkovTrackerToken"`

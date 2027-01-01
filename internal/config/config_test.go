@@ -74,8 +74,17 @@ func TestLoadConfigKeepsSettingsWhenRemoteIDMissing(t *testing.T) {
 	if !cfg.DarkMode {
 		t.Error("DarkMode = false, want true to match first-run defaults")
 	}
+	if cfg.ShowMapPreferencesButton {
+		t.Error("ShowMapPreferencesButton = true, want hidden unless explicitly enabled")
+	}
 	if cfg.ShouldAutoStart() {
 		t.Error("placeholder config without setupComplete must not auto-start")
+	}
+}
+
+func TestDefaultConfigHidesMapPreferencesButton(t *testing.T) {
+	if DefaultConfig().ShowMapPreferencesButton {
+		t.Fatal("map preferences button should be hidden by default")
 	}
 }
 

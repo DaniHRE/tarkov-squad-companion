@@ -21,7 +21,7 @@ func (a *App) openMapWindow() error {
 		return a.openTarkovDevMap()
 	}
 
-	cmd := exec.Command(exe, mapWindowArgs(a.config.RemoteID, a.GetStatus())...)
+	cmd := exec.Command(exe, mapWindowArgs(a.config.RemoteID, a.GetStatus(), a.config.ShowMapPreferencesButton)...)
 	cmd.Env = productionMapWindowEnvironment(os.Environ())
 	started, err := a.startMapWindowProcess(cmd)
 	if err != nil {
@@ -46,8 +46,11 @@ func (a *App) mapWindowPID() uint32 {
 	return uint32(a.mapWindowCmd.Process.Pid)
 }
 
-func mapWindowArgs(remoteID string, status AppStatus) []string {
+func mapWindowArgs(remoteID string, status AppStatus, showMapPreferences bool) []string {
 	args := []string{"--map-window"}
+	if showMapPreferences {
+		args = append(args, "--show-map-preferences")
+	}
 	if remoteID != "" && remoteID != "your_remote_id_here" {
 		args = append(args, "--remote-id="+remoteID)
 	}

@@ -22,11 +22,12 @@ func main() {
 	mapWindow := flag.Bool("map-window", false, "Open as a standalone solo map window")
 	remoteID := flag.String("remote-id", "", "tarkov.dev Remote ID (used in map-window mode)")
 	mapName := flag.String("map-name", "customs", "Initial map to display (used in map-window mode)")
+	showMapPreferences := flag.Bool("show-map-preferences", false, "Show map preferences button in map window")
 	flag.Parse()
 
 	// If launched as a map window, run the lightweight viewer and exit
 	if *mapWindow {
-		RunMapWindow(*remoteID, *mapName)
+		RunMapWindow(*remoteID, *mapName, *showMapPreferences)
 		return
 	}
 

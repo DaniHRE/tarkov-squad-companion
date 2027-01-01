@@ -90,8 +90,8 @@ func TestMapWindow_MapFilterChangesBecomeLastUsedDefaults(t *testing.T) {
 		!prefs.GlobalFilters.AlwaysShowSnipers {
 		t.Fatalf("global last-used filters = %+v, want %+v", prefs.GlobalFilters, want)
 	}
-	if got := prefs.FiltersByMap["customs"]; len(got.HiddenLayers) != 1 || got.HiddenLayers[0] != "spawn_boss_reshala" {
-		t.Fatalf("customs filter override = %+v", got)
+	if len(prefs.FiltersByMap) != 0 {
+		t.Fatalf("map-specific filter overrides were retained: %+v", prefs.FiltersByMap)
 	}
 
 	if err := app.ResetMapPreferences("customs", 2); err != nil {
@@ -105,5 +105,21 @@ func TestMapWindow_MapFilterChangesBecomeLastUsedDefaults(t *testing.T) {
 		prefs.GlobalFilters.HiddenLayers[0] != want.HiddenLayers[0] || !prefs.GlobalFilters.HasFilterFlags ||
 		!prefs.GlobalFilters.AlwaysShowSnipers {
 		t.Fatalf("reset map changed global filters: %+v", prefs.GlobalFilters)
+	}
+}
+
+func TestMapWindow_GlobalFiltersHideLegacyPerMapOverrides(t *testing.T) {
+	state := mapwindow.Defaults()
+	state.Preferences.HasGlobalFilters = true
+	state.Preferences.GlobalFilters = &mapwindow.MapFilterState{HiddenLayers: []string{"global-layer"}}
+	state.Preferences.FiltersByMap["customs"] = mapwindow.MapFilterState{HiddenLayers: []string{"old-customs-layer"}}
+	app := &MapWindowApp{state: state}
+
+	prefs := app.GetMapPreferences()
+	if len(prefs.FiltersByMap) != 0 {
+		t.Fatalf("legacy per-map filters shadow global preferences: %+v", prefs.FiltersByMap)
+	}
+	if prefs.GlobalFilters == nil || len(prefs.GlobalFilters.HiddenLayers) != 1 || prefs.GlobalFilters.HiddenLayers[0] != "global-layer" {
+		t.Fatalf("global filters = %+v", prefs.GlobalFilters)
 	}
 }

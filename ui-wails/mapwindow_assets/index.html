@@ -33,6 +33,7 @@
       border-radius: 6px;
       transition: background 0.15s, color 0.15s;
     }
+    .tb-btn[hidden] { display: none; }
     .tb-btn:hover { background: rgba(55, 65, 81, 0.6); color: #e5e7eb; }
     .tb-btn:disabled { opacity: 0.45; cursor: default; }
     .tb-btn:disabled:hover { background: transparent; color: #f5f5f4; }
@@ -189,7 +190,7 @@
     <output id="opacity-out" for="opacity-range">100 %</output>
   </div>
   <div id="map-settings-pop" role="group" aria-label="Map preferences">
-    <button type="button" onclick="resetCurrentMapPreferences()">Reset this map</button>
+    <button type="button" onclick="resetCurrentMapPreferences()">Reset this map view</button>
     <button type="button" onclick="resetAllMapPreferences()">Reset all maps</button>
   </div>
 

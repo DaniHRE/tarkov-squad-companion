@@ -10,6 +10,7 @@ export interface Config {
   positionUpdateThrottleMs: number;
   debugLogging: boolean;
   darkMode: boolean;
+  showMapPreferencesButton?: boolean;
   enableQuestTracking: boolean;
   tarkovTrackerUrl: string;
   tarkovTrackerToken: string;

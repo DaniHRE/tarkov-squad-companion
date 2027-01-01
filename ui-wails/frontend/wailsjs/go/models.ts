@@ -54,6 +54,7 @@ export namespace config {
 	    positionUpdateThrottleMs: number;
 	    debugLogging: boolean;
 	    darkMode: boolean;
+	    showMapPreferencesButton: boolean;
 	    enableQuestTracking: boolean;
 	    tarkovTrackerUrl: string;
 	    tarkovTrackerToken: string;
@@ -79,6 +80,7 @@ export namespace config {
 	        this.positionUpdateThrottleMs = source["positionUpdateThrottleMs"];
 	        this.debugLogging = source["debugLogging"];
 	        this.darkMode = source["darkMode"];
+	        this.showMapPreferencesButton = source["showMapPreferencesButton"];
 	        this.enableQuestTracking = source["enableQuestTracking"];
 	        this.tarkovTrackerUrl = source["tarkovTrackerUrl"];
 	        this.tarkovTrackerToken = source["tarkovTrackerToken"];
