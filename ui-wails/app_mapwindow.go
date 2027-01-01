@@ -18,7 +18,7 @@ import (
 
 	"github.com/wailsapp/wails/v2"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/mapwindow"
+	"github.com/DaniHRE/tarkov-companion/internal/mapwindow"
 )
 
 //go:embed mapwindow_assets

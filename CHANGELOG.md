@@ -4,6 +4,10 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Pointed update checks and repository links to the canonical `DaniHRE/tarkov-companion` repository while preserving cached release notes from existing installs.
+
 ## [1.0.9] - 2027-01-01
 
 ### Added

@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
 )
 
 // StatusMap is the stable map selector contract exposed to the renderer.

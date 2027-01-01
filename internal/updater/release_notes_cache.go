@@ -76,7 +76,8 @@ func regularRecord(path string) (os.FileInfo, bool) {
 }
 
 func (n *ReleaseNotes) validateNote(note ReleaseNote, tag string) error {
-	if note.Tag != tag || note.ReleaseURL != n.client.notesURL(tag) || note.FetchedAt.IsZero() || len(note.Body) > maxNoteBodyBytes || !utf8.ValidString(note.Body) {
+	legacyReleaseURL := "https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/" + tag
+	if note.Tag != tag || (note.ReleaseURL != n.client.notesURL(tag) && note.ReleaseURL != legacyReleaseURL) || note.FetchedAt.IsZero() || len(note.Body) > maxNoteBodyBytes || !utf8.ValidString(note.Body) {
 		return errors.New("invalid cached release note")
 	}
 	return nil

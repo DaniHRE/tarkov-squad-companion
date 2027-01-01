@@ -5,12 +5,12 @@ PackageVersion: 3.4.1
 PackageLocale: en-US
 Publisher: DaniHRE
 PublisherUrl: https://github.com/DaniHRE
-PublisherSupportUrl: https://github.com/DaniHRE/tarkov-squad-companion/issues
+PublisherSupportUrl: https://github.com/DaniHRE/tarkov-companion/issues
 Author: DaniHRE
 PackageName: Tarkov Squad Companion
-PackageUrl: https://github.com/DaniHRE/tarkov-squad-companion
+PackageUrl: https://github.com/DaniHRE/tarkov-companion
 License: MIT
-LicenseUrl: https://github.com/DaniHRE/tarkov-squad-companion/blob/main/LICENSE
+LicenseUrl: https://github.com/DaniHRE/tarkov-companion/blob/main/LICENSE
 Copyright: Copyright (c) Obsidian Network
 ShortDescription: Free, open-source live map tracker for Escape from Tarkov synced to tarkov.dev.
 Description: >-
@@ -28,6 +28,6 @@ Tags:
   - tarkov-dev
   - gaming
   - open-source
-ReleaseNotesUrl: https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v3.4.1
+ReleaseNotesUrl: https://github.com/DaniHRE/tarkov-companion/releases/tag/v3.4.1
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0

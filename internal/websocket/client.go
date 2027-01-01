@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/updater"
 
 	"github.com/gorilla/websocket"
 )

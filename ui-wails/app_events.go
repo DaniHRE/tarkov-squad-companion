@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/integration"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/integration"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"log"
 	"time"

@@ -15,7 +15,7 @@ import (
 const (
 	// GitHub repository for releases
 	GitHubOwner = "DaniHRE"
-	GitHubRepo  = "tarkov-squad-companion"
+	GitHubRepo  = "tarkov-companion"
 
 	defaultAPIBaseURL  = "https://api.github.com"
 	releasesListPath   = "/repos/%s/%s/releases?per_page=100"

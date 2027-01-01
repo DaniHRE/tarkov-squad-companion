@@ -57,12 +57,16 @@ type sessionReleaseNote struct {
 	saved bool
 }
 
+// Keep the existing release-notes cache namespace so upgrades retain notes
+// already saved by versions that used the previous repository URL.
+const releaseNotesCacheRepository = "DaniHRE/tarkov-squad-companion"
+
 func NewReleaseNotes(client *ReleaseClient, dataDir string, installedVersion string) *ReleaseNotes {
 	installedTag, _ := noteTag(installedVersion)
 	return &ReleaseNotes{
 		client:           client,
 		dataDir:          dataDir,
-		repository:       client.owner + "/" + client.repo,
+		repository:       releaseNotesCacheRepository,
 		installedTag:     installedTag,
 		generations:      make(map[string]uint64),
 		results:          make(map[string]ReleaseNotesResult),

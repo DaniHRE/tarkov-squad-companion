@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/mapwindow"
+	"github.com/DaniHRE/tarkov-companion/internal/mapwindow"
 )
 
 func TestMapPresentationShortcutRequiresOpenMapForegroundOrTarkov(t *testing.T) {

@@ -25,7 +25,12 @@ export function exactReleaseURL(version: string, raw: string): string | null {
   const tag = `v${version.replace(/^v/, '')}`;
   if (url.origin !== 'https://github.com' || url.search || url.hash) return null;
   try {
-    if (decodeURIComponent(url.pathname) !== `/DaniHRE/tarkov-squad-companion/releases/tag/${tag}`) return null;
+    const path = decodeURIComponent(url.pathname);
+    const allowedPaths = [
+      `/DaniHRE/tarkov-companion/releases/tag/${tag}`,
+      `/DaniHRE/tarkov-squad-companion/releases/tag/${tag}`, // Cached notes may hold the previous URL.
+    ];
+    if (!allowedPaths.includes(path)) return null;
   } catch (error: unknown) {
     if (error instanceof URIError) return null;
     throw error;
@@ -43,8 +48,8 @@ export function resolveNoteURL(raw: string, note: { readonly tag: string; readon
     // Normalize dot segments at a synthetic root before adding the immutable tag path.
     const relative = new URL(raw, 'https://release.invalid/');
     const base = image
-      ? 'https://raw.githubusercontent.com/DaniHRE/tarkov-squad-companion/'
-      : 'https://github.com/DaniHRE/tarkov-squad-companion/blob/';
+      ? 'https://raw.githubusercontent.com/DaniHRE/tarkov-companion/'
+      : 'https://github.com/DaniHRE/tarkov-companion/blob/';
     return safeNoteURL(`${base}${encodeURIComponent(note.tag)}${relative.pathname}${relative.search}${relative.hash}`, image);
   } catch (error: unknown) {
     if (error instanceof TypeError) return null;

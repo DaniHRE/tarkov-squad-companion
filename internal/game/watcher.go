@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
 )
 
 // RaidInfo represents current raid information

@@ -122,7 +122,7 @@ func TestPickUpdaterAsset(t *testing.T) {
 
 func TestReleaseClient_List(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/repos/DaniHRE/tarkov-squad-companion/releases" {
+		if r.URL.Path != "/repos/DaniHRE/tarkov-companion/releases" {
 			http.NotFound(w, r)
 			return
 		}
@@ -153,7 +153,7 @@ func TestReleaseClient_List(t *testing.T) {
 
 func TestReleaseClient_LatestStableUsesDedicatedEndpoint(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/repos/DaniHRE/tarkov-squad-companion/releases/latest" {
+		if r.URL.Path != "/repos/DaniHRE/tarkov-companion/releases/latest" {
 			http.NotFound(w, r)
 			return
 		}

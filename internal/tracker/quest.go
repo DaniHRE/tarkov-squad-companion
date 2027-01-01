@@ -2,9 +2,9 @@ package tracker
 
 import (
 	"fmt"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/storage"
+	"github.com/DaniHRE/tarkov-companion/internal/game"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/storage"
 )
 
 // QuestTracker manages quest tracking with TarkovTracker API

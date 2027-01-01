@@ -1,11 +1,11 @@
 {
   "version": "3.4.1",
   "description": "Free, open-source live map tracker for Escape from Tarkov synced to tarkov.dev.",
-  "homepage": "https://github.com/DaniHRE/tarkov-squad-companion",
+  "homepage": "https://github.com/DaniHRE/tarkov-companion",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/DaniHRE/tarkov-squad-companion/releases/download/v3.4.1/TarkovSquadCompanion_windows_amd64.zip",
+      "url": "https://github.com/DaniHRE/tarkov-companion/releases/download/v3.4.1/TarkovSquadCompanion_windows_amd64.zip",
       "hash": "375f36ed1eed88755a08642d4168d238bcd77d12ee518eb8f0115ffd89cf8f95"
     }
   },
@@ -17,12 +17,12 @@
     ]
   ],
   "checkver": {
-    "github": "https://github.com/DaniHRE/tarkov-squad-companion"
+    "github": "https://github.com/DaniHRE/tarkov-companion"
   },
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/DaniHRE/tarkov-squad-companion/releases/download/v$version/TarkovSquadCompanion_windows_amd64.zip",
+        "url": "https://github.com/DaniHRE/tarkov-companion/releases/download/v$version/TarkovSquadCompanion_windows_amd64.zip",
         "hash": {
           "url": "$url.sha256"
         }

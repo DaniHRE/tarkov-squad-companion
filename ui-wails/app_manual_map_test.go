@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-companion/internal/config"
 )
 
 func TestManualMapOverridePersistsWithoutRunningIntegration(t *testing.T) {
