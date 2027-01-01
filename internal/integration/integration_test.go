@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/config"
+	"github.com/DaniHRE/tarkov-companion/internal/game"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
 )
 
 // capturingLogger is an in-memory logger.Logger that retains every entry the

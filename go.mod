@@ -1,4 +1,4 @@
-module github.com/DaniHRE/tarkov-squad-companion
+module github.com/DaniHRE/tarkov-companion
 
 go 1.25.0
 

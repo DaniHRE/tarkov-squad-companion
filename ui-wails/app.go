@@ -14,14 +14,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/integration"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/notice"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/tracker"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
+	"github.com/DaniHRE/tarkov-companion/internal/config"
+	"github.com/DaniHRE/tarkov-companion/internal/game"
+	"github.com/DaniHRE/tarkov-companion/internal/integration"
+	"github.com/DaniHRE/tarkov-companion/internal/notice"
+	"github.com/DaniHRE/tarkov-companion/internal/overlay"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/tracker"
+	"github.com/DaniHRE/tarkov-companion/internal/updater"
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )

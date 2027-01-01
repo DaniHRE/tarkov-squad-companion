@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
 	"github.com/fsnotify/fsnotify"
 )
 

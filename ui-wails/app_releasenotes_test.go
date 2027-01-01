@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
+	"github.com/DaniHRE/tarkov-companion/internal/updater"
 )
 
 func TestReleaseNotes_RequiresApplicationContext(t *testing.T) {

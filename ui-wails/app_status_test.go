@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
+	"github.com/DaniHRE/tarkov-companion/internal/config"
 )
 
 func TestGetStatusReturnsTypedIdleSnapshot(t *testing.T) {

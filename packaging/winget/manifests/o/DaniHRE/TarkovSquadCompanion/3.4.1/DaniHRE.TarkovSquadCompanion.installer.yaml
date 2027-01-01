@@ -11,7 +11,7 @@ UpgradeBehavior: install
 ReleaseDate: 2026-11-17
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/DaniHRE/tarkov-squad-companion/releases/download/v3.4.1/TarkovSquadCompanion_windows_amd64.zip
+    InstallerUrl: https://github.com/DaniHRE/tarkov-companion/releases/download/v3.4.1/TarkovSquadCompanion_windows_amd64.zip
     InstallerSha256: 375F36ED1EED88755A08642D4168D238BCD77D12EE518EB8F0115FFD89CF8F95
 ManifestType: installer
 ManifestVersion: 1.9.0

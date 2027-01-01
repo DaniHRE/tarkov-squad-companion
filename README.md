@@ -6,11 +6,11 @@
 
 **See your position on [tarkov.dev](https://tarkov.dev) maps in real time.**
 
-[![Downloads](https://img.shields.io/github/downloads/DaniHRE/tarkov-squad-companion/total?style=flat-square)](https://github.com/DaniHRE/tarkov-squad-companion/releases)
+[![Downloads](https://img.shields.io/github/downloads/DaniHRE/tarkov-companion/total?style=flat-square)](https://github.com/DaniHRE/tarkov-companion/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00D4AA?style=flat-square)](LICENSE)
 [![Built with Wails](https://img.shields.io/badge/built%20with-Wails-DF0000?style=flat-square)](https://wails.io)
 
-[Download](https://github.com/DaniHRE/tarkov-squad-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-squad-companion/issues)
+[Download](https://github.com/DaniHRE/tarkov-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-companion/issues)
 
 </div>
 
@@ -87,7 +87,7 @@ coordinates, and sends the position to the configured map integration.
 
 ## Installation
 
-1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-squad-companion/releases). Choose the latest Stable release, or select Beta in Settings to receive development updates.
+1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-companion/releases). Choose the latest Stable release, or select Beta in Settings to receive development updates.
 2. Extract the archive anywhere on your PC.
 3. Run `TarkovSquadCompanion.exe`.
 4. Follow the in-app setup wizard.
@@ -119,7 +119,7 @@ See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history.
 ## Contributing
 
 Issues and pull requests are welcome. If you find a bug or have an idea for a
-feature, please [open an issue](https://github.com/DaniHRE/tarkov-squad-companion/issues).
+feature, please [open an issue](https://github.com/DaniHRE/tarkov-companion/issues).
 
 ## Disclaimer
 

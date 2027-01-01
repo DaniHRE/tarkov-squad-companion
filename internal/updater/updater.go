@@ -18,7 +18,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
 	"github.com/inconshreveable/go-update"
 	"golang.org/x/mod/semver"
 )

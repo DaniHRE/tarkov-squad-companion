@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/notice"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/updater"
+	"github.com/DaniHRE/tarkov-companion/internal/notice"
+	"github.com/DaniHRE/tarkov-companion/internal/updater"
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"time"
 )

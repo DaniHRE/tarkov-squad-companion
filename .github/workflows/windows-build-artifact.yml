@@ -123,7 +123,7 @@ jobs:
         run: >-
           wails build -platform windows/amd64 -clean -s -nosyncgomod -skipbindings
           -o TarkovSquadCompanion.exe
-          -ldflags "-X github.com/DaniHRE/tarkov-squad-companion/internal/updater.Version=$env:BUILD_VERSION"
+          -ldflags "-X github.com/DaniHRE/tarkov-companion/internal/updater.Version=$env:BUILD_VERSION"
 
       - name: Package build and metadata
         shell: pwsh

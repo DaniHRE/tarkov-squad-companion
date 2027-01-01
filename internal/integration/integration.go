@@ -8,14 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DaniHRE/tarkov-squad-companion/internal/config"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/game"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/logger"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/monitor"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/overlay"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/position"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/tracker"
-	"github.com/DaniHRE/tarkov-squad-companion/internal/websocket"
+	"github.com/DaniHRE/tarkov-companion/internal/config"
+	"github.com/DaniHRE/tarkov-companion/internal/game"
+	"github.com/DaniHRE/tarkov-companion/internal/logger"
+	"github.com/DaniHRE/tarkov-companion/internal/monitor"
+	"github.com/DaniHRE/tarkov-companion/internal/overlay"
+	"github.com/DaniHRE/tarkov-companion/internal/position"
+	"github.com/DaniHRE/tarkov-companion/internal/tracker"
+	"github.com/DaniHRE/tarkov-companion/internal/websocket"
 )
 
 // Integration orchestrates all components of the tarkov.dev integration
