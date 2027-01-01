@@ -4,6 +4,16 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ## [Unreleased]
 
+## [1.0.9] - 2027-01-01
+
+### Added
+
+- Added global map layer preferences and an optional map preferences button controlled from Settings.
+
+### Changed
+
+- Replaced the rotating startup radar with a field map that draws the startup route as checks complete and respects reduced motion.
+
 ## [1.0.8] - 2026-12-28
 
 ### Added
