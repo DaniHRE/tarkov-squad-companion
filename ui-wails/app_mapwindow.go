@@ -36,9 +36,10 @@ var validMapPreferenceKey = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
 // MapWindowApp is a minimal Wails app that displays the player's tarkov.dev map.
 // It has no integration services — it is a pure viewer window.
 type MapWindowApp struct {
-	ctx      context.Context
-	remoteID string
-	mapName  string
+	ctx                context.Context
+	remoteID           string
+	mapName            string
+	showMapPreferences bool
 
 	// Window placement. store is guarded by mu because the poller goroutine
 	// and the pin toggle (UI thread) both save. pinMu serialises the whole
@@ -226,7 +227,11 @@ func (m *MapWindowApp) SetAppearance(a Appearance, clientSeq int) (Appearance, e
 func (m *MapWindowApp) GetMapPreferences() mapwindow.MapPreferences {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.state.Preferences
+	prefs := cloneMapPreferences(m.state.Preferences)
+	if prefs.HasGlobalFilters {
+		prefs.FiltersByMap = map[string]mapwindow.MapFilterState{}
+	}
+	return prefs
 }
 
 func cloneMapPreferences(p mapwindow.MapPreferences) mapwindow.MapPreferences {
@@ -247,7 +252,7 @@ func cloneMapPreferences(p mapwindow.MapPreferences) mapwindow.MapPreferences {
 	return p
 }
 
-// SetMapFilters persists one map's provider layer IDs. Sequence prevents a
+// SetMapFilters persists global provider layer IDs. Sequence prevents a
 // delayed bridge response from replacing a newer filter edit.
 func (m *MapWindowApp) SetMapFilters(mapName string, filters mapwindow.MapFilterState, clientSeq int) error {
 	if !validMapPreferenceKey.MatchString(mapName) {
@@ -260,10 +265,12 @@ func (m *MapWindowApp) SetMapFilters(mapName string, filters mapwindow.MapFilter
 	}
 	next := m.state
 	next.Preferences = cloneMapPreferences(m.state.Preferences)
-	next.Preferences.FiltersByMap[mapName] = filters
 	global := filters
 	next.Preferences.GlobalFilters = &global
 	next.Preferences.HasGlobalFilters = true
+	// Filters describe the user's map view and stay global across map changes.
+	// Clear legacy per-map overrides so an old value cannot shadow this save.
+	next.Preferences.FiltersByMap = map[string]mapwindow.MapFilterState{}
 	next.Preferences.Normalize()
 	if err := m.store.Save(next); err != nil {
 		return err
@@ -556,7 +563,7 @@ func (m *MapWindowApp) domReady(ctx context.Context) {
 		proxyURL += fmt.Sprintf("?connection=%s", m.remoteID)
 	}
 
-	js := fmt.Sprintf(`document.getElementById('map-frame').src = %q;`, proxyURL)
+	js := fmt.Sprintf(`document.getElementById('map-settings-btn').hidden=%t;document.getElementById('map-frame').src=%q;`, !m.showMapPreferences, proxyURL)
 	wailsRuntime.WindowExecJS(ctx, js)
 	stop, err := startMapHotkey(func(foregroundPID uint32, foregroundImage string) {
 		m.mu.Lock()
@@ -576,11 +583,12 @@ func (m *MapWindowApp) domReady(ctx context.Context) {
 }
 
 // RunMapWindow launches the standalone map viewer window.
-func RunMapWindow(remoteID, mapName string) {
+func RunMapWindow(remoteID, mapName string, showMapPreferences bool) {
 	app := &MapWindowApp{
-		remoteID: remoteID,
-		mapName:  mapName,
-		store:    mapwindow.NewStore(mapWindowStatePath()),
+		remoteID:           remoteID,
+		mapName:            mapName,
+		showMapPreferences: showMapPreferences,
+		store:              mapwindow.NewStore(mapWindowStatePath()),
 	}
 
 	var ok bool
