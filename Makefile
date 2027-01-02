@@ -1,4 +1,4 @@
-# Tarkov Squad Companion Makefile
+# Tarkov Companion Makefile
 #
 # Layout: the solo desktop app is built with Wails from ui-wails/.
 #
@@ -73,7 +73,7 @@ version:
 	@echo "Git Commit: ${GIT_COMMIT}"
 
 help:
-	@echo "Tarkov Squad Companion - Available targets:"
+	@echo "Tarkov Companion - Available targets:"
 	@echo ""
 	@echo "  Desktop app (root Go module + ui-wails)"
 	@echo "    frontend      - Install frontend deps and build embedded assets"

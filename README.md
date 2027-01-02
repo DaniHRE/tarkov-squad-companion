@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="Branding/tarkov-squad-companion-icon.png" alt="Tarkov Squad Companion" width="160" />
+<img src="Branding/tarkov-companion-icon.png" alt="Tarkov Companion" width="160" />
 
-# Tarkov Squad Companion
+# Tarkov Companion
 
 **See your position on [tarkov.dev](https://tarkov.dev) maps in real time.**
 
@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-00D4AA?style=flat-square)](LICENSE)
 [![Built with Wails](https://img.shields.io/badge/built%20with-Wails-DF0000?style=flat-square)](https://wails.io)
 
-[Download](https://github.com/DaniHRE/tarkov-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-squad-companion-compares) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-companion/issues)
+[Download](https://github.com/DaniHRE/tarkov-companion/releases) · [Safety FAQ](#safety-privacy--anti-cheat-faq) · [Compare Tools](#how-tarkov-companion-compares) · [Changelog](CHANGELOG.md) · [Report a Bug](https://github.com/DaniHRE/tarkov-companion/issues)
 
 </div>
 
@@ -18,13 +18,13 @@
 
 ## About
 
-Tarkov Squad Companion is a lightweight Windows companion app for **Escape from Tarkov**
+Tarkov Companion is a lightweight Windows companion app for **Escape from Tarkov**
 that monitors your game and automatically syncs your in-raid coordinates to the
 interactive maps on [tarkov.dev](https://tarkov.dev). Take a screenshot in-game
 and your marker appears on the map — no memory injection and no game
 modification.
 
-> **Note:** Tarkov Squad Companion is an independent companion app and is not affiliated with Battlestate Games.
+> **Note:** Tarkov Companion is an independent companion app and is not affiliated with Battlestate Games.
 
 <table>
   <tr>
@@ -38,7 +38,7 @@ modification.
 </div>
 
 This repository contains the desktop application source, product documentation,
-packaging metadata, and release documentation for Tarkov Squad Companion.
+packaging metadata, and release documentation for Tarkov Companion.
 
 ## Features
 
@@ -51,9 +51,9 @@ packaging metadata, and release documentation for Tarkov Squad Companion.
 - **Solo by Design** — Position data goes to your own tarkov.dev map session
 - **Quest Tracking** — Optional [TarkovTracker](https://tarkovtracker.org) integration
 
-## How Tarkov Squad Companion Compares
+## How Tarkov Companion Compares
 
-| Feature | Tarkov Squad Companion | Tarkov Pilot | Tarkov Market Live | Tarkov Questie | TarkovMonitor |
+| Feature | Tarkov Companion | Tarkov Pilot | Tarkov Market Live | Tarkov Questie | TarkovMonitor |
 |---|---|---|---|---|---|
 | **Price** | Free | Free client (Market features gated) | Paid subscription | Paid / freemium | Free |
 | **Open Source** | MIT | Closed | Closed | Closed | GPL-3.0 |
@@ -64,20 +64,20 @@ packaging metadata, and release documentation for Tarkov Squad Companion.
 
 ## Safety, Privacy & Anti-Cheat FAQ
 
-- **Does it inject into Escape from Tarkov or read memory?** No. Tarkov Squad Companion never attaches to the game process, reads RAM, hooks rendering APIs, or modifies game files. It watches your local EFT screenshot folder and parses coordinates from screenshot filenames alongside local game logs for map detection.
+- **Does it inject into Escape from Tarkov or read memory?** No. Tarkov Companion never attaches to the game process, reads RAM, hooks rendering APIs, or modifies game files. It watches your local EFT screenshot folder and parses coordinates from screenshot filenames alongside local game logs for map detection.
 - **Do my screenshots or logs leave my PC?** No. Only parsed map coordinates are sent to your `tarkov.dev` session.
 - **Can I verify the binaries?** Yes — inspect the Go/Wails source in this repo and verify every release zip against its published `.sha256` file.
 
 ## How It Works
 
 When you take a screenshot in Tarkov, the game saves your coordinates in the
-screenshot filename. Tarkov Squad Companion watches the screenshot folder, extracts those
+screenshot filename. Tarkov Companion watches the screenshot folder, extracts those
 coordinates, and sends the position to the configured map integration.
 
-1. **Setup** — Download Tarkov Squad Companion and follow the setup wizard.
+1. **Setup** — Download Tarkov Companion and follow the setup wizard.
 2. **Connect** — Configure the map integration and optional quest tracking.
 3. **Play** — Load into a raid and use your screenshot key when position data is needed.
-4. **See Your Position** — Tarkov Squad Companion updates the map from the detected coordinates.
+4. **See Your Position** — Tarkov Companion updates the map from the detected coordinates.
 
 ## Requirements
 
@@ -87,20 +87,20 @@ coordinates, and sends the position to the configured map integration.
 
 ## Installation
 
-1. Download `TarkovSquadCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-companion/releases). Choose the latest Stable release, or select Beta in Settings to receive development updates.
+1. Download `TarkovCompanion_windows_amd64.zip` from the [Releases page](https://github.com/DaniHRE/tarkov-companion/releases). Choose the latest Stable release, or select Beta in Settings to receive development updates.
 2. Extract the archive anywhere on your PC.
-3. Run `TarkovSquadCompanion.exe`.
+3. Run `TarkovCompanion.exe`. When applying an update, the app renames the existing executable automatically and keeps its saved settings and local history.
 4. Follow the in-app setup wizard.
 
 Each release also includes SHA-256 checksum files for download verification.
 
-> Tarkov Squad Companion does not read or modify game memory. It watches local files used
+> Tarkov Companion does not read or modify game memory. It watches local files used
 > by its supported integrations and communicates with external services through
 > their network interfaces.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for Tarkov Squad Companion release history.
+See [CHANGELOG.md](CHANGELOG.md) for Tarkov Companion release history.
 
 ---
 
@@ -123,7 +123,7 @@ feature, please [open an issue](https://github.com/DaniHRE/tarkov-companion/issu
 
 ## Disclaimer
 
-Tarkov Squad Companion is a community-made tool and is **not affiliated with Battlestate
+Tarkov Companion is a community-made tool and is **not affiliated with Battlestate
 Games** or the official Escape from Tarkov product. All trademarks belong to
 their respective owners.
 

@@ -5,7 +5,7 @@
 **Estado:** shell, Setup e Dashboard/mapa integrados em `dev`; o workflow de artefato Windows também foi integrado. A inspeção do Dashboard em 800×600 continua pendente.
 **Alvo:** aplicativo desktop Windows Wails/React atual. O site Astro foi removido; “site” nesta solicitação foi interpretado como a interface do aplicativo.
 
-**Direção confirmada pelo proprietário:** chegar a um design minimalista, funcional e distintamente focado no Tarkov Squad Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes devem ser propostos com base nas telas e tarefas reais. Impeccable não faz parte do fluxo de trabalho.
+**Direção confirmada pelo proprietário:** chegar a um design minimalista, funcional e distintamente focado no Tarkov Companion. Esta decisão orienta hierarquia, densidade, componentes e motion. Não significa escolher uma paleta ou tipografia sem descoberta; esses detalhes devem ser propostos com base nas telas e tarefas reais. Impeccable não faz parte do fluxo de trabalho.
 
 **Direção visual escolhida em 2026-12-21:** “Cartografia de campo”, apresentada durante a V1 e escolhida pelo proprietário. O mapa solo lidera a shell; coordenadas e caminhos discretos dão hierarquia aos dados. A paleta aprovada para o conceito é azul-noturno e superfícies foscas com âmbar reservado a ações/seleção. O ícone do app fica na marca da navegação lateral, fora da barra superior. Os registros de sketches da V1 em `.impeccable/` são apenas material histórico e não fazem parte do fluxo de trabalho atual; usá-los não é necessário para novas alterações. O sketch usou conteúdo ilustrativo; valores de quests não são dados de produção.
 
@@ -13,7 +13,7 @@
 
 ## Objetivo
 
-Criar uma experiência visual coesa, minimalista e focada em Tarkov Squad Companion, substituindo a aparência atual que o proprietário considera estranha, sem perder as capacidades ou fluxos do app. O trabalho cobre o sistema visual, as telas, as animações, scrollbars e a área superior da janela com menus próprios e controles Windows funcionais.
+Criar uma experiência visual coesa, minimalista e focada em Tarkov Companion, substituindo a aparência atual que o proprietário considera estranha, sem perder as capacidades ou fluxos do app. O trabalho cobre o sistema visual, as telas, as animações, scrollbars e a área superior da janela com menus próprios e controles Windows funcionais.
 
 Não escolher paleta, tipografia ou metáfora antes da descoberta visual com o proprietário. Os tokens teal/âmbar atuais são baseline, não compromisso para o redesign.
 

@@ -1,6 +1,6 @@
 # Service boundaries
 
-This is the current service map for the Tarkov Squad Companion desktop app.
+This is the current service map for the Tarkov Companion desktop app.
 
 | Capability | Owner | Data flow |
 |---|---|---|
