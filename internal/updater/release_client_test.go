@@ -118,6 +118,22 @@ func TestPickUpdaterAsset(t *testing.T) {
 	if _, err := pickUpdaterAsset(&ghRelease{TagName: "v1.0.0"}); err == nil {
 		t.Error("missing asset should error")
 	}
+
+	legacyName := fmt.Sprintf("TarkovSquadCompanion_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
+	legacy := &ghRelease{TagName: "v1.0.8", Assets: []ghAsset{{Name: legacyName, BrowserDownloadURL: "https://example.com/legacy.zip"}}}
+	asset, err := pickUpdaterAsset(legacy)
+	if err != nil || asset.Name != legacyName {
+		t.Fatalf("legacy release asset was not selected: asset=%+v err=%v", asset, err)
+	}
+
+	preferCurrent := &ghRelease{TagName: "v1.0.10", Assets: []ghAsset{
+		{Name: legacyName, BrowserDownloadURL: "https://example.com/legacy.zip"},
+		{Name: wantName, BrowserDownloadURL: "https://example.com/current.zip"},
+	}}
+	asset, err = pickUpdaterAsset(preferCurrent)
+	if err != nil || asset.Name != wantName {
+		t.Fatalf("current release asset was not preferred: asset=%+v err=%v", asset, err)
+	}
 }
 
 func TestReleaseClient_List(t *testing.T) {

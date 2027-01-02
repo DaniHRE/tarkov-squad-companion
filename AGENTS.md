@@ -14,7 +14,7 @@ Estas instruções valem para todo o repositório. Instruções em subpastas pod
 
 - Os nomes antigos só podem permanecer em identificadores técnicos que preservem dados, upgrades ou interoperabilidade já existentes. Documente a razão junto ao código e não os mostre na interface.
 - `%APPDATA%/TarkovSquadCompanion`, o identificador antigo de instância e o namespace antigo do cache de notas são dados compatíveis. Não os renomeie sem migração comprovadamente segura e cobertura de testes.
-- O updater deve aceitar os assets atuais `TarkovCompanion_windows_amd64.zip`, verificar o SHA-256 e, no Windows, migrar o nome do executável antigo para `TarkovCompanion.exe` durante o reinício. Não remova configurações, logs ou estado salvo.
+- O updater novo prefere `TarkovCompanion_windows_amd64.zip`, mas também aceita `TarkovSquadCompanion_windows_amd64.zip` para instalações e releases antigos. Mantenha o alias e seu SHA-256 nos builds novos para que versões antigas consigam atualizar; os dois ZIPs contêm o mesmo executável novo. No Windows, renomeie o executável antigo durante o reinício sem remover configurações, logs ou estado salvo.
 - URLs com o slug anterior podem existir apenas como compatibilidade de notas salvas e redirecionamentos históricos. Links novos usam `DaniHRE/tarkov-companion`.
 - Não reescreva histórico Git nem altere identificadores externos publicados como Winget sem considerar a migração dos usuários existentes.
 
