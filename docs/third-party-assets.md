@@ -13,9 +13,9 @@ The complete license text is included beside the SVG files as `LICENSE.md`.
 The artwork is bundled for the Dashboard's map preview. It is not the satellite
 tile imagery used by the interactive tarkov.dev map. The source project also
 prohibits use of its artwork in software designed to facilitate cheating or an
-unfair advantage, including in-game radar or ESP overlays. Tarkov Squad
-Companion uses screenshot filenames and local game logs; it does not read game
-memory or inject into the game process.
+unfair advantage, including in-game radar or ESP overlays. Tarkov Companion
+uses screenshot filenames and local game logs; it does not read game memory or
+inject into the game process.
 
 The current catalog provides SVGs for Streets, Ground Zero, Customs, Factory,
 Interchange, Lighthouse, Reserve, Shoreline, Terminal and Woods. The `/Labs.svg`

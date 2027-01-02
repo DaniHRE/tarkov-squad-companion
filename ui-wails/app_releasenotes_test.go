@@ -47,7 +47,7 @@ func TestReleaseNotes_OfferedPayloadIsAvailableAfterRestart(t *testing.T) {
 	dir := t.TempDir()
 	app := NewApp(dir)
 	app.rememberOfferedRelease(&updater.UpdateInfo{
-		Version: "3.3.4", ReleaseURL: "https://github.com/DaniHRE/tarkov-squad-companion/releases/tag/v3.3.4",
+		Version: "3.3.4", ReleaseURL: "https://github.com/DaniHRE/tarkov-companion/releases/tag/v3.3.4",
 		ReleaseDate: time.Date(2026, time.September, 5, 0, 0, 0, 0, time.UTC), ReleaseName: "Release", ReleaseBody: "# Offered notes",
 	})
 

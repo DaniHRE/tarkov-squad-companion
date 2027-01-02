@@ -19,11 +19,11 @@ const threePartFleetNote = "tags are three-part semver; malformed tags must be s
 func testReleases() []ghRelease {
 	return []ghRelease{
 		{TagName: "v3.4.0-beta.2", Prerelease: true, PublishedAt: time.Now().Add(-1 * time.Hour),
-			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b2.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b2.zip"}}},
 		{TagName: "v3.4.0-beta.1", Prerelease: true, PublishedAt: time.Now().Add(-48 * time.Hour),
-			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b1.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/b1.zip"}}},
 		{TagName: "v3.3.3", PublishedAt: time.Now().Add(-720 * time.Hour),
-			Assets: []ghAsset{{Name: "TarkovSquadCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/s.zip"}}},
+			Assets: []ghAsset{{Name: "TarkovCompanion_windows_amd64.zip", BrowserDownloadURL: "https://example.com/s.zip"}}},
 		{TagName: "bad-tag", PublishedAt: time.Now(), Assets: []ghAsset{{Name: "x.zip"}}},
 	}
 }
@@ -90,13 +90,13 @@ func TestGetFromList_ExactTag(t *testing.T) {
 
 func TestPickUpdaterAsset(t *testing.T) {
 	// Match the release workflow convention independently of GetAssetName.
-	wantName := fmt.Sprintf("TarkovSquadCompanion_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
+	wantName := fmt.Sprintf("TarkovCompanion_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
 	for _, tag := range []string{"v3.3.4", "v3.3.4-beta.2"} {
 		t.Run(tag, func(t *testing.T) {
 			rel := &ghRelease{
 				TagName: tag,
 				Assets: []ghAsset{
-					{Name: fmt.Sprintf("TarkovSquadCompanion-%s-Windows-x64.zip", tag)},
+					{Name: fmt.Sprintf("TarkovCompanion-%s-Windows-x64.zip", tag)},
 					{Name: "TarkovMapSync-windows-amd64.exe.zip"},
 					{Name: wantName + ".sha256"},
 					{Name: wantName, BrowserDownloadURL: "https://example.com/updater.zip", Size: 123},
@@ -117,6 +117,22 @@ func TestPickUpdaterAsset(t *testing.T) {
 	}
 	if _, err := pickUpdaterAsset(&ghRelease{TagName: "v1.0.0"}); err == nil {
 		t.Error("missing asset should error")
+	}
+
+	legacyName := fmt.Sprintf("TarkovSquadCompanion_%s_%s.zip", runtime.GOOS, runtime.GOARCH)
+	legacy := &ghRelease{TagName: "v1.0.8", Assets: []ghAsset{{Name: legacyName, BrowserDownloadURL: "https://example.com/legacy.zip"}}}
+	asset, err := pickUpdaterAsset(legacy)
+	if err != nil || asset.Name != legacyName {
+		t.Fatalf("legacy release asset was not selected: asset=%+v err=%v", asset, err)
+	}
+
+	preferCurrent := &ghRelease{TagName: "v1.0.10", Assets: []ghAsset{
+		{Name: legacyName, BrowserDownloadURL: "https://example.com/legacy.zip"},
+		{Name: wantName, BrowserDownloadURL: "https://example.com/current.zip"},
+	}}
+	asset, err = pickUpdaterAsset(preferCurrent)
+	if err != nil || asset.Name != wantName {
+		t.Fatalf("current release asset was not preferred: asset=%+v err=%v", asset, err)
 	}
 }
 

@@ -117,7 +117,7 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 			s.SetCurrentMap("customs")
 		}(i)
 	}
-	// Overlap a second viewer connect (sendFullState) and /squad-companion/state with broadcasts.
+	// Overlap a second viewer connect (sendFullState) and /tarkov-companion/state with broadcasts.
 	go func() {
 		defer wg.Done()
 		url := fmt.Sprintf("ws://127.0.0.1:%d/ws", port)
@@ -131,7 +131,7 @@ func TestConcurrentBroadcastDoesNotPanic(t *testing.T) {
 	}()
 	go func() {
 		defer wg.Done()
-		resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/squad-companion/state", port))
+		resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/tarkov-companion/state", port))
 		if err != nil {
 			return
 		}
@@ -176,13 +176,13 @@ func TestHandleAcceptCookies(t *testing.T) {
 	s.cookiesAccepted = false
 
 	getRec := httptest.NewRecorder()
-	s.handleAcceptCookies(getRec, httptest.NewRequest(http.MethodGet, "/squad-companion/accept-cookies", nil))
+	s.handleAcceptCookies(getRec, httptest.NewRequest(http.MethodGet, "/tarkov-companion/accept-cookies", nil))
 	if getRec.Result().StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("GET status %d, want 405", getRec.Result().StatusCode)
 	}
 
-	cross := httptest.NewRequest(http.MethodPost, "/squad-companion/accept-cookies", nil)
-	cross.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
+	cross := httptest.NewRequest(http.MethodPost, "/tarkov-companion/accept-cookies", nil)
+	cross.Header.Set("X-Tarkov-Companion-Accept-Cookies", "1")
 	cross.Header.Set("Origin", "https://evil.example")
 	crossRec := httptest.NewRecorder()
 	s.handleAcceptCookies(crossRec, cross)
@@ -190,8 +190,8 @@ func TestHandleAcceptCookies(t *testing.T) {
 		t.Fatalf("cross-origin POST status %d, want 403", crossRec.Result().StatusCode)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/squad-companion/accept-cookies", nil)
-	req.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
+	req := httptest.NewRequest(http.MethodPost, "/tarkov-companion/accept-cookies", nil)
+	req.Header.Set("X-Tarkov-Companion-Accept-Cookies", "1")
 	rec := httptest.NewRecorder()
 	s.handleAcceptCookies(rec, req)
 
@@ -284,7 +284,7 @@ func TestOverlayWebSocketRejectsCrossOrigin(t *testing.T) {
 
 func TestHandleStateRejectsCrossOrigin(t *testing.T) {
 	s := NewServer(44444, nopLogger{})
-	req := httptest.NewRequest(http.MethodGet, "/squad-companion/state", nil)
+	req := httptest.NewRequest(http.MethodGet, "/tarkov-companion/state", nil)
 	req.Header.Set("Origin", "https://evil.example")
 	rec := httptest.NewRecorder()
 	s.handleState(rec, req)
@@ -297,7 +297,7 @@ func TestHandleStateReturnsSessionToWailsOrigin(t *testing.T) {
 	s := NewServer(44444, nopLogger{})
 	s.SetCurrentMap("interchange")
 	s.SetSelfRemoteID("NEW456")
-	req := httptest.NewRequest(http.MethodGet, "/squad-companion/state", nil)
+	req := httptest.NewRequest(http.MethodGet, "/tarkov-companion/state", nil)
 	req.Header.Set("Origin", "http://wails.localhost")
 	rec := httptest.NewRecorder()
 	s.handleState(rec, req)
@@ -319,7 +319,7 @@ func TestHandleStateReturnsSessionToWailsOrigin(t *testing.T) {
 
 func TestMapRefreshLogPreflightAndStateValidation(t *testing.T) {
 	s := NewServer(44444, nopLogger{})
-	preflight := httptest.NewRequest(http.MethodOptions, "/squad-companion/map-refresh-log", nil)
+	preflight := httptest.NewRequest(http.MethodOptions, "/tarkov-companion/map-refresh-log", nil)
 	preflight.Header.Set("Origin", "http://wails.localhost")
 	rec := httptest.NewRecorder()
 	s.handleMapRefreshLog(rec, preflight)
@@ -330,7 +330,7 @@ func TestMapRefreshLogPreflightAndStateValidation(t *testing.T) {
 		t.Fatal("preflight did not echo the trusted Wails origin")
 	}
 
-	request := httptest.NewRequest(http.MethodPost, "/squad-companion/map-refresh-log", strings.NewReader(`{"state":"requested"}`))
+	request := httptest.NewRequest(http.MethodPost, "/tarkov-companion/map-refresh-log", strings.NewReader(`{"state":"requested"}`))
 	request.Header.Set("Origin", "http://wails.localhost")
 	request.Header.Set("Content-Type", "application/json")
 	result := httptest.NewRecorder()
@@ -339,7 +339,7 @@ func TestMapRefreshLogPreflightAndStateValidation(t *testing.T) {
 		t.Fatalf("valid refresh log status = %d, want 204", result.Code)
 	}
 
-	request = httptest.NewRequest(http.MethodPost, "/squad-companion/map-refresh-log", strings.NewReader(`{"state":"failed","reason":"untrusted"}`))
+	request = httptest.NewRequest(http.MethodPost, "/tarkov-companion/map-refresh-log", strings.NewReader(`{"state":"failed","reason":"untrusted"}`))
 	request.Header.Set("Origin", "http://wails.localhost")
 	result = httptest.NewRecorder()
 	s.handleMapRefreshLog(result, request)

@@ -9,16 +9,19 @@ import (
 )
 
 func TestWindowsRestartPowerShellPreservesUnicodeAndShellCharacters(t *testing.T) {
-	exePath := `C:\Users\julio\OneDrive\Área de Trabalho\Squad's %APPDATA%\TarkovSquadCompanion.exe`
+	exePath := `C:\Users\julio\OneDrive\Área de Trabalho\Player's %APPDATA%\TarkovSquadCompanion.exe`
 	command := windowsRestartPowerShell(exePath, 1234)
 
-	if !strings.Contains(command, `'C:\Users\julio\OneDrive\Área de Trabalho\Squad''s %APPDATA%\TarkovSquadCompanion.exe'`) {
+	if !strings.Contains(command, `'C:\Users\julio\OneDrive\Área de Trabalho\Player''s %APPDATA%\TarkovSquadCompanion.exe'`) {
 		t.Fatalf("restart command did not preserve the executable path safely: %s", command)
 	}
 	if !strings.Contains(command, "Wait-Process -Id 1234") {
 		t.Fatalf("restart command does not wait for the current process: %s", command)
 	}
-	if !strings.Contains(command, `-WorkingDirectory 'C:\Users\julio\OneDrive\Área de Trabalho\Squad''s %APPDATA%'`) {
+	if !strings.Contains(command, `-Destination 'C:\Users\julio\OneDrive\Área de Trabalho\Player''s %APPDATA%\TarkovCompanion.exe' -Force`) {
+		t.Fatalf("restart command does not migrate the executable to the Tarkov Companion filename: %s", command)
+	}
+	if !strings.Contains(command, `-WorkingDirectory 'C:\Users\julio\OneDrive\Área de Trabalho\Player''s %APPDATA%'`) {
 		t.Fatalf("restart command does not set the executable directory: %s", command)
 	}
 

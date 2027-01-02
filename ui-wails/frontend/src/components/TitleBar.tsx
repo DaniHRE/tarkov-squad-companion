@@ -69,7 +69,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ onOpenMap }) => {
                   {({ active }) => <button className={menuItemClass({ active })} onClick={() => { void onOpenMap(); }}>Open map</button>}
                 </Menu.Item>
               )}
-              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={Quit}>Quit Tarkov Squad Companion</button>}</Menu.Item>
+              <Menu.Item>{({ active }) => <button className={menuItemClass({ active })} onClick={Quit}>Quit Tarkov Companion</button>}</Menu.Item>
             </Menu.Items>
           </Transition>
         </Menu>

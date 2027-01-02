@@ -2,7 +2,7 @@
 // it was, how big, pinned) and appearance (map shape and map opacity),
 // restored the next time it opens.
 //
-// State lives in %APPDATA%\TarkovSquadCompanion\mapwindow.json, owned by the map window
+// State lives in the legacy %APPDATA%\TarkovSquadCompanion\mapwindow.json path to preserve saved map state.
 // child process alone (never config.json: two writers is a corruption risk).
 // Writes sync a temporary file before replacement; anything unreadable loads
 // as Defaults() and is rewritten on the next save.

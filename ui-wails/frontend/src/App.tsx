@@ -11,7 +11,7 @@ import { Settings } from './pages/Settings';
 import { Logs } from './pages/Logs';
 import { Setup } from './pages/Setup';
 import { CheckStartupPaths, GetConfig, GetStatus, GetUpdateStatus } from '../wailsjs/go/main/App';
-import appIcon from './assets/images/tarkov-squad-companion-icon.png';
+import appIcon from './assets/images/tarkov-companion-icon.png';
 import type { Status } from './types';
 import { parseUpdateStatus, type UpdateStatus } from './types/updater';
 
@@ -73,14 +73,14 @@ function StartupScreen({ steps }: { steps: StartupStep[] }) {
       transition={{ duration: reduceMotion ? 0 : 0.52, ease: [0.16, 1, 0.3, 1] }}
       role="status"
       aria-live="polite"
-      aria-label="Carregando Tarkov Squad Companion"
+      aria-label="Carregando Tarkov Companion"
     >
       <section className="w-full max-w-4xl border border-shell-border bg-shell-rail shadow-2xl shadow-black/25">
         <header className="flex items-center justify-between border-b border-shell-border px-5 py-4 sm:px-7">
           <div className="flex items-center gap-3">
             <m.img src={appIcon} alt="" className="h-10 w-10 rounded-sm object-contain" />
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-shell-muted">Tarkov Squad Companion</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-shell-muted">Tarkov Companion</p>
               <h1 className="mt-0.5 text-sm font-semibold tracking-wide">FIELD SYSTEMS / STARTUP</h1>
             </div>
           </div>

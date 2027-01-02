@@ -1,10 +1,10 @@
 # Changelog
 
-All notable public changes to Tarkov Squad Companion are documented here.
+All notable public changes to Tarkov Companion are documented here.
 
 ## [Unreleased]
 
-## [1.0.10] - 2027-01-01
+## [2.0.0] - 2027-01-01
 
 ### Added
 
@@ -14,6 +14,7 @@ All notable public changes to Tarkov Squad Companion are documented here.
 ### Changed
 
 - Renamed the repository to `DaniHRE/tarkov-companion` and updated update checks and links while preserving cached release notes from existing installs.
+- Renamed the application, Windows executable, primary release archive, map window, and current documentation to **Tarkov Companion**. A checksum-verified legacy archive alias lets older updaters install the new executable; the updater renames it after applying the update. Saved settings, logs, map state, and cached release notes remain in their existing locations.
 
 ## [1.0.8] - 2026-12-28
 
@@ -98,7 +99,7 @@ All notable public changes to Tarkov Squad Companion are documented here.
 
 ### Changed
 
-- First Stable release of Tarkov Squad Companion.
+- First Stable release of Tarkov Companion.
 - Stable update checks now follow the latest published stable release, separately from Beta builds.
 
 ## [0.0.1-beta.5] - 2026-12-21

@@ -6,7 +6,7 @@ Escape from Tarkov players who want their own position and map visible during se
 
 ## Product Purpose
 
-Tarkov Squad Companion shows the player's own position on Tarkov maps and keeps supporting capabilities such as quests, logs, screenshots, and integrations close at hand. Success means a player can understand their current map and position while keeping useful session information accessible.
+Tarkov Companion shows the player's own position on Tarkov maps and keeps supporting capabilities such as quests, logs, screenshots, and integrations close at hand. Success means a player can understand their current map and position while keeping useful session information accessible.
 
 ## Positioning
 
@@ -28,14 +28,14 @@ Players use the Windows desktop app alongside Escape from Tarkov during preparat
 
 ## Brand Commitments
 
-- Product name: Tarkov Squad Companion.
-- The owner approved a minimal, functional experience focused on Tarkov Squad Companion.
+- Product name: Tarkov Companion.
+- The owner approved a minimal, functional experience focused on Tarkov Companion.
 - The application icon is not part of the top menu bar; it belongs elsewhere in the application interface.
 
 ## Evidence on Hand
 
 - Existing application source, routes, and assets are in `ui-wails/`.
-- The repository includes the Tarkov Squad Companion icon at `ui-wails/frontend/src/assets/images/tarkov-squad-companion-icon.png`.
+- The repository includes the Tarkov Companion icon at `ui-wails/frontend/src/assets/images/tarkov-companion-icon.png`.
 - No committed visual-regression goldens were found during the initial audit. The current Wails runtime was inspected at 800×600 and 1280×800 for Setup and at 800×600 for the primary shell; screenshots were inspected live and not retained as repository artifacts.
 
 ## Product Principles

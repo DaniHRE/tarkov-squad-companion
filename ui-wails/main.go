@@ -38,7 +38,7 @@ func main() {
 	app := NewApp(dataDir)
 
 	err := wails.Run(&options.App{
-		Title:     "Tarkov Squad Companion",
+		Title:     "Tarkov Companion",
 		Width:     1280,
 		Height:    800,
 		MinWidth:  800,
@@ -53,6 +53,7 @@ func main() {
 		OnDomReady:       app.domReady,
 		OnBeforeClose:    app.beforeClose,
 		SingleInstanceLock: &options.SingleInstanceLock{
+			// Preserve the app lock ID so an old process cannot race the renamed app.
 			UniqueId: "TarkovSquadCompanion.MainWindow",
 		},
 		Bind: []interface{}{
@@ -74,7 +75,7 @@ func main() {
 
 // resolveDataDir returns the application data directory.
 // If an explicit --config path was given, use its parent directory.
-// Otherwise default to %AppData%/TarkovSquadCompanion, creating it if needed.
+// Keep the original data directory so existing installs retain settings and logs.
 // If a config.json exists next to the exe (legacy location), migrate it.
 func resolveDataDir(explicitConfig string) string {
 	if explicitConfig != "" {

@@ -11,6 +11,11 @@ on:
         required: false
         default: 0.0.0-dev
         type: string
+      replace_published_release:
+        description: Replace assets on the already published Stable release for this exact tag
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -122,22 +127,26 @@ jobs:
         shell: pwsh
         run: >-
           wails build -platform windows/amd64 -clean -s -nosyncgomod -skipbindings
-          -o TarkovSquadCompanion.exe
+          -o TarkovCompanion.exe
           -ldflags "-X github.com/DaniHRE/tarkov-companion/internal/updater.Version=$env:BUILD_VERSION"
 
       - name: Package build and metadata
         shell: pwsh
         run: |
-          $binary = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovSquadCompanion.exe'
-          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
-          $archive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
+          $binary = Join-Path $env:GITHUB_WORKSPACE 'ui-wails/build/bin/TarkovCompanion.exe'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovCompanion-release'
+          $archive = Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip'
+          $legacyArchive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
           if (!(Test-Path -LiteralPath $binary)) { throw "Wails did not produce the expected app: $binary" }
           New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
           Compress-Archive -LiteralPath $binary -DestinationPath $archive -CompressionLevel Optimal
           $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path -Leaf $archive)" | Set-Content -LiteralPath "$archive.sha256" -Encoding utf8NoBOM
+          Copy-Item -LiteralPath $archive -Destination $legacyArchive
+          $legacyHash = (Get-FileHash -LiteralPath $legacyArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$legacyHash  $(Split-Path -Leaf $legacyArchive)" | Set-Content -LiteralPath "$legacyArchive.sha256" -Encoding utf8NoBOM
           @(
-            "Product: Tarkov Squad Companion",
+            "Product: Tarkov Companion",
             "Version: $env:BUILD_VERSION",
             "Source commit: $env:GITHUB_SHA",
             "Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
@@ -146,11 +155,13 @@ jobs:
       - name: Upload testable build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: TarkovSquadCompanion-Windows-amd64-${{ github.run_id }}
+          name: TarkovCompanion-Windows-amd64-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/TarkovSquadCompanion-release/TarkovSquadCompanion_windows_amd64.zip
-            ${{ runner.temp }}/TarkovSquadCompanion-release/TarkovSquadCompanion_windows_amd64.zip.sha256
-            ${{ runner.temp }}/TarkovSquadCompanion-release/BUILD-INFO.txt
+            ${{ runner.temp }}/TarkovCompanion-release/TarkovCompanion_windows_amd64.zip
+            ${{ runner.temp }}/TarkovCompanion-release/TarkovCompanion_windows_amd64.zip.sha256
+            ${{ runner.temp }}/TarkovCompanion-release/TarkovSquadCompanion_windows_amd64.zip
+            ${{ runner.temp }}/TarkovCompanion-release/TarkovSquadCompanion_windows_amd64.zip.sha256
+            ${{ runner.temp }}/TarkovCompanion-release/BUILD-INFO.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -180,38 +191,51 @@ jobs:
       - name: Download tested artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: TarkovSquadCompanion-Windows-amd64-${{ github.run_id }}
-          path: ${{ runner.temp }}/TarkovSquadCompanion-release
+          name: TarkovCompanion-Windows-amd64-${{ github.run_id }}
+          path: ${{ runner.temp }}/TarkovCompanion-release
 
       - name: Verify downloaded artifact checksum
         shell: pwsh
         run: |
-          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
-          $archive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
-          $checksum = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovCompanion-release'
+          $archive = Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip'
+          $checksum = Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip.sha256'
+          $legacyArchive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
+          $legacyChecksum = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'
           $expected = ((Get-Content -LiteralPath $checksum -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw 'Downloaded release asset does not match its SHA-256 file.' }
+          $legacyExpected = ((Get-Content -LiteralPath $legacyChecksum -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $legacyActual = (Get-FileHash -LiteralPath $legacyArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($legacyActual -ne $legacyExpected) { throw 'Legacy updater asset does not match its SHA-256 file.' }
 
       - name: Create draft release with tested assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPLACE_PUBLISHED_RELEASE: ${{ inputs.replace_published_release }}
         run: |
           $version = $env:GITHUB_REF_NAME.Substring(1)
-          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovCompanion-release'
           $assets = @(
+            (Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip'),
+            (Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip.sha256'),
             (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'),
             (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'),
             (Join-Path $artifactDir 'BUILD-INFO.txt')
           )
-          $existingDraft = gh release view $env:GITHUB_REF_NAME --json isDraft --jq .isDraft 2>$null
+          $existing = gh release view $env:GITHUB_REF_NAME --json isDraft,isPrerelease,tagName 2>$null
           if ($LASTEXITCODE -eq 0) {
-            if ($existingDraft.Trim() -ne 'true') { throw 'Refusing to change an already published release. Use a new version tag.' }
+            $release = $existing | ConvertFrom-Json
+            if (!$release.isDraft) {
+              if ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:REPLACE_PUBLISHED_RELEASE -ne 'true' -or $release.isPrerelease -or $release.tagName -ne $env:GITHUB_REF_NAME) {
+                throw 'A published release can only be replaced by an explicit workflow_dispatch on that exact Stable tag.'
+              }
+            }
             gh release upload $env:GITHUB_REF_NAME @assets --clobber
-            if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not update the existing draft assets.' }
+            if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not update the existing release assets.' }
           } else {
-            $releaseArgs = @($env:GITHUB_REF_NAME) + $assets + @('--verify-tag', '--generate-notes', '--title', "Tarkov Squad Companion v$version")
+            $releaseArgs = @($env:GITHUB_REF_NAME) + $assets + @('--verify-tag', '--generate-notes', '--title', "Tarkov Companion v$version")
             $releaseArgs += '--draft'
             gh release create @releaseArgs
             if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not create the draft release.' }
@@ -228,25 +252,30 @@ jobs:
       - name: Download tested artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: TarkovSquadCompanion-Windows-amd64-${{ github.run_id }}
-          path: ${{ runner.temp }}/TarkovSquadCompanion-release
+          name: TarkovCompanion-Windows-amd64-${{ github.run_id }}
+          path: ${{ runner.temp }}/TarkovCompanion-release
 
       - name: Verify downloaded artifact checksum
         shell: pwsh
         run: |
-          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
-          $archive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
-          $checksum = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovCompanion-release'
+          $archive = Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip'
+          $checksum = Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip.sha256'
+          $legacyArchive = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'
+          $legacyChecksum = Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'
           $expected = ((Get-Content -LiteralPath $checksum -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw 'Downloaded beta asset does not match its SHA-256 file.' }
+          $legacyExpected = ((Get-Content -LiteralPath $legacyChecksum -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+          $legacyActual = (Get-FileHash -LiteralPath $legacyArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($legacyActual -ne $legacyExpected) { throw 'Legacy beta updater asset does not match its SHA-256 file.' }
 
       - name: Publish beta pre-release for the app updater
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovSquadCompanion-release'
+          $artifactDir = Join-Path $env:RUNNER_TEMP 'TarkovCompanion-release'
           $info = Get-Content -LiteralPath (Join-Path $artifactDir 'BUILD-INFO.txt')
           $versionLine = $info | Where-Object { $_ -like 'Version: *' } | Select-Object -First 1
           if (!$versionLine) { throw 'Build metadata is missing its version.' }
@@ -254,6 +283,8 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+-beta\.\d+$') { throw "Unexpected beta version: $version" }
           $tag = "v$version"
           $assets = @(
+            (Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip'),
+            (Join-Path $artifactDir 'TarkovCompanion_windows_amd64.zip.sha256'),
             (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip'),
             (Join-Path $artifactDir 'TarkovSquadCompanion_windows_amd64.zip.sha256'),
             (Join-Path $artifactDir 'BUILD-INFO.txt')
@@ -264,6 +295,6 @@ jobs:
             if ($release.isDraft -or !$release.isPrerelease) { throw 'Existing beta tag is not a published pre-release.' }
             gh release upload $tag @assets --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --generate-notes --title "Tarkov Squad Companion v$version"
+            gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --generate-notes --title "Tarkov Companion v$version"
           }
           if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI could not publish the beta pre-release.' }

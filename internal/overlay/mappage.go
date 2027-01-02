@@ -7,7 +7,7 @@ const mapPageHTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tarkov Map – Tarkov Squad Companion</title>
+  <title>Tarkov Map – Tarkov Companion</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
@@ -222,7 +222,7 @@ const mapPageHTML = `<!DOCTYPE html>
 
 <div id="status-bar">
   <div class="status-dot" id="statusDot"></div>
-  <span id="statusText">Connecting to Tarkov Squad Companion…</span>
+  <span id="statusText">Connecting to Tarkov Companion…</span>
 </div>
 
 <script>
@@ -231,7 +231,7 @@ const mapPageHTML = `<!DOCTYPE html>
 // ── Configuration ──────────────────────────────────────────────────────────
 
 const WS_URL   = 'ws://localhost:44444/ws';
-const API_URL  = 'http://localhost:44444/squad-companion/state';
+const API_URL  = 'http://localhost:44444/tarkov-companion/state';
 
 // Map configs: bounds = [[minZ, minX], [maxZ, maxX]] in game-world coords.
 // Leaflet CRS.Simple maps lat→Z, lng→X from game coordinates.
@@ -460,7 +460,7 @@ function connectWS() {
 
   ws.onopen = () => {
     connected = true;
-    setStatus(true, 'Connected to Tarkov Squad Companion');
+    setStatus(true, 'Connected to Tarkov Companion');
   };
 
   ws.onclose = () => {

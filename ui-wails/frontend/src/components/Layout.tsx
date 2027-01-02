@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext';
 import { cn } from '../utils';
 import { StatusIndicator } from './ui';
 import { TitleBar } from './TitleBar';
-import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
+import TarkovCompanionLogo from '../assets/images/tarkov-companion-icon.png';
 import { GetVersion, OpenMapWindow } from '../../wailsjs/go/main/App';
 import { Badge } from './ui';
 
@@ -49,9 +49,9 @@ export function Layout() {
         <div className="relative flex flex-col h-full">
           {/* Logo/Title */}
           <div className="flex items-center gap-3 h-16 px-5 border-b border-shell-border">
-            <img src={SquadCompanionLogo} alt="" aria-hidden="true" className="w-9 h-9 flex-shrink-0" />
+            <img src={TarkovCompanionLogo} alt="" aria-hidden="true" className="w-9 h-9 flex-shrink-0" />
             <div className="flex flex-col">
-              <h1 className="text-sm font-semibold text-shell-text leading-tight">Tarkov Squad Companion</h1>
+              <h1 className="text-sm font-semibold text-shell-text leading-tight">Tarkov Companion</h1>
               <span className="text-xs text-shell-muted leading-tight">Solo map session</span>
             </div>
           </div>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Tarkov Map – Tarkov Squad Companion</title>
+  <title>Tarkov Map – Tarkov Companion</title>
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
@@ -207,7 +207,7 @@
   <div id="content">
     <div id="loading" role="status" aria-live="polite">
       <div class="spin"></div>
-      <div class="logo">TARKOV SQUAD COMPANION</div>
+      <div class="logo">TARKOV COMPANION</div>
       <div class="sub">Loading map...</div>
     </div>
     <iframe id="map-frame" title="Shared Tarkov map" aria-busy="true" onload="handleMapLoad()"></iframe>
@@ -224,7 +224,7 @@
     async function reportMapRefresh(state, reason, origin) {
       if (!origin) return;
       try {
-        const response = await fetch(`${origin}/squad-companion/map-refresh-log`, {
+        const response = await fetch(`${origin}/tarkov-companion/map-refresh-log`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ state, reason }),
@@ -299,7 +299,7 @@
       try {
         const preferences = await window.go.main.MapWindowApp.GetMapPreferences();
         frame.contentWindow.postMessage({
-          source: 'tarkov-squad-companion', type: 'restore-map-preferences', mapName, preferences,
+          source: 'tarkov-companion', type: 'restore-map-preferences', mapName, preferences,
         }, frameOrigin());
       } catch (error) {
         console.error('Failed to read map preferences:', error);
@@ -310,7 +310,7 @@
       const frame = document.getElementById('map-frame');
       if (event.source !== frame.contentWindow || event.origin !== frameOrigin()) return;
       const message = event.data;
-      if (!message || message.source !== 'tarkov-squad-companion') return;
+      if (!message || message.source !== 'tarkov-companion') return;
       if (message.type === 'map-text-focus') {
         window.go.main.MapWindowApp.SetMapTextFocus(message.focused === true);
         return;
@@ -349,7 +349,7 @@
     function reloadMapFrameForReset() {
       const frame = document.getElementById('map-frame');
       if (frame.contentWindow) frame.contentWindow.postMessage({
-        source: 'tarkov-squad-companion', type: 'reset-map-view',
+        source: 'tarkov-companion', type: 'reset-map-view',
       }, frameOrigin());
     }
 
@@ -396,7 +396,7 @@
         // The parent app may have captured a newer Remote ID or map since this
         // child window opened. Read the local source of truth before reloading
         // the provider so a recovery cannot reconnect to stale session state.
-        const response = await fetch(`${currentURL.origin}/squad-companion/state`, { cache: 'no-store' });
+        const response = await fetch(`${currentURL.origin}/tarkov-companion/state`, { cache: 'no-store' });
         if (!response.ok) throw new Error(`state request returned ${response.status}`);
         const state = await response.json();
         if (sequence !== mapRefreshSequence || sequence !== activeRefreshSequence) return;

@@ -1,73 +1,65 @@
-# Tarkov Squad Companion — Agent e colaboração
+# Tarkov Companion — instruções de trabalho
 
-Estas regras aplicam-se ao repositório inteiro. Se uma pasta tiver instruções locais próprias, siga-as junto com este arquivo. Em conflito, mensagens recentes e explícitas do proprietário prevalecem sobre instruções antigas.
+Estas instruções valem para todo o repositório. Instruções em subpastas podem acrescentar regras. Um pedido recente e explícito do proprietário prevalece sobre instruções antigas.
 
-## Produto e stack
+## Produto
 
-- Produto: aplicativo desktop Windows **Tarkov Squad Companion**. O site Astro foi removido por decisão do proprietário; não recrie site, Pages ou publicação web sem pedido novo.
-- Stack ativa: Go `1.25.0` conforme `go.mod`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind. O mapa é solo e usa tarkov.dev para a posição do próprio jogador.
-- Preserve os fluxos e a capacidade existentes: setup, dashboard, mapa e minimap, screenshots/logs locais, quests e providers, notices e updater. O produto é solo.
-- O padrão do produto é Tarkov PvE: toda seleção de modo Tarkov deve iniciar em PvE quando não houver uma preferência explícita salva. Manter essa escolha consistente entre setup, quests/providers e superfícies que venham a expor o modo; não voltar silenciosamente para PvP.
-- A paleta escura com teal/âmbar e o estilo atual são referências do estado existente, não uma decisão final para o redesign planejado. Não escolher uma nova direção visual antes da etapa de descoberta e aprovação descrita em [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md).
+- O produto e a marca atuais são **Tarkov Companion**. Não use “Squad Companion” em interface, título, executável, pacote novo, README, documentação atual, changelog novo ou metadados de release.
+- O aplicativo é um companion solo para Windows: posição própria enviada à sessão tarkov.dev, mapa/minimapa, setup, dashboard, quests/providers, screenshots e logs locais, notices e updater.
+- Tarkov PvE é o padrão quando não há preferência salva. Preserve escolhas explícitas do usuário.
+- O site Astro foi removido. Não recrie site, GitHub Pages ou publicação web sem novo pedido.
+- A marca visual aprovada é minimalista, legível durante o uso e focada no mapa. Consulte `PRODUCT.md`, `docs/plans/visual-design-refactor.md` e evidências reais antes de propor mudanças visuais.
 
-## Arquitetura e limites
+## Compatibilidade de nomes antigos
 
-- `ui-wails/` é o shell desktop. Go/Wails mantém filesystem, watchers, screenshot/log parsing, janelas Windows, storage local, updater e integrações locais.
-- `ui-wails/frontend/` é a interface React/TypeScript. Use tipos estritos, componentes funcionais e APIs Wails específicas. Não exponha filesystem, tokens ou APIs genéricas ao renderer.
-- Mantenha bindings Wails estreitos. Arquivos em `ui-wails/frontend/wailsjs/` são gerados; altere o código Go e regenere bindings com Wails quando necessário, nunca edite o gerado como fonte de verdade.
-- Não adicionar Electron, backend próprio ou serviço de posição compartilhada. A posição solo usa tarkov.dev.
-- Tarkov.dev, TarkovTracker, GitHub Releases e notices são providers externos independentes. Não criar proxies próprios para eles nem mudar seus contratos como parte de uma tarefa visual.
-- Não ler/modificar memória do jogo, injetar no processo, interceptar tráfego ou ampliar as integrações além do que o app atual usa.
+- Os nomes antigos só podem permanecer em identificadores técnicos que preservem dados, upgrades ou interoperabilidade já existentes. Documente a razão junto ao código e não os mostre na interface.
+- `%APPDATA%/TarkovSquadCompanion`, o identificador antigo de instância e o namespace antigo do cache de notas são dados compatíveis. Não os renomeie sem migração comprovadamente segura e cobertura de testes.
+- O updater novo prefere `TarkovCompanion_windows_amd64.zip`, mas também aceita `TarkovSquadCompanion_windows_amd64.zip` para instalações e releases antigos. Mantenha o alias e seu SHA-256 nos builds novos para que versões antigas consigam atualizar; os dois ZIPs contêm o mesmo executável novo. No Windows, renomeie o executável antigo durante o reinício sem remover configurações, logs ou estado salvo.
+- URLs com o slug anterior podem existir apenas como compatibilidade de notas salvas e redirecionamentos históricos. Links novos usam `DaniHRE/tarkov-companion`.
+- Não reescreva histórico Git nem altere identificadores externos publicados como Winget sem considerar a migração dos usuários existentes.
 
-## Design e experiência
+## Stack e limites
 
-- O plano atual de redesign é [`docs/plans/visual-design-refactor.md`](docs/plans/visual-design-refactor.md). Implementar por fatias; não iniciar uma reescrita visual ampla sem baseline, descoberta e critérios de aceitação.
-- Impeccable foi usado na V1 da interface e está aposentado neste projeto. Não invocar sua skill, comandos, referências, servidor, gerador ou hooks em nenhuma tarefa do repositório. Não instalar, atualizar, configurar ou remover a instalação global da ferramenta.
-- A direção aprovada pelo proprietário é minimalista e focada no Tarkov Squad Companion: hierarquia clara, leitura rápida durante o uso do app e ornamentação reduzida. Decisões visuais futuras devem seguir descoberta do produto, evidência das telas, critérios de aceitação, acessibilidade e revisão renderizada, sem depender de Impeccable.
-- Antes de escolher cores, metáforas, fontes ou direção visual, faça a descoberta com o proprietário. Verifique a ausência/presença de `PRODUCT.md` e `DESIGN.md`; registre produto e sistema visual somente com contexto confirmado.
-- Para trabalho visual, inventarie a tela real, preserve conteúdo e comportamento útil, traduza a direção aprovada em decisões consistentes, use tokens compartilhados, trate estados e acessibilidade, e revise o resultado renderizado nos tamanhos suportados.
-- Coloque cores, superfícies, tipografia, espaçamento, bordas, foco, sombras e movimento em tokens reutilizáveis. Não crie cores locais concorrentes sem motivo documentado. Se Tailwind e CSS definirem o mesmo token, mantenha uma fonte de verdade.
-- Menus, barras de título, controles de janela, scrollbars e overlays devem funcionar com mouse, teclado, foco visível e leitores de tela. A área draggable da janela não pode capturar botões ou menus.
-- Animação deve explicar mudança de estado ou orientar atenção. Respeite `prefers-reduced-motion`, mantenha conteúdo legível sem animação e evite loops decorativos, tremores ou movimento que bloqueie tarefas.
-- Trate o app como desktop, não como página mobile. Verifique limites Wails, escala/DPI, tamanhos mínimos de janela, WebView2, redimensionamento e minimap/overlay separadamente.
-- Para novo asset, confira licença, origem, resolução e contraste. Preserve notices, créditos e MIT License.
+- Go `1.25.0`, Wails v2, React 18, TypeScript estrito, Vite e Tailwind.
+- `ui-wails/` controla filesystem, watchers, parsing local, janelas, storage, updater e integrações locais. O renderer React não recebe acesso genérico ao filesystem, tokens ou APIs locais.
+- Mantenha bindings Wails estreitos. `ui-wails/frontend/wailsjs/` é gerado; corrija a fonte Go e regenere quando necessário.
+- Não adicione Electron, backend próprio ou posição compartilhada. Não crie proxies para tarkov.dev, TarkovTracker, GitHub Releases ou notices, nem altere contratos externos sem escopo explícito.
+- Não leia ou modifique memória do jogo, injete no processo, intercepte tráfego ou amplie integrações além das existentes.
 
-## Git, branches e publicação
+## Interface e acessibilidade
 
-- **Significado padrão de DEV:** quando o proprietário disser “mandar para DEV”, “integrar em DEV” ou apenas “DEV”, isso significa integrar na branch **local** `dev`. Não faça push, não publique artefato e não altere `origin/dev` por inferência. “Commitar” também não autoriza push.
-- `main` é a linha Stable; `dev` é a linha local de integração. Todo trabalho entra primeiro em `dev`, sem commit direto em `main` nem integração de feature diretamente em `main`.
-- **Push remoto exige pedido literal.** Só envie alterações quando o proprietário disser explicitamente para subir/enviar ao repositório remoto, fazer push, ou atualizar `origin/dev`. Não faça push de branch de trabalho como etapa automática. Um pedido para integrar em `dev` autoriza apenas o merge local.
-- Antes de começar: confira `git status`, HEAD local de `dev`, branches abertas e refs remotas com `git fetch origin` para informação. Comece com árvore limpa. A branch de trabalho parte do HEAD mais recente de `dev` **local**. Se `origin/dev` estiver divergente, mostre os SHAs e não faça pull, merge, rebase ou reset automático; reconcilie só quando isso for necessário e autorizado para a ação pedida.
-- Crie uma branch curta por fatia a partir de `dev` local, com prefixo pelo tipo de trabalho: `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `ci/<slug>`, `refactor/<slug>` ou `test/<slug>`. Use Conventional Commits. Não use `codex/` no nome das branches.
-- Cada branch tem escopo e critério de conclusão claros. Se `dev` local avançar durante o trabalho, integre o HEAD local recente à branch antes de validar; não reescreva branches já compartilhadas.
-- **Sequência obrigatória para integrar localmente em DEV:** (1) revisar diff completo, status e `git diff --check`; (2) executar checks aplicáveis e registrar resultados; (3) fazer commits pequenos na branch de trabalho; (4) integrar em `dev` local sem squash e sem rebase, preferindo `git merge --no-ff`; (5) confirmar que os commits estão ancestrais de `dev` e que a árvore está limpa; (6) remover a branch local de trabalho. Esta sequência não envia nada ao remoto.
-- **Sequência remota, somente após pedido literal de push:** (1) confirmar o pedido e explicar que push em `dev` dispara CI e o workflow de Windows/Beta, que publica atualização no canal Beta conforme configurado; (2) verificar se `origin/dev` ainda é ancestral do `dev` local; se houver divergência, parar e apresentar os SHAs, sem resolver automaticamente; (3) enviar somente `dev`; (4) conferir o SHA remoto e todos os workflows disparados; (5) remover eventual branch remota apenas se ela tiver sido enviada e seus commits estiverem preservados em `origin/dev`. Push de Beta não significa autorização para promover `main` nem publicar Stable.
-- Nunca misture uma branch incompleta em `dev` e nunca use `main` para contornar um check que falhou. Se um gate falhar, mantenha a branch aberta, corrija a causa e repita os checks antes de prosseguir.
-- Quando autorizado, push em `dev` dispara CI e build Windows/Beta e pode publicar a atualização no canal Beta. Aguarde todos os workflows daquele SHA terminarem; confirme sucesso, nome/versão, assets, checksum e commit de origem antes de chamar a Beta de pronta ou usá-la como candidata Stable. Um job iniciado ou um artifact isolado não equivale a build remoto validado.
-- **Promoção Stable sem back-merge:** `dev` é a única linha de integração e `main` recebe exatamente um fast-forward do conteúdo já integrado e validado em `dev`. Não crie commits exclusivos em `main`; merges de feature em `dev` podem usar `--no-ff`, mas promoção `dev` → `main` deve usar `--ff-only`. Assim, entre promoções, `main` permanece ancestral de `dev` e não há back-merge.
-- **Sequência obrigatória para Stable:** (1) preparar changelog, metadados de versão e instruções em branch baseada no `dev` local; (2) integrar a branch em `dev` local sem squash; (3) somente depois de pedido literal, enviar `dev` e aguardar CI/build Windows/Beta passarem no SHA remoto; (4) testar/revisar a candidata e corrigir falhas ainda em `dev`; (5) atualizar refs e confirmar que `origin/main` é ancestral de `origin/dev`; se não for, parar, apresentar os SHAs e inspecionar a divergência, sem reset, force-push, merge de reconciliação ou back-merge; (6) por pedido explícito para promoção Stable, avançar `main` somente com `git merge --ff-only origin/dev` e enviar `main`; se o fast-forward falhar, parar e explicar a causa, sem criar merge commit; (7) criar a tag SemVer estável (`vMAJOR.MINOR.PATCH`) **no commit já enviado a `main`**, nunca diretamente em `dev`; (8) aguardar o workflow da tag e verificar Draft Release, arquivos Windows, SHA-256, metadados e notas; (9) publicar a Draft somente com autorização explícita para aquela release e confirmar que aparece no feed Stable do updater. Não pular nem antecipar etapas.
-- **Notas públicas da release:** antes de publicar uma Draft Stable, substituir qualquer descrição que contenha apenas notas geradas automaticamente ou um link de comparação por notas legíveis derivadas da seção correspondente do `CHANGELOG.md`. Resumir mudanças adicionadas, alteradas e corrigidas, incluir um link para o changelog da tag e conferir o texto exibido na página pública depois da publicação.
-- A publicação de uma release não gera um commit de sincronização. Após o fast-forward, `main` e `dev` apontam para o mesmo commit; novos trabalhos entram em `dev`, que pode avançar até a próxima promoção. Se alguém criar um commit diretamente em `main` ou ele deixar de ser ancestral de `dev`, pare e apresente a divergência para correção explícita; não faça back-merge automaticamente.
-- A pipeline de tag Stable cria uma Draft Release depois de compilar/testar o commit marcado. Draft não é release publicada e não aparece para usuários do canal Stable. Winget, quando configurado, é uma etapa posterior separada e requer a autorização prevista.
-- Antes de mudar o repositório para público, audite arquivos atuais, branches, tags, releases, artefatos e histórico Git por referências/credenciais/metadados que não podem ser expostos. Limpar apenas a árvore atual não apaga dados de commits antigos. Se a limpeza exigir reescrever histórico, invalidar tags/releases ou force-push, não faça isso sem autorização explícita que nomeie esse impacto; mantenha privado até a limpeza ser concluída e verificada.
-- Remova branches de trabalho locais somente após confirmar que os commits foram preservados em `dev` local. Remova branch remota apenas se ela tiver sido enviada mediante pedido explícito e os commits estiverem preservados no remoto de destino. Mantenha `main` e `dev`; não apague, renomeie ou force-push branches principais como atalho.
-- Commits usam Conventional Commits, com escopo quando ajuda: `feat(ui): ...`, `fix(window): ...`, `style(ui): ...`, `refactor(ui): ...`, `test(ui): ...`, `docs(plan): ...`, `ci: ...`.
-- Um commit deve representar uma alteração coesa e revisável. Não empilhe limpeza sem relação, backend, interface, pipeline e documentação em um único commit. Atualize plano/matriz na mesma fatia quando o estado do plano mudar.
-- Antes de cada commit: `git diff --check`, revisar o diff completo e `git status`. Não incluir `.env`, tokens, chaves, screenshots de usuário, arquivos temporários, logs ou artefatos gerados de build.
+- Faça mudanças visuais em fatias pequenas, com baseline e critérios de aceitação. Preserve capacidades e conteúdo útil.
+- Impeccable está aposentado neste projeto: não invoque, instale, configure, atualize ou remova sua ferramenta, skill, servidor, gerador ou hooks.
+- Use tokens compartilhados para cor, superfície, tipografia, espaçamento, bordas, foco, sombra e movimento. Evite fontes de verdade duplicadas entre Tailwind e CSS.
+- Menus, controles, overlays e scrollbars precisam de mouse, teclado, foco visível e semântica acessível. A região arrastável não pode capturar controles.
+- Movimento deve comunicar estado, respeitar `prefers-reduced-motion` e manter conteúdo legível sem animação.
+- Trate o app como desktop Windows: valide WebView2, DPI, redimensionamento, tamanho mínimo 800×600 e baseline 1280×800. Inspecione minimapa e overlay separadamente quando afetados.
+- Para assets novos, confirme licença, origem, resolução e contraste. Preserve atribuições, notices e MIT License.
 
-## Testes e evidência
+## Git e branches
 
-- Frontend, em `ui-wails/frontend/`: `npm ci`, `npm test`, `npm run build`.
-- Go, na raiz: `go test ./...` e `go vet ./...`. O frontend precisa ser compilado antes porque `ui-wails/main.go` embute `frontend/dist`.
-- Desktop Windows: `wails dev` para desenvolvimento e `wails build -platform windows/amd64` para validar packaging. Verifique `wails --help` se a versão local mudar antes de usar flags.
-- Para cada comportamento alterado, valide estado normal, vazio/loading, erro/desconexão, foco/teclado e limites de tamanho aplicáveis. Visual deve ser inspecionado em janela mínima 800×600 e baseline 1280×800; acrescente DPI/tamanhos que exponham problemas.
-- Testes locais validam apenas o comportamento local; não declarar comportamento de providers externos como verificado hosted sem evidência real.
-- Não declarar compatibilidade, release ou CI prontos sem o comando e resultado observados. Registre bloqueios com estado, impacto e próxima ação necessária.
+- Comece verificando `git status`, `git fetch origin`, HEAD de `dev`, branches e divergência com refs remotas. Não descarte trabalho do usuário.
+- `dev` é a linha local de integração; `main` é Stable. “Mandar para DEV” autoriza merge local em `dev`, não push. Commit não autoriza push.
+- Crie branch curta a partir do `dev` local: `feat/`, `fix/`, `docs/`, `ci/`, `refactor/` ou `test/`. Use Conventional Commits. Não trabalhe diretamente em `main`.
+- Antes de cada commit, revise o diff completo, `git status` e `git diff --check`. Faça commits coesos. Não inclua segredos, `.env`, logs, screenshots privados ou artefatos de build.
+- Para integrar em `dev`: validar, commitar na branch, `git merge --no-ff` em `dev`, confirmar ancestralidade e árvore limpa, então remover a branch de trabalho. Não faça squash nem rebase para essa integração.
+- Push requer pedido explícito. Antes de enviar `dev`, confirme que `origin/dev` é ancestral do `dev` local. Push em `dev` dispara CI e build/publicação Beta; acompanhe todos os jobs e confirme assets e metadados daquele SHA.
+- Promoção Stable: prepare changelog e versão em branch baseada em `dev`; integre em `dev`; após autorização literal de push, valide CI e build remoto; confirme `origin/main` ancestral de `origin/dev`; faça apenas fast-forward de `main` para `origin/dev`; envie `main`; crie tag SemVer no commit já enviado a `main`.
+- A pipeline Stable cria Draft. Confira commit, versão, ZIP, checksum, BUILD-INFO e notas legíveis derivadas do changelog. Publicar requer autorização explícita para aquela release.
+- Release/tag/assets já publicados são imutáveis por padrão. Substituí-los, mover tag publicada, apagar release ou force-push exige pedido explícito que identifique a versão e o impacto. Se a versão instalada já for igual à versão sobrescrita, o updater não oferecerá essa substituição; use nova versão para atualização automática.
+- Nunca misture branch incompleta em `dev` nem contorne gate por meio de `main`. Pare diante de divergência inesperada e mostre os SHAs.
 
-## Estado operacional atual
+## Validação
 
-- `dev` e `main` incluem a tag de commit `v1.0.0` e as capturas atuais do README. A Stable `v1.0.0` passou CI/build Windows e foi publicada com ZIP Windows x64, SHA-256 e `BUILD-INFO.txt`. O repositório continua privado; usuários externos não conseguem baixar a release enquanto essa visibilidade não mudar. Revalidar refs e estado da release no início da próxima sessão.
-- As branches locais/remotas `docs/public-repository-cleanup` e `docs/stable-v1.0.0` foram confirmadas como ancestrais de `dev`/`main` e removidas depois da integração.
-- O histórico ainda contém referências anteriores ao nome atual do produto em commits antigos. A árvore atual foi limpa, mas o repositório permanece privado até qualquer decisão autorizada e validação de limpeza do histórico.
-- O plano de refatoração visual está em andamento por fatias; verificar `docs/plans/visual-design-refactor.md` para estado e próximos critérios.
-- A remoção do antigo diretório local de configuração foi concluída e confirmada ausente neste workstation.
+- Frontend: em `ui-wails/frontend/`, `npm ci`, `npm test` e `npm run build`.
+- Go: na raiz, `go test ./...` e `go vet ./...`; compile o frontend antes porque `ui-wails/main.go` embute `frontend/dist`.
+- Windows: `wails build -platform windows/amd64`. Confira `wails --help` antes de usar flags se a versão instalada mudar.
+- Para comportamentos alterados, cubra sucesso, loading/vazio, erro/desconexão, teclado/foco e tamanhos relevantes. Não declare provider externo validado sem observação real.
+- Relate comandos e resultados observados; diferencie build local, CI, Beta e Stable publicada.
+
+## Estado a verificar
+
+- Repositório público: `DaniHRE/tarkov-companion`.
+- `dev` e `main` devem permanecer na mesma linha de integração; verifique refs e release Stable atuais no começo de cada tarefa.
+- A última versão publicada pode divergir do código local. Confirme tag, commit, assets e feed do updater antes de qualquer promoção ou substituição.
+- O histórico pode conter nomes e URLs antigos. Não os reescreva sem autorização explícita para invalidar tags/releases e alterar histórico remoto.

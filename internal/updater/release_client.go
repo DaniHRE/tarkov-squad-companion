@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"runtime"
 	"time"
 
 	"golang.org/x/mod/semver"
@@ -224,13 +225,18 @@ func getFromList(releases []ghRelease, version string) (*ghRelease, error) {
 }
 
 // pickUpdaterAsset returns the asset matching the updater naming convention
-// (e.g. "TarkovSquadCompanion_windows_amd64.zip") for the current platform.
+// (e.g. "TarkovCompanion_windows_amd64.zip") for the current platform.
 func pickUpdaterAsset(rel *ghRelease) (*ghAsset, error) {
-	want := GetAssetName() + updaterAssetSuffix
-	for i := range rel.Assets {
-		if rel.Assets[i].Name == want {
-			return &rel.Assets[i], nil
+	wants := []string{
+		GetAssetName() + updaterAssetSuffix,
+		fmt.Sprintf("TarkovSquadCompanion_%s_%s%s", runtime.GOOS, runtime.GOARCH, updaterAssetSuffix),
+	}
+	for _, want := range wants {
+		for i := range rel.Assets {
+			if rel.Assets[i].Name == want {
+				return &rel.Assets[i], nil
+			}
 		}
 	}
-	return nil, fmt.Errorf("release %s has no asset %q", rel.TagName, want)
+	return nil, fmt.Errorf("release %s has no updater asset matching %q or %q", rel.TagName, wants[0], wants[1])
 }
