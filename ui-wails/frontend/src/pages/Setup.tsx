@@ -17,7 +17,7 @@ import {
 } from '../../wailsjs/go/main/App';
 import type { Config } from '../types';
 import { TitleBar } from '../components/TitleBar';
-import SquadCompanionLogo from '../assets/images/tarkov-squad-companion-icon.png';
+import TarkovCompanionLogo from '../assets/images/tarkov-companion-icon.png';
 
 const STEPS = [
   { id: 1, title: 'Overview', description: 'Your solo map workspace' },
@@ -114,8 +114,8 @@ export function Setup() {
       <header className="shrink-0 border-b border-shell-border bg-shell-rail">
         <div className="mx-auto flex max-w-5xl items-center gap-5 px-5 py-3 sm:px-8">
           <div className="flex min-w-0 shrink-0 items-center gap-2.5">
-            <img src={SquadCompanionLogo} alt="" aria-hidden="true" className="h-7 w-7" />
-            <span className="hidden text-xs font-semibold text-shell-text sm:block">Tarkov Squad Companion</span>
+            <img src={TarkovCompanionLogo} alt="" aria-hidden="true" className="h-7 w-7" />
+            <span className="hidden text-xs font-semibold text-shell-text sm:block">Tarkov Companion</span>
           </div>
           <div className="min-w-0 flex-1" aria-label={`Setup step ${currentStep} of ${STEPS.length}: ${step.title}`}>
             <ol className="flex items-center gap-2" aria-label="Setup progress">

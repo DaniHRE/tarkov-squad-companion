@@ -26,7 +26,7 @@ var mapWindowAssets embed.FS
 
 // mapWindowClass is the Win32 window class the map window registers under.
 // It must be unique so FindWindow can locate the HWND Wails does not expose.
-const mapWindowClass = "TarkovSquadCompanion.MapWindow"
+const mapWindowClass = "TarkovCompanion.MapWindow"
 
 const expandedMapWidthDIP = 1000
 const expandedMapHeightDIP = 700
@@ -536,7 +536,7 @@ func (m *MapWindowApp) flushPlacement() {
 	}
 }
 
-// mapWindowStatePath is %APPDATA%\TarkovSquadCompanion\mapwindow.json. Kept apart from
+// mapWindowStatePath keeps the legacy %APPDATA%\TarkovSquadCompanion path to preserve saved map state.
 // config.json: two processes writing one file is a corruption risk, and the
 // map window child has no config plumbing.
 func mapWindowStatePath() string {
@@ -612,7 +612,7 @@ func RunMapWindow(remoteID, mapName string, showMapPreferences bool) {
 
 	size := mapwindow.LaunchSize(app.state)
 	wails.Run(&options.App{ //nolint:errcheck
-		Title:     "Tarkov Map – Tarkov Squad Companion",
+		Title:     "Tarkov Map – Tarkov Companion",
 		Width:     size.W,
 		Height:    size.H,
 		MinWidth:  200,

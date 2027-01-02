@@ -308,7 +308,7 @@ export function Settings() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-4xl font-bold brand-text mb-2">Settings</h1>
-          <p className="text-text-secondary">Configure your Tarkov Squad Companion experience</p>
+          <p className="text-text-secondary">Configure your Tarkov Companion experience</p>
         </div>
         <div className="flex items-center gap-3">
           {saveMessage && (

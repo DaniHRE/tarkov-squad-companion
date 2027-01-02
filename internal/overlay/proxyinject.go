@@ -5,8 +5,8 @@ package overlay
 // tarkov.dev; this script does not open another socket or publish markers.
 const proxyInjectScript = `
 (function () {
-  if (window._tarkovSquadCompanionMapSetup) return;
-  window._tarkovSquadCompanionMapSetup = true;
+  if (window._tarkovCompanionMapSetup) return;
+  window._tarkovCompanionMapSetup = true;
 
   var style = document.createElement('style');
   style.textContent = '.navigation { display: none !important; } body { padding-top: 0 !important; }';
@@ -34,7 +34,7 @@ const proxyInjectScript = `
       if (!id || id.length < 2 || id.length > 10 || /click|connect/i.test(id)) return;
       sent = true;
       clearInterval(idPoll);
-      fetch('/squad-companion/capture-id', {
+      fetch('/tarkov-companion/capture-id', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId: id })
@@ -42,18 +42,18 @@ const proxyInjectScript = `
     }, 500);
   })();
 
-  var mapInstance = window.__tarkovSquadCompanionLeafletMap || null;
+  var mapInstance = window.__tarkovCompanionLeafletMap || null;
   function captureMap(map) {
     if (map && mapInstance !== map) {
       mapInstance = map;
-      window.__tarkovSquadCompanionLeafletMap = map;
+      window.__tarkovCompanionLeafletMap = map;
       map.on('moveend zoomend', scheduleViewportSave);
     }
   }
 
   if (mapInstance) captureMap(mapInstance);
   document.addEventListener('sc-leaflet-map-ready', function () {
-    captureMap(window.__tarkovSquadCompanionLeafletMap);
+    captureMap(window.__tarkovCompanionLeafletMap);
   });
 
   function hookMap() {
@@ -71,7 +71,7 @@ const proxyInjectScript = `
 
   // Map preferences are owned by the companion process. The proxy page only
   // adapts tarkov.dev's controls and sends user changes across postMessage.
-  var preferenceSource = 'tarkov-squad-companion';
+  var preferenceSource = 'tarkov-companion';
   var parentOrigin = '';
   try { parentOrigin = new URL(document.referrer).origin; } catch (_) {}
   var activeMapName = '';
@@ -379,9 +379,9 @@ const proxyInjectScript = `
       if (seen) {
         clearInterval(timer);
         fillMapAfterConsent();
-        fetch('/squad-companion/accept-cookies', {
+        fetch('/tarkov-companion/accept-cookies', {
           method: 'POST',
-          headers: { 'X-Squad-Companion-Accept-Cookies': '1' }
+          headers: { 'X-Tarkov-Companion-Accept-Cookies': '1' }
         }).catch(function () {});
         return;
       }
@@ -405,8 +405,8 @@ const proxyPreloadScript = `
     if (installed || !value || !value.Map || !value.Map.addInitHook) return;
     installed = true;
     value.Map.addInitHook(function () {
-      if (!window.__tarkovSquadCompanionLeafletMap) {
-        window.__tarkovSquadCompanionLeafletMap = this;
+      if (!window.__tarkovCompanionLeafletMap) {
+        window.__tarkovCompanionLeafletMap = this;
         document.dispatchEvent(new Event('sc-leaflet-map-ready'));
       }
     });

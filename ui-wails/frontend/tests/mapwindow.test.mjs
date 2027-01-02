@@ -35,7 +35,7 @@ before(async () => {
   });
   frameServer = createServer(async (req, res) => {
     const requestOrigin = req.headers.origin ?? '';
-    if (req.url?.startsWith('/squad-companion/state')) {
+    if (req.url?.startsWith('/tarkov-companion/state')) {
       res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Cache-Control', 'no-store');
@@ -43,7 +43,7 @@ before(async () => {
       res.end(JSON.stringify(sessionState));
       return;
     }
-    if (req.url?.startsWith('/squad-companion/map-refresh-log')) {
+    if (req.url?.startsWith('/tarkov-companion/map-refresh-log')) {
       res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
       if (req.method === 'OPTIONS') {
@@ -164,7 +164,7 @@ test('refresh reloads only the embedded map and shows loading feedback', async t
 test('refresh reports a local session read failure and leaves retry available', async t => {
   const { page } = await openWindow(t);
   const eventsAtStart = refreshEvents.length;
-  await page.route('**/squad-companion/state', route => route.fulfill({ status: 503, body: 'unavailable' }));
+  await page.route('**/tarkov-companion/state', route => route.fulfill({ status: 503, body: 'unavailable' }));
   await page.getByRole('button', { name: 'Refresh map' }).click();
   await page.getByText('Could not read the latest local map session. Try refresh again.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Refresh map' }).isEnabled(), true);

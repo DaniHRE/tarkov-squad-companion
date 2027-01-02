@@ -125,7 +125,7 @@ func (l *Logger) Error(msg string) {
 }
 
 // NewApp creates a new App application struct.
-// dataDir is the directory for config.json and logs (typically %AppData%/TarkovSquadCompanion).
+// dataDir stays in the legacy app-data directory so renamed installs keep their settings and logs.
 func NewApp(dataDir string) *App {
 	return &App{
 		logger:       NewLogger(500), // Keep last 500 log entries

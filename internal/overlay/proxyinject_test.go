@@ -20,7 +20,7 @@ func TestInjectScriptFillsMapAfterConsent(t *testing.T) {
 		"--display-height",
 		"invalidateSize",
 		"ticks >= 10",
-		"fetch('/squad-companion/accept-cookies'",
+		"fetch('/tarkov-companion/accept-cookies'",
 		"map-filters-changed",
 		"map-search-changed",
 		"map-viewport-changed",

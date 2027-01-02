@@ -112,7 +112,7 @@ func startMapHotkey(callback func(uint32, string)) (func(), error) {
 			ready <- fmt.Errorf("GetModuleHandleW: %w", callErr)
 			return
 		}
-		name, _ := windows.UTF16PtrFromString("TarkovSquadCompanion.RawInput")
+		name, _ := windows.UTF16PtrFromString("TarkovCompanion.RawInput")
 		class := wndClassEx{Size: uint32(unsafe.Sizeof(wndClassEx{})), WndProc: mapHotkeyWndProc, Instance: windows.Handle(instance), ClassName: name}
 		atom, _, callErr := registerClassEx.Call(uintptr(unsafe.Pointer(&class)))
 		if atom == 0 && callErr != syscall.Errno(1410) {

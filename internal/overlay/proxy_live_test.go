@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	livePort  = 44455 // deliberately not 44444: a running TarkovSquadCompanion.exe holds that
+	livePort  = 44455 // deliberately not 44444: a running TarkovCompanion.exe holds that
 	livePath  = "/map/customs"
 	browserUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
 		"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -64,7 +64,7 @@ func TestLiveProxy(t *testing.T) {
 	// returns nil, so a port clash otherwise looks like a passing run against
 	// whatever process already owns the port.
 	probe, err := (&http.Client{Timeout: 2 * time.Second}).Get(
-		fmt.Sprintf("http://127.0.0.1:%d/squad-companion/state", livePort))
+		fmt.Sprintf("http://127.0.0.1:%d/tarkov-companion/state", livePort))
 	if err == nil {
 		probe.Body.Close()
 		t.Fatalf("port %d is already in use — stop that process first, "+
@@ -158,7 +158,7 @@ func TestLiveProxy(t *testing.T) {
 
 	// The page must actually carry our script, and that script must use the
 	// supported hook. The first is about the proxy, the second about the script.
-	if !strings.Contains(html, "_tarkovSquadCompanionMapSetup") {
+	if !strings.Contains(html, "_tarkovCompanionMapSetup") {
 		t.Error("proxied page is missing the solo map setup script")
 	}
 	if !strings.Contains(proxyInjectScript, "capture-id") {
@@ -174,16 +174,16 @@ func TestLiveProxy(t *testing.T) {
 		t.Error("injected script is missing fillMapAfterConsent: cookie-strip fill is not wired")
 	}
 
-	// ── /squad-companion/accept-cookies endpoint ─────────────────────────────────────
-	cookieReq, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/squad-companion/accept-cookies", livePort), nil)
-	cookieReq.Header.Set("X-Squad-Companion-Accept-Cookies", "1")
+	// ── /tarkov-companion/accept-cookies endpoint ─────────────────────────────────────
+	cookieReq, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/tarkov-companion/accept-cookies", livePort), nil)
+	cookieReq.Header.Set("X-Tarkov-Companion-Accept-Cookies", "1")
 	cookieResp, err := (&http.Client{Timeout: 5 * time.Second}).Do(cookieReq)
 	if err != nil {
-		t.Fatalf("/squad-companion/accept-cookies request failed: %v", err)
+		t.Fatalf("/tarkov-companion/accept-cookies request failed: %v", err)
 	}
 	cookieResp.Body.Close()
 	if cookieResp.StatusCode != http.StatusOK {
-		t.Errorf("/squad-companion/accept-cookies status %d, want 200", cookieResp.StatusCode)
+		t.Errorf("/tarkov-companion/accept-cookies status %d, want 200", cookieResp.StatusCode)
 	}
 	foundCookie := false
 	for _, c := range cookieResp.Cookies() {
@@ -192,6 +192,6 @@ func TestLiveProxy(t *testing.T) {
 		}
 	}
 	if !foundCookie {
-		t.Error("/squad-companion/accept-cookies did not return Set-Cookie: CookieConsent=true")
+		t.Error("/tarkov-companion/accept-cookies did not return Set-Cookie: CookieConsent=true")
 	}
 }

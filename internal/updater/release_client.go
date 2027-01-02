@@ -224,7 +224,7 @@ func getFromList(releases []ghRelease, version string) (*ghRelease, error) {
 }
 
 // pickUpdaterAsset returns the asset matching the updater naming convention
-// (e.g. "TarkovSquadCompanion_windows_amd64.zip") for the current platform.
+// (e.g. "TarkovCompanion_windows_amd64.zip") for the current platform.
 func pickUpdaterAsset(rel *ghRelease) (*ghAsset, error) {
 	want := GetAssetName() + updaterAssetSuffix
 	for i := range rel.Assets {

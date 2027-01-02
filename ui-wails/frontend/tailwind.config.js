@@ -19,7 +19,7 @@ export default {
           muted: 'var(--shell-muted)',
           focus: 'var(--shell-focus)',
         },
-        // Tarkov Squad Companion brand colors
+        // Tarkov Companion brand colors
         'brand-teal': '#13C6B2',
         'brand-teal-dark': '#09877F',
         'brand-teal-light': '#74E1D0',

@@ -1,4 +1,4 @@
-// Type definitions for Tarkov Squad Companion
+// Type definitions for Tarkov Companion
 
 export interface Config {
   remoteId: string;

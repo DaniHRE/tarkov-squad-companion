@@ -392,7 +392,7 @@ func (u *Updater) RestartApplication() error {
 }
 
 // restartWindows starts a hidden PowerShell process that waits for this process
-// to exit, then launches the executable from its own directory.
+// to exit, migrates the executable to its new product filename, and launches it.
 func (u *Updater) restartWindows(exePath string) error {
 	info, err := os.Stat(exePath)
 	if err != nil {
@@ -424,8 +424,11 @@ func (u *Updater) restartWindows(exePath string) error {
 // doubling them, so user profile paths never become executable script text.
 func windowsRestartPowerShell(exePath string, processID int) string {
 	quotedExe := "'" + strings.ReplaceAll(exePath, "'", "''") + "'"
-	quotedDir := "'" + strings.ReplaceAll(filepath.Dir(exePath), "'", "''") + "'"
-	return fmt.Sprintf("Wait-Process -Id %d -ErrorAction SilentlyContinue; Start-Process -FilePath %s -WorkingDirectory %s", processID, quotedExe, quotedDir)
+	dir := filepath.Dir(exePath)
+	quotedDir := "'" + strings.ReplaceAll(dir, "'", "''") + "'"
+	newExePath := filepath.Join(dir, "TarkovCompanion.exe")
+	quotedNewExe := "'" + strings.ReplaceAll(newExePath, "'", "''") + "'"
+	return fmt.Sprintf("Wait-Process -Id %d -ErrorAction SilentlyContinue; if (-not [string]::Equals([IO.Path]::GetFullPath(%s), [IO.Path]::GetFullPath(%s), [StringComparison]::OrdinalIgnoreCase)) { Move-Item -LiteralPath %s -Destination %s -Force }; Start-Process -FilePath %s -WorkingDirectory %s", processID, quotedExe, quotedNewExe, quotedExe, quotedNewExe, quotedNewExe, quotedDir)
 }
 
 // encodePowerShellCommand encodes a PowerShell -EncodedCommand as UTF-16LE.
@@ -562,5 +565,5 @@ func (u *Updater) emit(event string, data interface{}) {
 
 // GetAssetName returns the expected archive base name for the current platform.
 func GetAssetName() string {
-	return fmt.Sprintf("TarkovSquadCompanion_%s_%s", runtime.GOOS, runtime.GOARCH)
+	return fmt.Sprintf("TarkovCompanion_%s_%s", runtime.GOOS, runtime.GOARCH)
 }

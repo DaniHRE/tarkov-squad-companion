@@ -132,15 +132,15 @@ func TestConnectSendsIdentifyingHeaders(t *testing.T) {
 		t.Fatal("no handshake observed")
 	}
 
-	if got := req.Header.Get("Origin"); got != "TarkovSquadCompanion" {
-		t.Errorf("Origin header = %q, want %q — tarkov.dev cannot attribute the traffic without it", got, "TarkovSquadCompanion")
+	if got := req.Header.Get("Origin"); got != "TarkovCompanion" {
+		t.Errorf("Origin header = %q, want %q — tarkov.dev cannot attribute the traffic without it", got, "TarkovCompanion")
 	}
 
 	ua := req.Header.Get("User-Agent")
-	if !strings.HasPrefix(ua, "TarkovSquadCompanion/") {
-		t.Errorf("User-Agent = %q, want a TarkovSquadCompanion/<version> value", ua)
+	if !strings.HasPrefix(ua, "TarkovCompanion/") {
+		t.Errorf("User-Agent = %q, want a TarkovCompanion/<version> value", ua)
 	}
-	if ua == "TarkovSquadCompanion/" {
+	if ua == "TarkovCompanion/" {
 		t.Error("User-Agent carries no version")
 	}
 }
@@ -149,7 +149,7 @@ func TestConnectSendsIdentifyingHeaders(t *testing.T) {
 //
 //	if (!req.headers.origin?.startsWith('http')) { ws.nativePing = true; }
 //
-// "TarkovSquadCompanion" does not start with "http", so the server uses protocol-level
+// "TarkovCompanion" does not start with "http", so the server uses protocol-level
 // ping frames, which gorilla/websocket answers automatically. Changing the
 // Origin to a URL would silently flip the server onto JSON pings.
 func TestOriginKeepsNativePing(t *testing.T) {

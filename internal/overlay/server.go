@@ -23,8 +23,8 @@ import (
 
 // Server represents the local overlay HTTP + WebSocket server.
 // It serves:
-//   - GET /squad-companion/map   → built-in Leaflet map viewer page
-//   - GET /squad-companion/state → current state as JSON (for map page on load)
+//   - GET /tarkov-companion/map   → built-in Leaflet map viewer page
+//   - GET /tarkov-companion/state → current state as JSON (for map page on load)
 //   - WS  /ws          → WebSocket for map viewer page
 //   - WS  /            → WebSocket (backward-compat for Tampermonkey script)
 //   - *   /*           → reverse proxy to tarkov.dev (for iframe map window)
@@ -110,13 +110,13 @@ func cookieConsentCookie() *http.Cookie {
 // Start starts the HTTP + WebSocket server.
 func (s *Server) Start() error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ws", s.handleWebSocket)                                  // WS for map viewer
-	mux.HandleFunc("/squad-companion/map", s.handleMapPage)                   // built-in Leaflet map viewer
-	mux.HandleFunc("/squad-companion/state", s.handleState)                   // JSON state endpoint
-	mux.HandleFunc("/squad-companion/capture-id", s.handleCaptureID)          // receives session ID from injected script
-	mux.HandleFunc("/squad-companion/map-refresh-log", s.handleMapRefreshLog) // visible refresh lifecycle diagnostics
-	mux.HandleFunc("/squad-companion/accept-cookies", s.handleAcceptCookies)  // promotes client-side consent cookie to a persistent first-party cookie
-	mux.HandleFunc("/", s.handleRoot)                                         // catch-all: WS upgrade or proxy to tarkov.dev
+	mux.HandleFunc("/ws", s.handleWebSocket)                                   // WS for map viewer
+	mux.HandleFunc("/tarkov-companion/map", s.handleMapPage)                   // built-in Leaflet map viewer
+	mux.HandleFunc("/tarkov-companion/state", s.handleState)                   // JSON state endpoint
+	mux.HandleFunc("/tarkov-companion/capture-id", s.handleCaptureID)          // receives session ID from injected script
+	mux.HandleFunc("/tarkov-companion/map-refresh-log", s.handleMapRefreshLog) // visible refresh lifecycle diagnostics
+	mux.HandleFunc("/tarkov-companion/accept-cookies", s.handleAcceptCookies)  // promotes client-side consent cookie to a persistent first-party cookie
+	mux.HandleFunc("/", s.handleRoot)                                          // catch-all: WS upgrade or proxy to tarkov.dev
 
 	s.server = &http.Server{
 		Addr:    fmt.Sprintf("127.0.0.1:%d", s.port),
@@ -276,7 +276,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleCaptureID receives the tarkov.dev session ID from the injected script.
-// POST /squad-companion/capture-id  body: {"sessionId":"ABCD"}
+// POST /tarkov-companion/capture-id  body: {"sessionId":"ABCD"}
 func (s *Server) handleCaptureID(w http.ResponseWriter, r *http.Request) {
 	origin := r.Header.Get("Origin")
 	if !allowedOverlayOrigin(origin, s.port) {
@@ -385,7 +385,7 @@ func (s *Server) handleAcceptCookies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if r.Header.Get("X-Squad-Companion-Accept-Cookies") != "1" {
+	if r.Header.Get("X-Tarkov-Companion-Accept-Cookies") != "1" {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -602,7 +602,7 @@ func rewriteLocalReferer(ref string) string {
 
 // ── Tarkov.dev reverse proxy ───────────────────────────────────────────────
 //
-// Proxies every non-WS, non-/squad-companion/* request to https://tarkov.dev.
+// Proxies every non-WS, non-/tarkov-companion/* request to https://tarkov.dev.
 // For HTML responses the proxy:
 //   - Strips X-Frame-Options and Content-Security-Policy so the page can be
 //     loaded inside an iframe served from localhost.
@@ -629,7 +629,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// application partly because its requests could not be attributed to
 		// anyone (see docs/tarkov-dev-remediation.md). Everything we fetch on
 		// the user's behalf now says who is asking and on which version.
-		req.Header.Set("X-TarkovSquadCompanion-Version", updater.Version)
+		req.Header.Set("X-Tarkov-Companion-Version", updater.Version)
 
 		// Prefer gzip so assets stay compressed on the wire — that is
 		// tarkov.dev's bandwidth, not ours — and gzip is the one encoding the
@@ -686,7 +686,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		// `const startURL = "http://wails.localhost/"` for the Windows WebView2
 		// frontend, which is what hosts the map window's iframe (unchanged from
 		// v2.11.0, re-checked at the v2.15.0 upgrade). 'self' covers the built-in
-		// viewer at /squad-companion/map framing it from this same origin.
+		// viewer at /tarkov-companion/map framing it from this same origin.
 		resp.Header.Add("Content-Security-Policy", frameAncestorsPolicy)
 
 		ct := resp.Header.Get("Content-Type")
